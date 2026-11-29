@@ -11,6 +11,7 @@ import { ExperienceSettings, readSettings, writeSettings, playCue, type MatchSta
 import { SharedBoard, SharedHandActions, SharedStatus, SharedResult, SharedChallengeChoice, SharedChallengeResult } from './SharedGameTable';
 
 import './challenge-sequence.css';
+import { RoomEntry, type PublicRoom, type Visibility } from '../../online/RoomEntry';
 import '../../online/rooms.css';
 import './online-spl.css';
 
@@ -18,18 +19,19 @@ type PlayerView=Omit<EnginePlayerView,'publicReveals'>;
 type Step={kind:string;playerId:string|null;count:number;offset:number;duration:number};
 type Timeline={version:number;startAt:number;endAt:number;steps:Step[]};
 type Member={id:string;name:string;bot:boolean;level?:BotLevel;ready:boolean;connected:boolean;takeover?:boolean};
-type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|null;previous?:PlayerView|null;code:string;host:string;matchId:number;deadline:number;revision:number;deckCount:number;availableAt:number;serverNow:number;choosing:string|null;members:Member[];game:PlayerView|null;result:ReturnType<typeof results>|null};
+type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|null;previous?:PlayerView|null;code:string;visibility?:Visibility;host:string;matchId:number;deadline:number;revision:number;deckCount:number;availableAt:number;serverNow:number;choosing:string|null;members:Member[];game:PlayerView|null;result:ReturnType<typeof results>|null};
 type Session={code:string;id:string;token:string};
-type Reply={ok:boolean;error?:string;room?:Room;id?:string;token?:string};
+type Reply={ok:boolean;error?:string;room?:Room;rooms?:PublicRoom[];id?:string;token?:string};
 const KEY='bgh-spl-online-session';
 export default function OnlineSPL(){
- const [room,setRoom]=useState<Room|null>(null),[id,setId]=useState(''),[name,setName]=useState(''),[code,setCode]=useState(''),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
+ const [room,setRoom]=useState<Room|null>(null),[id,setId]=useState(''),[name,setName]=useState(''),[code,setCode]=useState(()=>window.location.hash.split('/')[4]||''),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
+ const [visibility,setVisibility]=useState<Visibility>('private'),[publicRooms,setPublicRooms]=useState<PublicRoom[]>([]),[notice,setNotice]=useState('');
  const [settings,setSettings]=useState(readSettings);
  useEffect(()=>writeSettings(settings),[settings]);
  const socket=useRef<Socket|null>(null),session=useRef<Session|null>(null),pending=useRef(false);
  useEffect(()=>{try{session.current=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{session.current=null}const s=io((import.meta.env.VITE_GAME_SERVER_URL||'http://localhost:3001').replace(/\/$/,'')+'/spl');socket.current=s;
  const update=(r:Room)=>{const adjusted={...r,deadline:Date.now()+r.deadline-r.serverNow,availableAt:Date.now()+Math.max(0,r.availableAt-r.serverNow)};setRoom(old=>old&&old.code===r.code&&old.revision>r.revision?old:adjusted)};
- s.on('spl:state',update);s.on('spl:replaced',()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}setRoom(null);setId('');setError('Session opened on another device');s.disconnect();});s.on('spl:kicked',()=>{session.current=null;sessionStorage.removeItem(KEY);setRoom(null);setId('');setError('Removed by host');s.disconnect().connect()});s.on('connect',()=>{setConnected(true);if(session.current){const old=session.current;s.timeout(8000).emit('spl:resume',old,(err:Error|null,reply:Reply)=>{if(!err&&reply?.ok&&reply.room){setId(old.id);update(reply.room);setError('')}else setError(reply?.error||'Reconnect failed. Leave to join again.');});}});s.on('disconnect',()=>setConnected(false));s.on('connect_error',()=>setError('Cannot connect to game server'));const timer=window.setInterval(()=>setClock(Date.now()),40);return()=>{window.clearInterval(timer);s.disconnect();socket.current=null;};},[]);
+ s.on('spl:state',update);s.on('spl:replaced',()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}setRoom(null);setId('');setError('Session opened on another device');s.disconnect();});s.on('spl:kicked',()=>{session.current=null;sessionStorage.removeItem(KEY);setRoom(null);setId('');setError('Removed by host');s.disconnect().connect()});s.on('connect',()=>{setConnected(true);if(session.current){const old=session.current;s.timeout(8000).emit('spl:resume',old,(err:Error|null,reply:Reply)=>{if(!err&&reply?.ok&&reply.room){setId(old.id);update(reply.room);setError('')}else setError(reply?.error||'Reconnect failed. Leave to join again.');});}});s.on('disconnect',()=>setConnected(false));s.on('connect_error',()=>setError('Cannot connect to game server'));let listing=false;const refresh=()=>{if(!s.connected||session.current||listing||pending.current)return;listing=true;const sid=s.id;s.timeout(8000).emit('spl:list',{},(err:Error|null,reply:Reply)=>{listing=false;if(!err&&s.connected&&s.id===sid&&!session.current&&reply?.ok&&reply.rooms)setPublicRooms(reply.rooms);});};s.on('connect',refresh);const listTimer=window.setInterval(refresh,5000);refresh();const timer=window.setInterval(()=>setClock(Date.now()),40);return()=>{window.clearInterval(listTimer);window.clearInterval(timer);s.disconnect();socket.current=null;};},[]);
  const live=room?.game,locked=!!room&&clock<room.availableAt;
  const timeline=room?.timeline;
  const elapsed=timeline&&room?clock-room.availableAt+(timeline.endAt-timeline.startAt):Infinity;
@@ -88,29 +90,16 @@ export default function OnlineSPL(){
  {step?.kind==='result'&&reveal&&<SharedChallengeResult name={label(challenger)} own={challenger===id} success={success}/>}
  </main>;}
  const lobbyDisabled=busy||!connected;
- const validName=name.trim().length>0;
- const validCode=/^[0-9a-f]{8}$/i.test(code.trim());
  const host=room?.host===id;
  const me=room?.members.find(m=>m.id===id);
  const canStart=!!room&&room.members.length>=2&&room.members.every(m=>m.bot||(m.connected&&(m.ready||m.id===room.host)));
  return <main className="bgh-rooms spl-online">
    <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
    {error&&<p className="bgh-room-error" role="alert">{error}</p>}
-   {!room?<section className="bgh-room-card">
-     <label>Nickname<input placeholder="Your name" maxLength={24} value={name} onChange={e=>setName(e.target.value)}/></label>
-     <label>Room visibility<input readOnly value="Private · invite code"/></label>
-     <button disabled={lobbyDisabled||!validName||!!session.current} onClick={()=>send('spl:create',{name:name.trim()})}>Create room</button>
-     <hr/>
-     <form onSubmit={e=>{e.preventDefault();if(!lobbyDisabled&&validName&&validCode&&!session.current)send('spl:join',{code:code.trim(),name:name.trim()})}}>
-       <label>Room code<input placeholder="A1B2C3D4" maxLength={8} value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/></label>
-       <button disabled={lobbyDisabled||!validName||!validCode||!!session.current}>Join room</button>
-     </form>
-     {session.current&&<button onClick={()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}
-     {!connected&&!session.current&&<button disabled={busy} onClick={()=>socket.current?.connect()}>Reconnect</button>}
-   </section>:<section className="bgh-room-card">
-     <div className="bgh-room-top"><div><small>PRIVATE ROOM</small><h2>{room.code}</h2></div><button onClick={()=>void navigator.clipboard?.writeText(room.code)}>Copy code</button></div>
+   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} onCreate={()=>send('spl:create',{name:name.trim(),visibility})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}{!connected&&!session.current&&<button disabled={busy} onClick={()=>socket.current?.connect()}>Reconnect</button>}</>}/>:<section className="bgh-room-card bgh-room-waiting">
+     <div className="bgh-room-top"><div><small>{room.visibility==='public'?'PUBLIC ROOM':'PRIVATE ROOM'}</small><h2>{room.code}</h2></div><button onClick={()=>{const link=new URL(window.location.href);link.hash='/games/salt-pepper-lime/online/'+room.code;void navigator.clipboard.writeText(link.href).then(()=>setNotice('Invite copied')).catch(()=>setNotice('Share room code: '+room.code));}}>Copy invite</button></div>{notice&&<p role="status">{notice}</p>}
      <h3>Players · {room.members.length}/6</h3>
-     <div className="bgh-room-members">{room.members.map(m=><div className="bgh-room-member" key={m.id}><div><strong>{m.name}{m.id===id?' (you)':''}</strong><small>{m.bot?m.level+' bot':m.id===room.host?'Host':'Player'}</small></div><span className={'bgh-member-status bgh-member-status--'+(!m.connected?'offline':m.ready||m.id===room.host?'ready':'waiting')}>{!m.connected?'Offline':m.ready||m.id===room.host?'Ready':'Not ready'}</span>{host&&m.id!==id&&!game&&<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>{if(m.bot||window.confirm('Kick '+m.name+' from the room?'))send('spl:remove',{id:m.id})}}>{m.bot?'Remove':'Kick'}</button>}</div>)}</div>
+     <div className="bgh-room-members">{room.members.map(m=><div className="bgh-room-member" key={m.id}><div><strong>{m.name}{m.id===id?' (you)':''}</strong><small>{m.bot?(m.level??'normal').replace(/^./,c=>c.toUpperCase())+' Bot':m.id===room.host?'Host':'Player'}</small></div><span className={'bgh-member-status bgh-member-status--'+(!m.connected?'offline':m.ready||m.id===room.host?'ready':'waiting')}>{!m.connected?'Offline':m.ready||m.id===room.host?'Ready':'Not ready'}</span>{host&&m.id!==id&&!game&&<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>{if(m.bot||window.confirm('Kick '+m.name+' from the room?'))send('spl:remove',{id:m.id})}}>{m.bot?'Remove':'Kick'}</button>}</div>)}</div>
      {game?<p>Synchronizing your seat…</p>:<><div className="bgh-room-actions">{!host&&<button disabled={lobbyDisabled||!me} onClick={()=>send('spl:ready',{ready:!me?.ready})}>{me?.ready?'Not ready':'Ready'}</button>}<button disabled={lobbyDisabled} onClick={()=>send('spl:leave')}>Leave room</button></div>
      {host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={level} onChange={e=>setLevel(e.target.value as BotLevel)}>{BOT_LEVELS.map(l=><option key={l} value={l}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button disabled={lobbyDisabled||room.members.length>=6} onClick={()=>send('spl:bot',{level})}>Add bot</button></div><button disabled={lobbyDisabled||!canStart} onClick={()=>send('spl:start')}>Start match</button></>}</>}
    </section>}

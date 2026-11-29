@@ -15,3 +15,17 @@
 .dsa-action-log ol { margin: 0; padding-inline-start: 1.2rem; max-height: 12rem; overflow: auto; }
 .dsa-action-log li + li { margin-block-start: .35rem; }
 .bgh-room-card h2 { margin: 0; }
+
+/* Common responsive online lobby for both games. */
+.bgh-rooms{width:100%;max-width:1160px;padding:28px 24px}
+.bgh-room-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}
+.bgh-room-layout>*{min-width:0}
+.bgh-room-card{padding:22px;gap:14px}
+.bgh-room-card input,.bgh-room-card select,.bgh-room-card button{min-height:44px;box-sizing:border-box}
+.bgh-room-entry input,.bgh-room-entry select,.bgh-room-entry form button{width:100%}
+.bgh-room-waiting{max-width:720px}
+.bgh-public-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bgh-public-heading h2{font-size:20px}
+.bgh-public-hint,.bgh-public-empty{color:#a8bdcd;font-size:13px}
+.bgh-public-rooms .bgh-room-members{max-height:420px;overflow:auto}
+@media(max-width:760px){.bgh-rooms{padding:18px 12px}.bgh-room-layout{grid-template-columns:minmax(0,1fr);gap:14px}.bgh-room-card{padding:16px}.bgh-room-heading h1{font-size:28px}}

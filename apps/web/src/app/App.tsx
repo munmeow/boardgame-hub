@@ -178,6 +178,7 @@ export default function App() {
   const [route, setRoute] = useState(() => window.location.hash);
   const playing = route === GAME_ROUTE;
   const online = route.startsWith("#/rooms");
+  const splOnline = route === SPL_ROUTE+'/online' || route.startsWith(SPL_ROUTE+'/online/');
   const spicyAid = route === SPICY_AID_ROUTE;
   const playtest = route === PLAYTEST_ROUTE;
   const saltPepperLime = route === SPL_ROUTE;
@@ -189,24 +190,24 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = saltPepperLime ? "Salt, Pepper, Lime | Boardgame Hub" : playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
-  }, [online, playing, playtest, spicyAid, saltPepperLime]);
+    document.title = saltPepperLime || splOnline ? "Salt, Pepper, Lime | Boardgame Hub" : playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
+  }, [online, playing, playtest, spicyAid, saltPepperLime, splOnline]);
 
   return (
-    <div className={`bgh-shell ${(playing || online) ? "bgh-shell--playing" : ""}`}>
+    <div className={`bgh-shell ${(playing || online || splOnline) ? "bgh-shell--playing" : ""}`}>
       <header className="bgh-header">
         <a className="bgh-brand" href="#/">
           <span className="bgh-logo" aria-hidden="true">◆</span>
           <span>Boardgame Hub</span>
         </a>
-        {(playing || online) && <div className="bgh-game-tools"><GameSoundButton /><FullscreenButton /></div>}
-        {(playing || online) && <a className="bgh-back" href="#/">Game library</a>}
+        {(playing || online || splOnline) && <div className="bgh-game-tools"><GameSoundButton /><FullscreenButton /></div>}
+        {(playing || online || splOnline) && <a className="bgh-back" href="#/">Game library</a>}
       </header>
       {playing ? (
         <DeepSeaAdventure />
       ) : online ? (
         <PrivateRooms />
-      ) : route === "#/games/salt-pepper-lime/online" ? (
+      ) : splOnline ? (
         <OnlineSPL />
       ) : saltPepperLime ? (
         <SaltPepperLime />
