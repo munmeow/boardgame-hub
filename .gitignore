@@ -155,3 +155,15 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Local update artifacts
+*.bak
+*.bak.*
+*.backup
+*.backup.*
+*.zip
+/scripts/spl*/
+/scripts/update-salt-pepper-lime-*.mjs
+/scripts/update-spl-*.mjs
+/scripts/update-hub-compact*.mjs
+/scripts/install-salt-pepper-lime.mjs

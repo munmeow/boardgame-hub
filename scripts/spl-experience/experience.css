@@ -1,7 +1,0 @@
-.spl-experience-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.spl-experience-settings{position:relative;color:inherit;font-size:13px}
-.spl-experience-settings summary{cursor:pointer;padding:7px 12px;border:1px solid #776b45;border-radius:7px;list-style:none;background:#26332e;color:#eed07a;white-space:nowrap}
-.spl-experience-options{display:grid;gap:10px;padding:12px;background:#1d2c2b;border:1px solid #776b45;border-radius:8px;color:#e5edf6}
-.spl-game .spl-experience-options{position:absolute;right:0;top:calc(100% + 5px);width:min(260px,85vw);z-index:50;box-shadow:0 8px 24px #0008}
-.spl-experience-options label{display:grid;gap:4px;font-size:12px}.spl-experience-options select{width:100%;min-height:32px;background:#14232b;color:#e5edf6;border:1px solid #53655d;border-radius:5px;padding:4px}
-.spl-experience-options .spl-sound-toggle{display:flex;align-items:center;gap:8px}.spl-match-stats{margin:8px 0;font-size:12px}.spl-match-stats summary{cursor:pointer;color:#eed07a}.spl-match-stats table{font-size:11px}
