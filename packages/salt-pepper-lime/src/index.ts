@@ -289,3 +289,8 @@ export function chooseBotAction(v: PlayerView, rng = Math.random, level: BotLeve
   if (pick.truth===2 || rng()<bluffChance) return {type:'PLAY',cardId:pick.card.id,claim:pick.claim};
   return {type:'DRAW'};
 }
+
+/** Shared match statistics; only publish to remote players after the match. */
+export type PlayerStats={played:number;bluffs:number;challenges:number;won:number;draws:number;allows:number};
+export type MatchStats=Record<string,PlayerStats>;
+export function recordStats(stats:MatchStats|undefined,before:GameState,id:string,action:Action,after:GameState):MatchStats{const st={...(stats?.[id]??{played:0,bluffs:0,challenges:0,won:0,draws:0,allows:0})};if(action.type==='PLAY'){const card=before.players.find(p=>p.id===id)?.hand.find(c=>c.id===action.cardId);st.played++;if(card&&(!matchesClaim(card,action.claim,'number')||!matchesClaim(card,action.claim,'flavor')))st.bluffs++;}else if(action.type==='CHALLENGE'){st.challenges++;if(after.event.reveal?.winner===id)st.won++;}else if(action.type==='DRAW')st.draws++;else st.allows++;return {...stats,[id]:st};}
