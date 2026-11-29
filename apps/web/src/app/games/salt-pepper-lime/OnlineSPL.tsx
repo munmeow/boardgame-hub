@@ -11,6 +11,7 @@ import { ExperienceSettings, readSettings, writeSettings, playCue, type MatchSta
 import { SharedBoard, SharedHandActions, SharedStatus, SharedResult, SharedChallengeChoice, SharedChallengeResult } from './SharedGameTable';
 
 import './challenge-sequence.css';
+import '../../online/rooms.css';
 import './online-spl.css';
 
 type PlayerView=Omit<EnginePlayerView,'publicReveals'>;
@@ -86,5 +87,32 @@ export default function OnlineSPL(){
  {flight&&step&&<div key={`${timeline?.version}:${step.offset}`} className={step.kind==='deal'?'spl-deal-flight':'spl-motion-flight'} style={flight} aria-hidden="true">{step.kind==='trophy'?<TrophyCard/>:flightFace?<div className="spl-motion-flipper" data-flip={step.kind==='play'?'out':'in'}><div className="spl-motion-back"><CardBack/></div><div className="spl-motion-face"><CardFace card={flightFace}/></div></div>:<CardBack/>}{step.kind==='collect'&&<span>+{step.count}</span>}</div>}
  {step?.kind==='result'&&reveal&&<SharedChallengeResult name={label(challenger)} own={challenger===id} success={success}/>}
  </main>;}
- return <main className="spl-online"><a href="#/games/salt-pepper-lime">← Solo vs Bots</a><h1>Salt, Pepper, Lime · Online</h1><p>{connected?'Connected':'Connecting / disconnected'}</p>{error&&<p role="alert">{error}</p>}{!room?<section><input aria-label="Your name" placeholder="Your name" maxLength={24} value={name} onChange={e=>setName(e.target.value)}/><button disabled={!connected||busy||!!session.current} onClick={()=>send('spl:create',{name})}>Create room</button><input aria-label="Room code" placeholder="Room code" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/><button disabled={!connected||busy||!!session.current} onClick={()=>send('spl:join',{code,name})}>Join room</button>{session.current&&<button onClick={()=>{session.current=null;sessionStorage.removeItem(KEY);socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</section>:<><header>Room <strong>{room.code}</strong> <button onClick={()=>void navigator.clipboard?.writeText(room.code)}>Copy code</button><button disabled={busy||!connected} onClick={()=>send('spl:leave')}>Leave room</button></header>{!game?<section>{room.members.map(m=><div key={m.id}>{m.name} · {m.bot?m.level:m.connected?(m.ready||m.id===room.host?'Ready':'Not ready'):'Disconnected'} {room.host===id&&m.id!==id&&<button disabled={busy||!connected} onClick={()=>send('spl:remove',{id:m.id})}>{m.bot?'Remove':'Kick'}</button>}</div>)}{room.host===id?<><select value={level} onChange={e=>setLevel(e.target.value as BotLevel)}>{BOT_LEVELS.map(l=><option key={l}>{l}</option>)}</select><button disabled={busy||room.members.length>=6} onClick={()=>send('spl:bot',{level})}>Add Bot</button><button disabled={busy||room.members.length<2||room.members.some(m=>!m.bot&&(!m.connected||(!m.ready&&m.id!==id)))} onClick={()=>send('spl:start')}>Start match</button></>:<button disabled={busy} onClick={()=>send('spl:ready',{ready:!room.members.find(m=>m.id===id)?.ready})}>Toggle ready</button>}</section>:<p>Synchronizing your seat…</p>}</>}</main>;
+ const lobbyDisabled=busy||!connected;
+ const validName=name.trim().length>0;
+ const validCode=/^[0-9a-f]{8}$/i.test(code.trim());
+ const host=room?.host===id;
+ const me=room?.members.find(m=>m.id===id);
+ const canStart=!!room&&room.members.length>=2&&room.members.every(m=>m.bot||(m.connected&&(m.ready||m.id===room.host)));
+ return <main className="bgh-rooms spl-online">
+   <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
+   {error&&<p className="bgh-room-error" role="alert">{error}</p>}
+   {!room?<section className="bgh-room-card">
+     <label>Nickname<input placeholder="Your name" maxLength={24} value={name} onChange={e=>setName(e.target.value)}/></label>
+     <label>Room visibility<input readOnly value="Private · invite code"/></label>
+     <button disabled={lobbyDisabled||!validName||!!session.current} onClick={()=>send('spl:create',{name:name.trim()})}>Create room</button>
+     <hr/>
+     <form onSubmit={e=>{e.preventDefault();if(!lobbyDisabled&&validName&&validCode&&!session.current)send('spl:join',{code:code.trim(),name:name.trim()})}}>
+       <label>Room code<input placeholder="A1B2C3D4" maxLength={8} value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/></label>
+       <button disabled={lobbyDisabled||!validName||!validCode||!!session.current}>Join room</button>
+     </form>
+     {session.current&&<button onClick={()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}
+     {!connected&&!session.current&&<button disabled={busy} onClick={()=>socket.current?.connect()}>Reconnect</button>}
+   </section>:<section className="bgh-room-card">
+     <div className="bgh-room-top"><div><small>PRIVATE ROOM</small><h2>{room.code}</h2></div><button onClick={()=>void navigator.clipboard?.writeText(room.code)}>Copy code</button></div>
+     <h3>Players · {room.members.length}/6</h3>
+     <div className="bgh-room-members">{room.members.map(m=><div className="bgh-room-member" key={m.id}><div><strong>{m.name}{m.id===id?' (you)':''}</strong><small>{m.bot?m.level+' bot':m.id===room.host?'Host':'Player'}</small></div><span className={'bgh-member-status bgh-member-status--'+(!m.connected?'offline':m.ready||m.id===room.host?'ready':'waiting')}>{!m.connected?'Offline':m.ready||m.id===room.host?'Ready':'Not ready'}</span>{host&&m.id!==id&&!game&&<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>{if(m.bot||window.confirm('Kick '+m.name+' from the room?'))send('spl:remove',{id:m.id})}}>{m.bot?'Remove':'Kick'}</button>}</div>)}</div>
+     {game?<p>Synchronizing your seat…</p>:<><div className="bgh-room-actions">{!host&&<button disabled={lobbyDisabled||!me} onClick={()=>send('spl:ready',{ready:!me?.ready})}>{me?.ready?'Not ready':'Ready'}</button>}<button disabled={lobbyDisabled} onClick={()=>send('spl:leave')}>Leave room</button></div>
+     {host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={level} onChange={e=>setLevel(e.target.value as BotLevel)}>{BOT_LEVELS.map(l=><option key={l} value={l}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button disabled={lobbyDisabled||room.members.length>=6} onClick={()=>send('spl:bot',{level})}>Add bot</button></div><button disabled={lobbyDisabled||!canStart} onClick={()=>send('spl:start')}>Start match</button></>}</>}
+   </section>}
+ </main>;
 }

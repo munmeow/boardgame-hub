@@ -22,7 +22,6 @@ rooms.sweep();
 const jobs=new Map();
 const clocks = new Map();
 const isAutomated = (room, member) => member.isBot || room.takeoverPlayerId === member.playerId;
-const reactions = new Set(['👏', '😮', '😂', '🫧', '⚓']);
 let workers=0;
 function schedule(room){
   if(jobs.has(room.code)||room.state?.phase!=='playing'||!room.members.some(m=>m.socketId))return;
@@ -121,7 +120,6 @@ const publish = room => {
 };
 io.on('connection',socket=>{
   let count=0, windowStart=Date.now();
-  let lastReactionAt = 0;
   const handle=(event,fn)=>socket.on(event,(data,ack)=>{
     if(typeof ack!=='function') return;
     if(Date.now()-windowStart>10_000){count=0;windowStart=Date.now();}
@@ -144,16 +142,6 @@ io.on('connection',socket=>{
   handle('room:ready',d=>{const room=save(d, () => rooms.ready(socket.id,d.code,d.ready));publish(room);return {room:rooms.view(room)};});
   handle('room:bot:add',d=>{const room=save(d, () => rooms.addBot(socket.id,d.code,d.difficulty));publish(room);return {room:rooms.view(room)};});
   handle('room:bot:remove',d=>{const room=save(d, () => rooms.removeBot(socket.id,d.code,d.id));publish(room);return {room:rooms.view(room)};});
-  handle('room:react', data => {
-    const room = rooms.get(data.code);
-    const member = rooms.member(room, socket.id);
-    const now = Date.now();
-    if (!room.state || !reactions.has(data.emoji)) throw new Error('Invalid reaction');
-    if (now - lastReactionAt < 1500) throw new Error('Wait before sending another reaction');
-    lastReactionAt = now;
-    io.to(room.code).emit('room:reaction', { code: room.code, name: member.name, emoji: data.emoji });
-    return {};
-  });
   handle('room:sync',d=>{const room=rooms.get(d.code);rooms.member(room,socket.id);return {room:rooms.view(room)};});
   handle('room:kick',d=>{
     const {room,target}=save(d, () => rooms.kick(socket.id,d.code,d.id));

@@ -176,3 +176,11 @@ html:has(.bgh-rules[open]) { overflow:hidden; }
 .bgh-spl-rules .bgh-rule-number { background: #50452c; color: #e8c97a; }
 .bgh-spl-rule-detail { padding: 0 14px 14px; color: #bbd4e4; font-size: 13px; line-height: 1.6; }
 /* END SPL HUB FORMAT */
+
+/* SPL illustrated rules: reuse the actual in-game card SVGs. */
+.bgh-spl-example{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.bgh-spl-example-card{display:grid;justify-items:center;gap:5px;min-width:0;flex:0 1 86px;text-align:center}
+.bgh-spl-example-card svg{display:block;width:54px;height:81px}
+.bgh-spl-example-card small{font-size:11px;color:#e8c97a}
+.bgh-spl-example-note{text-align:center;color:#e8c97a;font-size:12px;margin:8px 0 0}
+.bgh-spl-rule-detail>p{margin:12px 0 0}

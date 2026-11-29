@@ -1,2 +1,8 @@
-.spl-online{max-width:1100px;margin:auto;padding:24px;color:#e7efea}.spl-online h1{color:#e8c97a}.spl-online a{color:#e8c97a}.spl-online section,.spl-online header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px;background:#192722;border:1px solid #405148;border-radius:12px}.spl-online section>div{flex-basis:100%}.spl-online button,.spl-online input,.spl-online select{padding:10px;border:1px solid #53675a;border-radius:8px;background:#21352c;color:#f4e8c5;font:inherit}.spl-online button:disabled{opacity:.5}.spl-online button:not(:disabled){cursor:pointer}
-@media(max-width:600px){.spl-online{padding:10px}}
+/* Shared lobby layout, SPL accent colors only. */
+.spl-online .bgh-eyebrow,.spl-online .bgh-room-top h2{color:#e8c97a}
+.spl-online .bgh-room-card{background:#192722;border-color:#405148}
+.spl-online .bgh-room-card input,.spl-online .bgh-room-card select{background:#14251f;border-color:#53675a;color:#f4e8c5}
+.spl-online .bgh-room-card button:not(.bgh-kick-button){background:#90773d;border-color:#a68a48;color:#fff}
+.spl-online .bgh-room-member{background:#14251f}
+.spl-online .bgh-room-card hr{border-color:#405148}
+.spl-online .bgh-room-card :is(button,input,select):focus-visible{outline-color:#e8c97a}

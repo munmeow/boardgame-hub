@@ -3,7 +3,6 @@ import { io, type Socket } from 'socket.io-client';
 import './rooms.css';
 import OnlineGame, { type OnlineRoom } from './OnlineGame';
 import type { GameAction } from '@boardgame-hub/abyss-relay/engine/actions';
-import type { Reaction } from './RoomReactions';
 
 type Difficulty = 'easy' | 'normal' | 'hard' | 'expert';
 type Member = { id: string; name: string; ready: boolean; connected: boolean; isBot: boolean; difficulty?: Difficulty; playerId: string | null };
@@ -33,8 +32,6 @@ export default function PrivateRooms() {
   const [notice,setNotice] = useState('');
   const [visibility, setVisibility] = useState<'private'|'public'>('private');
   const [publicRooms, setPublicRooms] = useState<PublicRoom[]>([]);
-  const [reaction, setReaction] = useState<Reaction | null>(null);
-  const lastReactionSent = useRef(0);
   function clearRoom(message: string) {
     sessionRef.current=null;saveSession(null);setRoom(null);setMemberId('');setNotice('');setError(message);
   }
@@ -42,7 +39,6 @@ export default function PrivateRooms() {
     let alive = true;
     let restoring = false;
     let resumeTimer: number | undefined;
-    let reactionTimer: number | undefined;
     let replaced = false;
     sessionRef.current = readSession();
     const socket = io(SERVER,{autoConnect:false}); socketRef.current = socket;
@@ -73,12 +69,6 @@ export default function PrivateRooms() {
       } finally {syncing=false;}
     },5000);
     socket.on('room:state',update);
-    socket.on('room:reaction', (event: Reaction) => {
-      if (!alive || sessionRef.current?.code !== event.code) return;
-      window.clearTimeout(reactionTimer);
-      setReaction(event);
-      reactionTimer = window.setTimeout(() => setReaction(null), 3000);
-    });
     socket.on('room:kicked',(event: {code:string;message:string})=>{
       if(!alive || sessionRef.current?.code!==event.code) return;
       clearRoom(event.message);
@@ -129,7 +119,7 @@ export default function PrivateRooms() {
     });
     socket.on('connect_error',()=>{if(alive){setConnected(false);setError('Cannot connect to game server. Check server URL and status.');}});
     socket.connect();
-    return ()=>{alive=false;window.clearTimeout(resumeTimer);window.clearTimeout(reactionTimer);window.clearInterval(syncTimer);socket.disconnect();socketRef.current=null;};
+    return ()=>{alive=false;window.clearTimeout(resumeTimer);window.clearInterval(syncTimer);socket.disconnect();socketRef.current=null;};
   },[]);
   async function send(event: string, data: object) {
     const socket=socketRef.current;
@@ -159,14 +149,7 @@ export default function PrivateRooms() {
     const safeAction=action.type==='ROLL_DICE'?{type:'ROLL_DICE'}:action;
     void send('game:action',{code:room.code,version:room.version,action:safeAction,duration});
   }
-  function sendReaction(emoji: string) {
-    const socket = socketRef.current;
-    const now = Date.now();
-    if (!room?.state || !socket?.connected || !connected || now - lastReactionSent.current < 1600) return;
-    lastReactionSent.current = now;
-    void request(socket, 'room:react', { code: room.code, emoji });
-  }
-  if(room?.state) return <OnlineGame room={room} memberId={memberId} connected={connected} busy={busy} error={error} reaction={reaction?.code === room.code ? reaction : null} onReact={sendReaction} onAction={gameAction} onRestart={()=>{if(host && window.confirm('Return everyone to the lobby?'))void send('room:reset',{code:room.code});}} onRematch={()=>{if(host)void send('room:rematch',{code:room.code});}} />;
+  if(room?.state) return <OnlineGame room={room} memberId={memberId} connected={connected} busy={busy} error={error} onAction={gameAction} onRestart={()=>{if(host && window.confirm('Return everyone to the lobby?'))void send('room:reset',{code:room.code});}} onRematch={()=>{if(host)void send('room:rematch',{code:room.code});}} />;
   return <main className="bgh-rooms"><header className="bgh-room-heading"><p className="bgh-eyebrow">ABYSS RELAY · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
     {error && <p role="alert" className="bgh-room-error">{error}</p>}
     {!room ? <section className="bgh-room-card">

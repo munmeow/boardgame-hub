@@ -1,5 +1,5 @@
 import OnlineSPL from "./games/salt-pepper-lime/OnlineSPL";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { calculateMovement } from "@boardgame-hub/abyss-relay/engine/movement";
 import { TREASURE_LEVELS } from "@boardgame-hub/abyss-relay/rules/constants";
 import DeepSeaAdventure from "./games/deep-sea-adventure/components/DeepSeaAdventure";
@@ -10,6 +10,7 @@ import GameSoundButton from "./GameSoundButton";
 import SpicyAid from "./tools/spicy/SpicyAid";
 import CardPlaytest from "./games/card-playtest/CardPlaytest";
 import SaltPepperLime from "./games/salt-pepper-lime/SaltPepperLime";
+import { CardFace, CardBack, TrophyCard, WorldEndCard } from "./games/salt-pepper-lime/GeometricCards";
 
 const GAME_ROUTE = "#/games/abyss-relay";
 const SPICY_AID_ROUTE = "#/tools/spicy";
@@ -93,6 +94,19 @@ function GuideVisual({ step }: { step: number }) {
   }
 }
 
+function SPLGuideVisual({step}:{step:number}) {
+  const card=(number:number,flavor:'salt'|'pepper'|'lime')=><CardFace card={{id:'example-'+number+'-'+flavor,kind:'standard',number,flavor}}/>;
+  const tile=(label:string,face:ReactNode)=><div className="bgh-spl-example-card">{face}<small>{label}</small></div>;
+  switch(step){
+    case 0:return <div className="bgh-spl-example">{tile('6 cards each',<CardBack/>)}{tile('Hidden in deck',<WorldEndCard/>)}{tile('3 available',<TrophyCard/>)}</div>;
+    case 1:return <div className="bgh-spl-example">{tile('2 Lime',card(2,'lime'))}<span aria-hidden="true">→</span>{tile('5 Lime',card(5,'lime'))}<span aria-hidden="true">→</span>{tile('Declare 8 Lime',<CardBack/>)}</div>;
+    case 2:return <><div className="bgh-spl-example">{tile('Claim: 5 Pepper',<CardBack/>)}<span aria-hidden="true">→</span>{tile('Reveal: 3 Pepper',card(3,'pepper'))}</div><p className="bgh-spl-example-note">Number challenge wins; flavor challenge loses.</p></>;
+    case 3:return <div className="bgh-spl-example">{tile('Number only',<CardFace card={{id:'example-any-number',kind:'any-number'}}/>)}{tile('Flavor only',<CardFace card={{id:'example-any-flavor',kind:'any-flavor'}}/>)}</div>;
+    case 4:return <div className="bgh-spl-example">{tile('Last card',<CardBack/>)}<span aria-hidden="true">→</span>{tile('Trophy +10',<TrophyCard/>)}</div>;
+    default:return <><div className="bgh-spl-example">{tile('End of game',<WorldEndCard/>)}{tile('Trophy +10',<TrophyCard/>)}</div><p className="bgh-spl-example-note">12 captured + 10 trophy − 3 hand = 19 points</p></>;
+  }
+}
+
 function SPLQuickStart() {
   const dialog = useRef<HTMLDialogElement>(null);
   const rules = [
@@ -107,7 +121,7 @@ function SPLQuickStart() {
     <button className="bgh-rules-link" type="button" aria-haspopup="dialog" aria-controls="spl-how-to-play" onClick={() => dialog.current?.showModal()}>How to play</button>
     <dialog ref={dialog} className="bgh-rules bgh-spl-rules" id="spl-how-to-play" aria-labelledby="spl-rules-title" onClick={event => {if(event.target === event.currentTarget) event.currentTarget.close();}}>
       <header className="bgh-rules-header"><div><p className="bgh-eyebrow">QUICK START · SALT, PEPPER, LIME</p><h2 id="spl-rules-title">How to play</h2></div><button type="button" className="bgh-rules-close" onClick={() => dialog.current?.close()}>Close</button></header>
-      <div className="bgh-rules-body"><div className="bgh-rules-grid">{rules.map(([title,summary,detail],index)=><article key={title} className="bgh-rule"><header className="bgh-rule-heading"><span className="bgh-rule-number">0{index+1}</span><div className="bgh-rule-copy"><h3>{title}</h3><p>{summary}</p></div></header><div className="bgh-spl-rule-detail">{detail}</div></article>)}</div><p className="bgh-rules-tip"><strong>Tip:</strong> Remember the cards and claims yourself. There is no game log.</p></div>
+      <div className="bgh-rules-body"><div className="bgh-rules-grid">{rules.map(([title,summary,detail],index)=><article key={title} className="bgh-rule"><header className="bgh-rule-heading"><span className="bgh-rule-number">0{index+1}</span><div className="bgh-rule-copy"><h3>{title}</h3><p>{summary}</p></div></header><div className="bgh-spl-rule-detail"><div className="bgh-rule-visual"><SPLGuideVisual step={index}/></div><p>{detail}</p></div></article>)}</div><p className="bgh-rules-tip"><strong>Tip:</strong> Remember the cards and claims yourself. There is no game log.</p></div>
     </dialog>
   </>;
 }
