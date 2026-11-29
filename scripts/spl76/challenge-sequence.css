@@ -1,0 +1,16 @@
+/* Phase 7.6 – challenge presentation */
+.spl-challenge-announcement{position:fixed;z-index:55;left:50%;top:25%;transform:translateX(-50%);max-width:90vw;width:max-content;padding:14px 24px;border:1px solid #c8a75c;border-radius:12px;background:#182725f5;color:#f3dc9b;text-align:center;font-weight:800;font-size:clamp(17px,3vw,28px);pointer-events:none;box-shadow:0 6px 22px #0007;overflow-wrap:anywhere;animation:spl-challenge-in .18s ease-out;}
+.spl-challenge-flip,.spl-challenge-still{position:relative;aspect-ratio:2/3;perspective:600px;width:100%;}
+.spl-challenge-back,.spl-challenge-front{position:absolute;inset:0;backface-visibility:hidden;}
+.spl-challenge-flip .spl-challenge-back{animation:spl-challenge-back .7s ease-in-out both;}
+.spl-challenge-flip .spl-challenge-front{animation:spl-challenge-front .7s ease-in-out both;}
+@keyframes spl-challenge-back{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@keyframes spl-challenge-front{from{transform:rotateY(-180deg)}to{transform:rotateY(0)}}
+@keyframes spl-challenge-in{from{opacity:0}to{opacity:1}}
+.spl-challenge-overlay{position:fixed;inset:0;z-index:60;background:#0007;display:grid;place-items:center;padding:16px;}
+.spl-challenge-result{box-sizing:border-box;width:min(420px,100%);padding:20px;border-radius:14px;border:1px solid #b79a54;background:#292b20;color:#f5f5ee;text-align:center;display:grid;gap:12px;box-shadow:0 12px 36px #0008;}
+.spl-challenge-result h2{margin:0;overflow-wrap:anywhere;color:#f18e83;}
+.spl-challenge-result[data-success=true] h2{color:#bcd879;}
+.spl-challenge-result button{width:100%;min-height:42px;}
+.spl-challenge-wait{padding:12px;text-align:center;color:#e8c97a;}
+@media(prefers-reduced-motion:reduce){.spl-challenge-announcement{animation:none}.spl-challenge-flip .spl-challenge-back{animation:none;visibility:hidden}.spl-challenge-flip .spl-challenge-front{animation:none;transform:none}}

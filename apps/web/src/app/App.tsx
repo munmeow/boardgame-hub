@@ -1,3 +1,4 @@
+import OnlineSPL from "./games/salt-pepper-lime/OnlineSPL";
 import { useEffect, useRef, useState } from "react";
 import { calculateMovement } from "@boardgame-hub/abyss-relay/engine/movement";
 import { TREASURE_LEVELS } from "@boardgame-hub/abyss-relay/rules/constants";
@@ -8,10 +9,12 @@ import FullscreenButton from "./FullscreenButton";
 import GameSoundButton from "./GameSoundButton";
 import SpicyAid from "./tools/spicy/SpicyAid";
 import CardPlaytest from "./games/card-playtest/CardPlaytest";
+import SaltPepperLime from "./games/salt-pepper-lime/SaltPepperLime";
 
 const GAME_ROUTE = "#/games/abyss-relay";
 const SPICY_AID_ROUTE = "#/tools/spicy";
 const PLAYTEST_ROUTE = "#/games/card-playtest";
+const SPL_ROUTE = "#/games/salt-pepper-lime";
 
 
 const GUIDE = [
@@ -24,7 +27,7 @@ const GUIDE = [
 ];
 
 function Relic({ level }: { level: number }) {
-  return <svg className="bgh-relic" viewBox="0 0 40 40" aria-hidden="true"><polygon points={["20,2 38,36 2,36","4,4 36,4 36,36 4,36","20,2 38,15 31,38 9,38 2,15","10,2 30,2 39,20 30,38 10,38 1,20"][level - 1]} fill={["#d6b78a","#94a3b8","#60a5fa","#a78bfa"][level - 1]} /></svg>;
+  return <svg className="bgh-relic" viewBox="0 0 40 40" aria-hidden="true"><polygon points={["20,2 38,36 2,36", "4,4 36,4 36,36 4,36", "20,2 38,15 31,38 9,38 2,15", "10,2 30,2 39,20 30,38 10,38 1,20"][level - 1]} fill={["#d6b78a", "#94a3b8", "#60a5fa", "#a78bfa"][level - 1]} /></svg>;
 }
 
 function MovementExample() {
@@ -60,8 +63,8 @@ function MovementExample() {
 
 function GuideVisual({ step }: { step: number }) {
   switch (step) {
-    case 0: return <><div className="bgh-visual-row"><span>Start of dive</span><strong>25 / 25</strong></div><div className="bgh-oxygen-bar"><span style={{width:"100%"}} /></div><div className="bgh-visual-center">{[1,2,3].map(level => <Relic key={level} level={level} />)}<strong>−3 oxygen</strong></div><div className="bgh-visual-row"><span>After breathing</span><strong>22 / 25</strong></div><div className="bgh-oxygen-bar"><span style={{width:"88%"}} /></div></>;
-    case 1: return <svg className="bgh-rule-svg" viewBox="0 0 300 100" role="img" aria-label="Explore away from the submarine, then return toward it"><rect x="8" y="30" width="80" height="35" rx="17" fill="#eab308"/><rect x="35" y="19" width="28" height="15" rx="4" fill="#facc15"/>{[28,48,68].map(x=><circle key={x} cx={x} cy="47" r="7" fill="#164e63"/>)}<path d="M105 30 H280 l-10 -8 m10 8 -10 8" fill="none" stroke="#67e8f9" strokeWidth="3"/><path d="M280 76 H105 l10 -8 m-10 8 10 8" fill="none" stroke="#facc15" strokeWidth="3"/><text x="195" y="18" fill="#67e8f9" fontSize="12" textAnchor="middle">Explore</text><text x="195" y="64" fill="#facc15" fontSize="12" textAnchor="middle">Return</text></svg>;
+    case 0: return <><div className="bgh-visual-row"><span>Start of dive</span><strong>25 / 25</strong></div><div className="bgh-oxygen-bar"><span style={{ width: "100%" }} /></div><div className="bgh-visual-center">{[1, 2, 3].map(level => <Relic key={level} level={level} />)}<strong>−3 oxygen</strong></div><div className="bgh-visual-row"><span>After breathing</span><strong>22 / 25</strong></div><div className="bgh-oxygen-bar"><span style={{ width: "88%" }} /></div></>;
+    case 1: return <svg className="bgh-rule-svg" viewBox="0 0 300 100" role="img" aria-label="Explore away from the submarine, then return toward it"><rect x="8" y="30" width="80" height="35" rx="17" fill="#eab308" /><rect x="35" y="19" width="28" height="15" rx="4" fill="#facc15" />{[28, 48, 68].map(x => <circle key={x} cx={x} cy="47" r="7" fill="#164e63" />)}<path d="M105 30 H280 l-10 -8 m10 8 -10 8" fill="none" stroke="#67e8f9" strokeWidth="3" /><path d="M280 76 H105 l10 -8 m-10 8 10 8" fill="none" stroke="#facc15" strokeWidth="3" /><text x="195" y="18" fill="#67e8f9" fontSize="12" textAnchor="middle">Explore</text><text x="195" y="64" fill="#facc15" fontSize="12" textAnchor="middle">Return</text></svg>;
     case 2: return <MovementExample />;
     case 3: return (
       <>
@@ -85,9 +88,28 @@ function GuideVisual({ step }: { step: number }) {
         </p>
       </>
     );
-    case 4: return <div className="bgh-visual-row"><div className="bgh-score-chip"><strong style={{color:"#4ade80"}}>✓ Returned</strong>Relics secured</div><div className="bgh-score-chip"><strong style={{color:"#fb7185"}}>× Stranded</strong>Cargo lost</div></div>;
-    default: return <><div className="bgh-visual-row">{[8,11,14].map((score,i)=><div className="bgh-score-chip" key={i}>Dive {i+1}<strong>{score}</strong></div>)}</div><div className="bgh-visual-result">Total score: 33</div></>;
+    case 4: return <div className="bgh-visual-row"><div className="bgh-score-chip"><strong style={{ color: "#4ade80" }}>✓ Returned</strong>Relics secured</div><div className="bgh-score-chip"><strong style={{ color: "#fb7185" }}>× Stranded</strong>Cargo lost</div></div>;
+    default: return <><div className="bgh-visual-row">{[8, 11, 14].map((score, i) => <div className="bgh-score-chip" key={i}>Dive {i + 1}<strong>{score}</strong></div>)}</div><div className="bgh-visual-result">Total score: 33</div></>;
   }
+}
+
+function SPLQuickStart() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const rules = [
+    ['Setup', 'Each player receives 6 cards.', 'Play with 2–6 players. The draw pile contains a hidden World’s End card. Three trophies are available.'],
+    ['Play or draw', 'Play one card face down and declare a number and flavor.', 'Start a new pile with 1–3 in any flavor. Continue with the same flavor and a higher number. After 10, return to 1–3. You may bluff, or pass and draw one card.'],
+    ['Challenge', 'Opponents respond in clockwise order.', 'Choose Challenge and then Number or Flavor, or Allow. Only the chosen property is checked. The winner collects the pile; the loser draws two cards and starts the next pile.'],
+    ['Wild cards', 'Each wild matches just one property.', 'Any Number matches any declared number but never the flavor. Any Flavor matches any declared flavor but never the number.'],
+    ['Trophies', 'Empty your hand to earn a trophy.', 'If your last card is allowed or you win its challenge, gain a trophy worth 10 points. If the game continues, draw six new cards. Two trophies win immediately.'],
+    ['End and score', 'Count collected cards and trophies.', 'The game ends when World’s End reaches the top of the draw pile, all three trophies are awarded, or a player earns two trophies. Otherwise score 1 per collected card + 10 per trophy − cards left in hand. Highest score wins; ties are shared.'],
+  ];
+  return <>
+    <button className="bgh-rules-link" type="button" aria-haspopup="dialog" aria-controls="spl-how-to-play" onClick={() => dialog.current?.showModal()}>How to play</button>
+    <dialog ref={dialog} className="bgh-rules bgh-spl-rules" id="spl-how-to-play" aria-labelledby="spl-rules-title" onClick={event => {if(event.target === event.currentTarget) event.currentTarget.close();}}>
+      <header className="bgh-rules-header"><div><p className="bgh-eyebrow">QUICK START · SALT, PEPPER, LIME</p><h2 id="spl-rules-title">How to play</h2></div><button type="button" className="bgh-rules-close" onClick={() => dialog.current?.close()}>Close</button></header>
+      <div className="bgh-rules-body"><div className="bgh-rules-grid">{rules.map(([title,summary,detail],index)=><article key={title} className="bgh-rule"><header className="bgh-rule-heading"><span className="bgh-rule-number">0{index+1}</span><div className="bgh-rule-copy"><h3>{title}</h3><p>{summary}</p></div></header><div className="bgh-spl-rule-detail">{detail}</div></article>)}</div><p className="bgh-rules-tip"><strong>Tip:</strong> Remember the cards and claims yourself. There is no game log.</p></div>
+    </dialog>
+  </>;
 }
 
 function QuickStart() {
@@ -144,6 +166,7 @@ export default function App() {
   const online = route.startsWith("#/rooms");
   const spicyAid = route === SPICY_AID_ROUTE;
   const playtest = route === PLAYTEST_ROUTE;
+  const saltPepperLime = route === SPL_ROUTE;
 
   useEffect(() => {
     const sync = () => setRoute(window.location.hash);
@@ -152,8 +175,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
-  }, [online, playing, playtest, spicyAid]);
+    document.title = saltPepperLime ? "Salt, Pepper, Lime | Boardgame Hub" : playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
+  }, [online, playing, playtest, spicyAid, saltPepperLime]);
 
   return (
     <div className={`bgh-shell ${(playing || online) ? "bgh-shell--playing" : ""}`}>
@@ -169,6 +192,10 @@ export default function App() {
         <DeepSeaAdventure />
       ) : online ? (
         <PrivateRooms />
+      ) : route === "#/games/salt-pepper-lime/online" ? (
+        <OnlineSPL />
+      ) : saltPepperLime ? (
+        <SaltPepperLime />
       ) : spicyAid ? (
         <SpicyAid />
       ) : playtest ? (
@@ -182,24 +209,50 @@ export default function App() {
           </section>
           <section aria-labelledby="bgh-games-title">
             <h2 id="bgh-games-title">Available games</h2>
-            <article className="bgh-game-card">
-              <div className="bgh-cover" aria-hidden="true">
-                <div className="bgh-cover-ring bgh-cover-ring--outer" />
-                <div className="bgh-cover-ring bgh-cover-ring--inner" />
-                <div className="bgh-cover-mark">◆</div>
-                <span className="bgh-cover-label">ABYSS RELAY</span>
-              </div>
-              <div className="bgh-card-body">
-                <p className="bgh-eyebrow">STRATEGY · PUSH YOUR LUCK</p>
-                <h3>Abyss Relay</h3>
-                <p>Explore the depths, recover relics and make it back before the shared air supply runs out.</p>
-                <div className="bgh-tags"><span>2–6 players</span><span>Local &amp; bots</span></div>
-                <a className="bgh-primary" href={GAME_ROUTE}>Play local</a>
-                <a className="bgh-primary" href="#/rooms">Create / Join Room</a>
-                <QuickStart />
-                <p className="bgh-note">Expert is a special challenge with privileged information and emergency dice assistance.</p>
-              </div>
-            </article>
+            <div className="bgh-grid">
+              <article className="bgh-game-card">
+                <div className="bgh-cover" aria-hidden="true">
+                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
+                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
+                  <div className="bgh-cover-mark">◆</div>
+                  <span className="bgh-cover-label">ABYSS RELAY</span>
+                </div>
+                <div className="bgh-card-body">
+                  <p className="bgh-eyebrow">STRATEGY · PUSH YOUR LUCK</p>
+                  <h3>Abyss Relay</h3>
+                  <p>Explore the depths, recover relics and make it back before the shared air supply runs out.</p>
+                  <div className="bgh-tags"><span>2–6 players</span><span>Local &amp; bots</span></div>
+                  <a className="bgh-primary" href={GAME_ROUTE}>Play local</a>
+                  <a className="bgh-primary" href="#/rooms">Create / Join Room</a>
+                  <QuickStart />
+                </div>
+              </article>
+              <article className="bgh-game-card bgh-spl-entry">
+                <div className="bgh-cover bgh-cover--spl" aria-hidden="true">
+                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
+                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
+                  <div className="bgh-cover-mark bgh-cover-mark--spl">
+                    <span className="bgh-spl-gem bgh-spl-gem--salt" />
+                    <span className="bgh-spl-gem bgh-spl-gem--pepper" />
+                    <span className="bgh-spl-gem bgh-spl-gem--lime" />
+                  </div>
+                  <span className="bgh-cover-label">SALT PEPPER LIME</span>
+                </div>
+
+                <div className="bgh-card-body">
+                  <p className="bgh-eyebrow">BLUFFING · HAND MANAGEMENT</p>
+                  <h3>Salt, Pepper, Lime</h3>
+                  <p>Play a card face down, declare its value and flavor, and challenge your rivals.</p>
+                  <div className="bgh-tags">
+                    <span>2–6 players</span>
+                    <span>Local &amp; bots</span>
+                  </div>
+                  <a className="bgh-primary" href={SPL_ROUTE}>Play local</a>
+                <a className="bgh-primary" href="#/games/salt-pepper-lime/online">Create / Join Room</a>
+                <SPLQuickStart />
+                </div>
+              </article>
+            </div>
             <a className="bgh-primary bgh-playtest-link" lang="vi" href={PLAYTEST_ROUTE}>Mở bàn chơi thử · 0.1</a>
           </section>
           <section className="bgh-spicy-link" lang="vi" aria-labelledby="bgh-tools-title">

@@ -1,0 +1,9 @@
+{
+  "name": "@boardgame-hub/salt-pepper-lime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "scripts": { "build": "tsc -p tsconfig.json", "pretest": "npm run build", "test": "node --test test/*.test.mjs" },
+  "devDependencies": { "typescript": "~6.0.3" }
+}

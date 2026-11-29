@@ -1,0 +1,6 @@
+.spl-v75 .spl-deal-flight{position:fixed;z-index:60;pointer-events:none;line-height:0;animation:spl-deal-flight 125ms ease-out both;filter:drop-shadow(0 3px 4px #0006)}
+@keyframes spl-deal-flight{from{transform:translate(0,0) scale(1)}to{transform:translate(var(--deal-x),var(--deal-y)) scale(.72)}}
+.spl-v75 .spl-skip-deal{position:absolute;right:12px;top:64px;z-index:61;min-height:30px;font-size:12px;padding:4px 10px;background:#243b39;border-color:#917f57}
+.spl-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.spl-mode-options [aria-pressed=true]{border-color:#e8c97a;color:#e8c97a}
+.spl-v75[data-dealing=true] .spl-hand{min-height:50px}.spl-v75[data-dealing=true] .spl-actions{opacity:.65}
+@media(prefers-reduced-motion:reduce){.spl-v75 .spl-deal-flight{animation:none}}

@@ -1,0 +1,90 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import { legalClaims, matchesClaim, BOT_LEVELS, type Flavor, type PlayerView as EnginePlayerView, type Action, type BotLevel, type results } from '@boardgame-hub/salt-pepper-lime';
+import { CardBack, CardFace, TrophyCard } from './GeometricCards';
+import './salt-pepper-lime.css';
+import './virtual-table.css';
+import './dealing.css';
+import './card-motion.css';
+import './experience.css';
+import { ExperienceSettings, readSettings, writeSettings, playCue, type MatchStats } from './Experience';
+import { SharedBoard, SharedHandActions, SharedStatus, SharedResult, SharedChallengeChoice, SharedChallengeResult } from './SharedGameTable';
+
+import './challenge-sequence.css';
+import './online-spl.css';
+
+type PlayerView=Omit<EnginePlayerView,'publicReveals'>;
+type Step={kind:string;playerId:string|null;count:number;offset:number;duration:number};
+type Timeline={version:number;startAt:number;endAt:number;steps:Step[]};
+type Member={id:string;name:string;bot:boolean;level?:BotLevel;ready:boolean;connected:boolean;takeover?:boolean};
+type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|null;previous?:PlayerView|null;code:string;host:string;matchId:number;deadline:number;revision:number;deckCount:number;availableAt:number;serverNow:number;choosing:string|null;members:Member[];game:PlayerView|null;result:ReturnType<typeof results>|null};
+type Session={code:string;id:string;token:string};
+type Reply={ok:boolean;error?:string;room?:Room;id?:string;token?:string};
+const KEY='bgh-spl-online-session';
+export default function OnlineSPL(){
+ const [room,setRoom]=useState<Room|null>(null),[id,setId]=useState(''),[name,setName]=useState(''),[code,setCode]=useState(''),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
+ const [settings,setSettings]=useState(readSettings);
+ useEffect(()=>writeSettings(settings),[settings]);
+ const socket=useRef<Socket|null>(null),session=useRef<Session|null>(null),pending=useRef(false);
+ useEffect(()=>{try{session.current=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{session.current=null}const s=io((import.meta.env.VITE_GAME_SERVER_URL||'http://localhost:3001').replace(/\/$/,'')+'/spl');socket.current=s;
+ const update=(r:Room)=>{const adjusted={...r,deadline:Date.now()+r.deadline-r.serverNow,availableAt:Date.now()+Math.max(0,r.availableAt-r.serverNow)};setRoom(old=>old&&old.code===r.code&&old.revision>r.revision?old:adjusted)};
+ s.on('spl:state',update);s.on('spl:kicked',()=>{session.current=null;sessionStorage.removeItem(KEY);setRoom(null);setId('');setError('Removed by host');s.disconnect().connect()});s.on('connect',()=>{setConnected(true);if(session.current){const old=session.current;s.timeout(8000).emit('spl:resume',old,(err:Error|null,reply:Reply)=>{if(!err&&reply?.ok&&reply.room){setId(old.id);update(reply.room);setError('')}else setError(reply?.error||'Reconnect failed. Leave to join again.');});}});s.on('disconnect',()=>setConnected(false));s.on('connect_error',()=>setError('Cannot connect to game server'));const timer=window.setInterval(()=>setClock(Date.now()),40);return()=>{window.clearInterval(timer);s.disconnect();socket.current=null;};},[]);
+ const live=room?.game,locked=!!room&&clock<room.availableAt;
+ const timeline=room?.timeline;
+ const elapsed=timeline&&room?clock-room.availableAt+(timeline.endAt-timeline.startAt):Infinity;
+ const step=locked&&timeline?timeline.steps.find(s=>elapsed<s.offset+s.duration):undefined;
+ const game=live&&locked&&room?.previous?room.previous:live;
+ const actor=game?.actorId,own=actor===id;
+ const reveal=locked?live?.event.reveal:undefined;
+ const revealKey=reveal?`${room?.code}:${live?.version}`:'';
+ const revealStage=step?.kind==='announce'?0:step?.kind==='aspect'?1:step?.kind==='flip'?2:step?.kind==='reveal'||step?.kind==='result'?3:4;
+ useEffect(()=>{if(!settings.sound||!step)return;if(step.kind==='flip')playCue('flip');else if(step.kind==='trophy')playCue('trophy');else if(step.kind==='deal'||step.kind==='draw')playCue('draw');else if(step.kind==='play'||step.kind==='collect')playCue('play');},[timeline?.version,step?.offset,room?.matchId,room?.code,settings.sound]);
+ const [flight,setFlight]=useState<CSSProperties|null>(null);
+ useEffect(()=>{setFlight(null);if(!step||!['deal','draw','play','collect','trophy'].includes(step.kind))return;
+ const board=document.querySelector('.spl-online-match');if(!board)return;
+ const seat=Array.from(board.querySelectorAll<HTMLElement>('[data-flight-seat]')).find(el=>el.dataset.flightSeat===step.playerId);
+ const pile=board.querySelector<HTMLElement>('[data-flight-pile]'),deck=board.querySelector<HTMLElement>('[data-flight-deck]'),trophy=board.querySelector<HTMLElement>('[data-flight-trophy]');
+ const from=step.kind==='play'&&step.playerId===id?board.querySelector<HTMLElement>('.spl-hand-card[aria-pressed="true"]')??seat:step.kind==='play'?seat:step.kind==='collect'?pile:step.kind==='trophy'?trophy:deck;
+ const hand=board.querySelector<HTMLElement>('.spl-hand');
+ const to=step.kind==='play'?pile:step.playerId===id&&['deal','draw'].includes(step.kind)?hand??seat:seat;if(!from||!to)return;
+ const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const w=step.kind==='deal'?Math.min(48,a.width):Math.max(28,Math.min(64,a.width,b.width));const x=a.left+a.width/2-w/2,y=a.top+a.height/2-w*.75;const dx=b.left+b.width/2-w/2-x,dy=b.top+b.height/2-w*.75-y;
+ setFlight({left:x,top:y,width:w,'--deal-x':`${dx}px`,'--deal-y':`${dy}px`,'--motion-x':`${dx}px`,'--motion-y':`${dy}px`,'--motion-duration':`${step.duration}ms`,animationDelay:`-${Math.max(0,elapsed-step.offset)}ms`} as CSSProperties);
+ // Step offset is stable across clock ticks; do not restart the flight.
+ },[timeline?.version,step?.offset,room?.code,room?.matchId,id]);
+ useEffect(()=>{setSelected('');setClaimIndex(0)},[live?.version,room?.matchId]);
+
+ function send(event:string,data:object={}){const s=socket.current;if(!s?.connected||pending.current)return;pending.current=true;setBusy(true);setError('');s.timeout(8000).emit(event,data,(err:Error|null,r:Reply)=>{pending.current=false;setBusy(false);if(err||!r?.ok){setError(r?.error||'Request timed out');return}if(r.room&&r.id&&r.token){session.current={code:r.room.code,id:r.id,token:r.token};try{sessionStorage.setItem(KEY,JSON.stringify(session.current))}catch{/* unavailable */}setId(r.id);setRoom(old=>old&&old.code===r.room!.code&&old.revision>r.room!.revision?old:{...r.room!,deadline:Date.now()+r.room!.deadline-r.room!.serverNow,availableAt:Date.now()+Math.max(0,r.room!.availableAt-r.room!.serverNow)})}if(event==='spl:leave'){session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}setRoom(null);setId('')}})}
+ function act(action:Action){if(live&&own&&!locked)send('spl:act',{version:live.version,matchId:room?.matchId,action})}
+ const claims=legalClaims(game?.topClaim??undefined),claim=claims[claimIndex]??claims[0];const disabled=!connected||busy||locked||revealStage!==4;
+ const label=(pid:string)=>room?.members.find(m=>m.id===pid)?.name??pid;
+ const success=!!reveal&&!matchesClaim(reveal.card,reveal.claim,reveal.challenge);
+ const challenger=reveal?(success?reveal.winner:reveal.loser):'';
+ const local=game?.players.find(p=>p.id===id);
+ const chooseClaim=(n:number,f:Flavor)=>{const i=claims.findIndex(c=>c.number===n&&c.flavor===f);if(i>=0)setClaimIndex(i)};
+ const canAct=own&&!disabled&&!room?.choosing;
+ const choosing=room?.choosing===id;
+ const showReveal=!!reveal&&revealStage<4;
+ const dealing=locked&&timeline?.version===0;
+ const handCount=(pid:string,n:number)=>dealing?timeline.steps.filter(s=>s.playerId===pid&&s.offset+s.duration<=elapsed).length:n;
+ if(room&&game&&local){
+ const ownDraws=live?.hand.filter(c=>!game.hand.some(old=>old.id===c.id))??[];
+ const drawIndex=step&&timeline?timeline.steps.filter(t=>t.kind==='draw'&&t.playerId===id&&t.offset<step.offset).length:0;
+ const flightFace=step?.playerId===id?(step.kind==='draw'?ownDraws[drawIndex]:step.kind==='play'?game.hand.find(c=>!live?.hand.some(next=>next.id===c.id)):undefined):undefined;
+ const challenge=game.phase==='challenge';const finished=game.phase==='finished'&&!locked;const end=finished?room.result:null;
+ const moving=locked&&!dealing&&!showReveal;const actorMember=room.members.find(m=>m.id===actor);
+ const challengeMessage=revealStage===0?`${label(challenger)} challenges!`:revealStage===1?`${label(challenger)} challenges the ${reveal?.challenge}!`:'Revealing card…';
+ const total=game.players.length*6;const dealtCount=dealing?timeline.steps.filter(s=>s.offset+s.duration<=elapsed).length:total;
+ return <main className="spl spl-game spl-v72 spl-v74 spl-v75 spl-online-match" data-dealing={dealing} data-challenge-sequence={showReveal||!!room.choosing||moving}>
+ <header className="spl-header"><div><p className="spl-kicker">ONLINE · ROOM {room.code}</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><ExperienceSettings value={settings} onChange={setSettings} online/><span role="status">{connected?'Connected':'Disconnected · reconnecting'}</span><button disabled={busy||!connected} onClick={()=>send('spl:leave')}>Leave room</button></div></header>
+ <div className="spl-table-workspace"><SharedBoard players={game.players.map(p=>{const m=room.members.find(x=>x.id===p.id);return {id:p.id,name:p.name,title:m?.bot?`${p.name} · ${(m.level??'normal').replace(/^./,c=>c.toUpperCase())}`:p.name,count:handCount(p.id,p.handCount),captured:p.captured,trophies:p.trophies,connection:m&&!m.bot&&!m.connected?(m.takeover?'Bot takeover':'Disconnected'):undefined}})} localId={id} actor={actor} active={!locked} challenge={challenge} deckCount={dealing?room.deckCount+total-dealtCount:locked?(room.previousDeckCount??room.deckCount):room.deckCount} pileCount={game.pileCount} topClaim={game.topClaim} trophiesLeft={game.trophiesLeft} worldEnd={game.endReason==='world-end'} reveal={showReveal?reveal:undefined} stage={revealStage} revealKey={revealKey} pileKey={game.pileCount?`${game.pileCount}:${game.topClaim?.number}:${game.topClaim?.flavor}`:'empty'}/>
+ <SharedStatus title={moving?'Moving cards…':room.choosing?`${label(room.choosing)} challenges!`:showReveal?'Challenge in progress':dealing?'Dealing cards…':finished?'Match finished':actorMember?.bot?`${label(actor??'')} is thinking…`:challenge?`${label(actor??'')}: Challenge or allow`:`${label(actor??'')}'s turn`} message={moving?'Please wait…':room.choosing?'Waiting for challenge type…':showReveal?challengeMessage:dealing?`${dealtCount} / ${total} cards dealt`:game.event.text} window={game.window} challenge={challenge} playerName={label} next={!dealing&&!challenge&&!finished?`Next action: ${label(game.turnId)}${!game.topClaim?' · Open a new pile':''}`:undefined} error={error} timer={!locked&&!finished&&room.deadline>0?<span>Time remaining: {Math.max(0,Math.ceil((room.deadline-clock)/1000))}s</span>:undefined}/></div>
+ <aside className="spl-control-dock" aria-label="Game controls">{showReveal&&reveal?<section className="spl-challenge-wait"><strong>Challenge in progress</strong></section>:end?<SharedResult end={end} reason={game.endReason} stats={room.stats??undefined} footer={room.host===id?<button className="spl-primary" disabled={busy||!connected} onClick={()=>send('spl:rematch')}>New match / Rematch</button>:<p>Waiting for host to start a rematch.</p>}/>:<SharedHandActions name={local.name} localId={id} hand={game.hand} count={handCount(id,local.handCount)} dealing={dealing} sort={settings.sort} selected={selected} onSelect={setSelected} canAct={canAct} challenge={challenge} claims={claims} claim={claim} onClaim={chooseClaim} onChallenge={()=>send('spl:challenge:begin',{version:game.version,matchId:room.matchId})} onAllow={()=>act({type:'ALLOW'})} onDraw={()=>act({type:'DRAW'})} onPlay={()=>{if(claim)act({type:'PLAY',cardId:selected,claim})}}/>}</aside>
+ {choosing&&<SharedChallengeChoice name={local.name} onChoose={aspect=>act({type:'CHALLENGE',aspect})} disabled={disabled} error={error}/>}
+ {showReveal&&revealStage<2&&<div className="spl-challenge-announcement" role="status" key={revealStage}>{challengeMessage}</div>}
+ {flight&&step&&<div key={`${timeline?.version}:${step.offset}`} className={step.kind==='deal'?'spl-deal-flight':'spl-motion-flight'} style={flight} aria-hidden="true">{step.kind==='trophy'?<TrophyCard/>:flightFace?<div className="spl-motion-flipper" data-flip={step.kind==='play'?'out':'in'}><div className="spl-motion-back"><CardBack/></div><div className="spl-motion-face"><CardFace card={flightFace}/></div></div>:<CardBack/>}{step.kind==='collect'&&<span>+{step.count}</span>}</div>}
+ {step?.kind==='result'&&reveal&&<SharedChallengeResult name={label(challenger)} own={challenger===id} success={success}/>}
+ </main>;}
+ return <main className="spl-online"><a href="#/games/salt-pepper-lime">← Solo vs Bots</a><h1>Salt, Pepper, Lime · Online</h1><p>{connected?'Connected':'Connecting / disconnected'}</p>{error&&<p role="alert">{error}</p>}{!room?<section><input aria-label="Your name" placeholder="Your name" maxLength={24} value={name} onChange={e=>setName(e.target.value)}/><button disabled={!connected||busy||!!session.current} onClick={()=>send('spl:create',{name})}>Create room</button><input aria-label="Room code" placeholder="Room code" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/><button disabled={!connected||busy||!!session.current} onClick={()=>send('spl:join',{code,name})}>Join room</button>{session.current&&<button onClick={()=>{session.current=null;sessionStorage.removeItem(KEY);socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</section>:<><header>Room <strong>{room.code}</strong> <button onClick={()=>void navigator.clipboard?.writeText(room.code)}>Copy code</button><button disabled={busy||!connected} onClick={()=>send('spl:leave')}>Leave room</button></header>{!game?<section>{room.members.map(m=><div key={m.id}>{m.name} · {m.bot?m.level:m.connected?(m.ready||m.id===room.host?'Ready':'Not ready'):'Disconnected'} {room.host===id&&m.id!==id&&<button disabled={busy||!connected} onClick={()=>send('spl:remove',{id:m.id})}>{m.bot?'Remove':'Kick'}</button>}</div>)}{room.host===id?<><select value={level} onChange={e=>setLevel(e.target.value as BotLevel)}>{BOT_LEVELS.map(l=><option key={l}>{l}</option>)}</select><button disabled={busy||room.members.length>=6} onClick={()=>send('spl:bot',{level})}>Add Bot</button><button disabled={busy||room.members.length<2||room.members.some(m=>!m.bot&&(!m.connected||(!m.ready&&m.id!==id)))} onClick={()=>send('spl:start')}>Start match</button></>:<button disabled={busy} onClick={()=>send('spl:ready',{ready:!room.members.find(m=>m.id===id)?.ready})}>Toggle ready</button>}</section>:<p>Synchronizing your seat…</p>}</>}</main>;
+}

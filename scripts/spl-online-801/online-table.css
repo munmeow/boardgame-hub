@@ -1,0 +1,7 @@
+/* Match only. Solo and room lobby retain their own styles. */
+.spl-online-match .spl-online-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;font-size:12px}
+.spl-online-match .spl-header{gap:8px}.spl-online-match .spl-header h1{margin:0}
+.spl-online-match .spl-actions>p{margin:0;grid-column:1/-1;text-align:center;color:#e8c97a;padding:8px;overflow-wrap:anywhere}
+.spl-online-match .spl-seat strong,.spl-online-match .spl-local-seat strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.spl-online-match .spl-flavors button{text-transform:capitalize}
+@media(max-width:800px){.spl-online-match .spl-online-tools{font-size:10px;gap:4px}.spl-online-match .spl-online-tools button{padding:5px 8px}.spl-online-match .spl-header h1{font-size:18px}}

@@ -14,6 +14,7 @@
     "build": "npm run build -w web",
     "lint": "npm run lint -w web && npm run lint -w @boardgame-hub/abyss-relay",
     "test": "npm run test:run -w @boardgame-hub/abyss-relay",
-    "check:engine": "npm run build -w @boardgame-hub/abyss-relay"
+    "check:engine": "npm run build -w @boardgame-hub/abyss-relay",
+    "test:spl": "npm test -w @boardgame-hub/salt-pepper-lime"
   }
 }

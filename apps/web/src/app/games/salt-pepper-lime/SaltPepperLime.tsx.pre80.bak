@@ -1,0 +1,163 @@
+import { CardFace, CardBack, TrophyCard, WorldEndCard } from './GeometricCards';
+import { useEffect, useRef, useState } from 'react';
+import { activePlayerId, applyAction, chooseBotAction, legalClaims, matchesClaim, results, setupGame, viewFor, BOT_LEVELS, type BotLevel, type Action, type Claim, type Flavor, type GameState } from '@boardgame-hub/salt-pepper-lime';
+import './salt-pepper-lime.css';
+import './virtual-table.css';
+import './dealing.css';
+import './challenge-sequence.css';
+import { DealCard, dealCount } from './Dealing';
+import { CardMotion, planFlights, type Flight } from './CardMotion';
+import './card-motion.css';
+import { ExperienceSettings, readSettings, writeSettings, sortHand, recordStats, playCue, type MatchStats } from './Experience';
+import './experience.css';
+
+type Save = { game: GameState; mode: 'bots'; acknowledgedReveal?: number; beforeChallenge?: GameState; log?: string[]; botLevels?: Record<string,BotLevel>; stats?: MatchStats };
+const STORAGE = 'bgh-salt-pepper-lime-v1';
+const labelBot = (l: BotLevel) => l[0].toUpperCase()+l.slice(1);
+const label = (f: Flavor) => f[0].toUpperCase() + f.slice(1);
+const claimText = (c: Claim) => `${c.number} ${label(c.flavor)}`;
+function restore(): Save | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE) ?? 'null') as Save | null;
+    return s?.game.schema === 1 && Array.isArray(s.game.players) && Array.isArray(s.game.deck) && s.mode === 'bots' ? s : null;
+  } catch { return null; }
+}
+function persist(s: Save | null) { try { if(s) localStorage.setItem(STORAGE, JSON.stringify(s)); else localStorage.removeItem(STORAGE); } catch { /* unavailable */ } }
+export default function SaltPepperLime() {
+  const [save,setSave] = useState<Save|null>(restore);
+  const [count,setCount] = useState(3);
+  const [settings,setSettings] = useState(readSettings);
+  useEffect(()=>writeSettings(settings),[settings]);
+  function cue(kind: Parameters<typeof playCue>[0]) { if(settings.sound) playCue(kind); }
+  const [levels,setLevels] = useState<BotLevel[]>(Array(6).fill('normal'));
+  const [names,setNames] = useState<string[]>(Array(6).fill(''));
+  const [selected,setSelected] = useState('');
+  const [claimIndex,setClaimIndex] = useState(0);
+  const [dealt,setDealt] = useState<number|null>(null);
+  const dealing = dealt !== null;
+  const [error,setError] = useState('');
+  const [challengeChoice,setChallengeChoice] = useState<number|null>(null);
+  const busy = useRef(false);
+  const [motion,setMotion] = useState<{next:Save;steps:Flight[];index:number;before:GameState}|null>(null);
+  const moving=motion!==null;
+  const flight=motion?.steps[motion.index];
+  useEffect(()=>{if(flight&&settings.sound)playCue(flight.kind==='trophy'?'trophy':flight.from==='deck'?'draw':'play');},[flight,settings.sound]);
+  function finishMotion(){if(!motion)return;setSave(motion.next);setMotion(null);setSelected('');busy.current=false;}
+  function queueMotion(before:GameState,next:Save){
+    const steps=planFlights(before,next.game).map(f=>({...f,duration:Math.round(f.duration/settings.motionSpeed)}));
+    persist(next);
+    if(steps.length){setMotion({next,steps,index:0,before});}
+    else {setSave(next);setSelected('');busy.current=false;}
+  }
+  const resolved = save?.game;
+  const choosingChallenge = challengeChoice !== null && challengeChoice === resolved?.version && resolved?.phase === 'challenge';
+  const revealPending = !!resolved?.event.reveal && save?.acknowledgedReveal !== resolved.version;
+  const game = motion?.before ?? (revealPending ? save?.beforeChallenge ?? resolved : resolved);
+  const actor = game ? activePlayerId(game) : null;
+  const [sequence,setSequence] = useState<{version:number;stage:number}>({version:-1,stage:0});
+  const stage = sequence.version === resolved?.version ? sequence.stage : 0;
+  useEffect(()=>{if(revealPending&&stage===2&&settings.sound)playCue('flip');},[revealPending,stage,settings.sound]);
+  useEffect(()=>{
+    if(moving || !revealPending || !resolved || stage>=4)return;
+    const version=resolved.version;
+    const durations=[850,950,700,850];
+    const timer=window.setTimeout(()=>setSequence({version,stage:stage+1}),Math.round(durations[stage]/settings.motionSpeed));
+    return ()=>window.clearTimeout(timer);
+  },[revealPending,resolved,stage,moving,settings.motionSpeed]);
+  function advance(s:Save,id:string,action:Action):Save {
+    const game=applyAction(s.game,id,action);
+    const name=s.game.players.find(p=>p.id===id)?.name??id;
+    const message=action.type==='ALLOW'&&game.event.text===s.game.event.text?`${name} allows.`:game.event.text;
+    return {...s,stats:recordStats(s.stats,s.game,id,action,game),beforeChallenge:action.type==='CHALLENGE'?s.game:undefined,game,log:[...(s.log??[s.game.event.text]),message].slice(-100)};
+  }
+  const botTurn = save?.mode === 'bots' && !!actor && actor !== 'p0';
+  function commit(action: Action) {
+    if (!save || actor !== 'p0' || dealing || moving || revealPending || busy.current) return;
+    if (choosingChallenge !== (action.type==='CHALLENGE')) return;
+    busy.current = true;
+    try { const next = advance(save,actor,action); if(action.type==='CHALLENGE'){persist(next);setSequence({version:next.game.version,stage:1});setChallengeChoice(null);setSave(next);}else{queueMotion(save.game,next);} if(action.type!=='PLAY')setSelected(''); setClaimIndex(0); setError(''); }
+    catch(e) { busy.current=false; setError(e instanceof Error ? e.message : 'Action failed'); }
+  }
+  useEffect(()=>{busy.current=false;},[save]);
+  useEffect(()=>{
+    if(!save||!actor||!botTurn||dealing||moving||revealPending||choosingChallenge||error)return;
+    const timer=window.setTimeout(()=>{
+      try { const action=chooseBotAction(viewFor(save.game,actor),Math.random,save.botLevels?.[actor]??'normal');const next=advance(save,actor,action);if(action.type==='CHALLENGE'){persist(next);setSave(next);}else{queueMotion(save.game,next);}setSelected('');setClaimIndex(0);setError(''); }
+      catch(e){setError(e instanceof Error?e.message:'Bot failed');}
+    },settings.botDelay);
+    return ()=>window.clearTimeout(timer);
+  },[save,actor,botTurn,dealing,moving,revealPending,choosingChallenge,error,settings.botDelay]);
+  function start() {
+    cue('draw');
+    setChallengeChoice(null);setMotion(null);
+    const next: Save={mode:'bots',stats:{},botLevels:Object.fromEntries(levels.slice(1,count).map((level,i)=>[`p${i+1}`,level])),game:setupGame(Array.from({length:count},(_,i)=>({id:`p${i}`,name:names[i].trim()||(i>0?`Bot ${i}`:'You')})))};
+    setSequence({version:-1,stage:0});persist(next);setDealt(0);setSave(next);setSelected('');setClaimIndex(0);setError('');
+  }
+  function reset() { if (!window.confirm('Discard this saved match?')) return;setSequence({version:-1,stage:0});persist(null);setMotion(null);setChallengeChoice(null);setSave(null);setDealt(null);setError('');setSelected('');setClaimIndex(0); }
+  if(!game||!save)return <main className="spl spl-lobby">
+    <a className="spl-back" href="#/">← Game library</a>
+    <header className="spl-lobby-title"><h1>Salt, Pepper, Lime</h1><p>Play a card, tell the truth or bluff.</p></header>
+    <div className="spl-lobby-columns">
+      <section className="spl-setup spl-lobby-panel">
+        <div className="spl-lobby-heading"><h2>Your Table</h2><span>{count}/6 Players</span></div>
+        <div className="spl-mode-options"><button type="button" aria-pressed="true">Solo vs Bots</button><button type="button" disabled>Online · Coming soon</button></div>
+        <div className="spl-lobby-roster">
+          {Array.from({length:count},(_,i)=><div className="spl-lobby-seat" data-level={i===0?'human':levels[i]} key={i}>
+            <div className="spl-lobby-seat-line"><span className="spl-lobby-avatar">{i===0?'1':'AI'}</span><input aria-label={i===0?'Your name':`Bot ${i} name`} maxLength={24} value={names[i]} placeholder={i===0?'You':`Bot ${i}`} onChange={e=>setNames(old=>old.map((n,j)=>j===i?e.target.value:n))}/>{i===0?<span className="spl-lobby-role">Human</span>:<button type="button" className="spl-lobby-remove" aria-label={`Remove Bot ${i}`} disabled={count<=2} onClick={()=>{setNames(old=>[...old.slice(0,i),...old.slice(i+1),'']);setLevels(old=>[...old.slice(0,i),...old.slice(i+1),'normal']);setCount(n=>Math.max(2,n-1));}}>×</button>}</div>
+            {i>0&&<div className="spl-lobby-difficulty"><span>Difficulty</span><select aria-label={`Bot ${i} difficulty`} value={levels[i]} onChange={e=>setLevels(old=>old.map((n,j)=>j===i?e.target.value as BotLevel:n))}>{BOT_LEVELS.map(l=><option key={l} value={l}>{labelBot(l)}</option>)}</select></div>}
+          </div>)}
+        </div>
+        <button type="button" className="spl-lobby-add" disabled={count>=6} onClick={()=>setCount(n=>Math.min(6,n+1))}>+ Add Bot</button>
+        <ExperienceSettings value={settings} onChange={setSettings}/>
+        <button className="spl-primary" onClick={start}>▶ Start match</button>
+      </section>
+      <section className="spl-setup spl-lobby-panel spl-lobby-guide"><h2>Bot Difficulty Guide</h2>
+        {BOT_LEVELS.map((l,i)=><div className="spl-lobby-guide-row" data-level={l} key={l}><div className="spl-lobby-guide-heading"><span className="spl-lobby-ai">AI</span><strong>{labelBot(l)}</strong><span className="spl-lobby-stars" aria-label={`${i+1} of 4 stars`}>{'★'.repeat(i+1)}<span>{'★'.repeat(3-i)}</span></span></div><p>{({easy:'Safe and predictable play.',normal:'Balanced bluffing and calculated challenges.',hard:'Tracks revealed cards and evaluates risk.',expert:'Adapts to opponents and recognizes strategic opportunities.'})[l]}</p></div>)}
+      </section>
+    </div><p className="spl-muted spl-lobby-footer">2–6 players · 100 cards · Sequential challenges · Local autosave</p>
+  </main>;
+  const actorPlayer=game.players.find(p=>p.id===actor);
+  const visibleId='p0';
+  const visiblePlayer=game.players.find(p=>p.id===visibleId)!;
+  const canAct=actor==='p0'&&!dealing&&!moving&&!revealPending&&!choosingChallenge;
+  const shownCount=(id:string, actual:number)=>dealt===null?actual:dealCount(dealt,game.players.length,game.players.findIndex(p=>p.id===id));
+  const top=game.pile.at(-1);
+  const claims=legalClaims(top?.claim);
+  const claim=claims[Math.min(claimIndex,claims.length-1)];
+  const end=game.phase==='finished'?results(game):null;
+  const challenge=game.phase==='challenge';
+  const reveal=resolved?.event.reveal;
+  const challengeSuccess=!!reveal&&!matchesClaim(reveal.card,reveal.claim,reveal.challenge);
+  const challenger=reveal?(challengeSuccess?reveal.winner:reveal.loser):'';
+  const playerName=(id:string)=>game.players.find(p=>p.id===id)?.name??id;
+  const challengeMessage=stage===0?`${playerName(challenger)} challenges!`:stage===1?`${playerName(challenger)} challenges the ${reveal?.challenge}!`:'Revealing card…';
+  const nextPlayer=game.players[game.turn];
+  const picked=visiblePlayer.hand.find(c=>c.id===selected);
+  const localIndex=game.players.findIndex(p=>p.id===visibleId);
+  const opponents=Array.from({length:game.players.length-1},(_,i)=>game.players[(localIndex+i+1)%game.players.length]);
+  const positions: Record<number,string[]>={1:['north'],2:['west','east'],3:['west','north','east'],4:['west','northwest','northeast','east'],5:['west','northwest','north','northeast','east']};
+  const chooseClaim=(number:number,flavor:Flavor)=>{const index=claims.findIndex(c=>c.number===number&&c.flavor===flavor);if(index>=0)setClaimIndex(index);};
+  function acknowledgeReveal(){if(!save||!resolved||stage!==4||moving||busy.current)return;busy.current=true;const next={...save,beforeChallenge:undefined,acknowledgedReveal:resolved.version};queueMotion(save.beforeChallenge??resolved,next);}
+
+  return <main className="spl spl-game spl-v72 spl-v74 spl-v75" data-dealing={dealing} data-challenge-sequence={revealPending||choosingChallenge||moving}><header className="spl-header"><div><p className="spl-kicker">BLUFF · CHALLENGE · WIN</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><ExperienceSettings value={settings} onChange={setSettings}/><button onClick={reset}>Back to lobby</button></div></header>
+    <div className="spl-table-workspace"><div className="spl-virtual-board">
+      <div className="spl-felt" aria-hidden="true"/>
+      <div className="spl-table-brand" aria-hidden="true">SALT · PEPPER · LIME</div>
+      <section className="spl-seats" aria-label="Opponents">{opponents.map((p,i)=><article key={p.id} className="spl-player spl-seat" data-seat={positions[opponents.length][i]} data-active={!dealing&&!moving&&p.id===actor} data-deal-target={p.id} data-motion-anchor={p.id}>
+        <div className="spl-hidden-hand" aria-hidden="true">{Array.from({length:Math.min(shownCount(p.id,p.hand.length),7)},(_,j)=><div key={j} className="spl-hidden-card" style={{transform:`rotate(${(j-(Math.min(shownCount(p.id,p.hand.length),7)-1)/2)*5}deg)`}}><CardBack/></div>)}</div>
+        <strong title={p.name}>{p.name} · {labelBot(save.botLevels?.[p.id]??'normal')}</strong><span>{shownCount(p.id,p.hand.length)} cards · {p.captured.length} pts · 🏆 {p.trophies}</span>{!dealing&&!moving&&p.id===actor&&<span className="spl-seat-turn">{challenge?'RESPOND':'TURN'}</span>}
+      </article>)}</section>
+    <section className="spl-table" aria-label="Table"><div className="spl-table-item"><div className="spl-table-card" data-deal-source data-motion-anchor="deck">{game.endReason==='world-end'?<WorldEndCard/>:<CardBack/>}</div><strong>Draw pile</strong><small>{Math.max(0,game.deck.length-1)+(dealt===null?0:game.players.length*6-dealt)} cards</small></div><div className="spl-table-item spl-pile"><div className="spl-table-card" data-motion-anchor="pile">{revealPending&&reveal?<div className={stage>=2?'spl-challenge-flip':'spl-challenge-still'} key={resolved?.version}><div className="spl-challenge-back"><CardBack/></div>{stage>=2&&<div className="spl-challenge-front"><CardFace card={reveal.card}/></div>}</div>:<div key={top?.card.id??"empty"} className={top?"spl-play-enter":""}><CardBack empty={!top}/></div>}</div><strong>{revealPending&&reveal?claimText(reveal.claim):top?claimText(top.claim):'New pile'}</strong><small>{game.pile.length} cards in pile</small></div><div className="spl-table-item"><div className="spl-table-card" data-motion-anchor="trophy"><TrophyCard/></div><strong>{game.trophiesLeft} left</strong><small>Trophies</small></div></section>
+    <article className="spl-player spl-local-seat" data-motion-anchor="p0" data-active={!dealing&&!moving&&visibleId===actor}><strong>{visiblePlayer.name} · YOU</strong><span>{shownCount(visibleId,visiblePlayer.hand.length)} cards · {visiblePlayer.captured.length} pts · 🏆 {visiblePlayer.trophies}</span></article>
+    </div>
+    <section className="spl-status" aria-live="polite"><strong>{moving?"Moving cards…":choosingChallenge?`${visiblePlayer.name} challenges!`:revealPending?'Challenge in progress':dealing?'Dealing cards…':end?'Match finished':botTurn?`${actorPlayer?.name} is thinking…`:challenge?`${actorPlayer?.name}: Challenge or allow`:`${actorPlayer?.name}'s turn`}</strong><span>{moving?"Please wait…":choosingChallenge?'Waiting for challenge type…':revealPending?(stage<4?challengeMessage:'Challenge resolved'):dealing?`${dealt} / ${game.players.length*6} cards dealt`:game.event.text}</span>{game.window?.lastCard&&<div className="spl-alert">LAST CARD! {game.players.find(p=>p.id===game.window?.source)?.name} could earn a Trophy.</div>}{challenge&&game.window&&<div className="spl-response-track" aria-label="Challenge order">{game.window.candidates.map((id,i)=><span key={id} data-status={i<game.window!.index?'passed':i===game.window!.index?'active':'waiting'}>{playerName(id)} {i<game.window!.index?'✓':i===game.window!.index?'…':'·'}</span>)}</div>}{!dealing&&!challenge&&!end&&<small>Next action: {nextPlayer.name}{!top?' · Open a new pile':''}</small>}{error&&<p role="alert">{error}</p>}</section></div>
+    <aside className="spl-control-dock" aria-label="Game controls">{revealPending&&reveal?<section className="spl-challenge-wait"><strong>Challenge in progress</strong></section>:end?<section className="spl-end"><h2>{end.scores.filter(p=>end.winners.includes(p.id)).map(p=>p.name).join(' & ')} wins!</h2><p>{game.endReason==='two-trophies'?'Two Trophies':game.endReason==='third-trophy'?'All Trophies claimed':"World’s End"}</p><div className="spl-score-wrap"><table><thead><tr><th>Player</th><th>Captured</th><th>Trophy</th><th>Hand</th><th>Total</th></tr></thead><tbody>{end.scores.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.captured}</td><td>{p.trophies}</td><td>−{p.hand}</td><td><strong>{p.total}</strong></td></tr>)}</tbody></table></div><details className="spl-match-stats" open><summary>Match statistics{save.stats&&game.version>Object.values(save.stats).reduce((n,st)=>n+st.played+st.challenges+st.draws+st.allows,0)?' (since update)':''}{!save.stats?' (unavailable for older saves)':''}</summary>{save.stats&&<div className="spl-score-wrap"><table><thead><tr><th>Player</th><th>Played</th><th>Bluffs</th><th>Challenges won</th></tr></thead><tbody>{game.players.map(p=>{const st=save.stats?.[p.id];return <tr key={p.id}><td>{p.name}</td><td>{st?.played??0}</td><td>{st?.bluffs??0}</td><td>{st?.won??0}/{st?.challenges??0}</td></tr>})}</tbody></table></div>}</details><button className="spl-primary" onClick={reset}>New match</button></section>:<section className="spl-hand-panel"><div className="spl-hand-area"><div className="spl-hand-heading"><strong>{visiblePlayer.name} · {shownCount(visibleId,visiblePlayer.hand.length)} cards</strong><small>{challenge?'Challenge does not draw a card if allowed.':'Choose a card and a declaration.'}</small></div><div className="spl-hand" data-deal-target="p0" aria-label="Your hand">{sortHand(visiblePlayer.hand.slice(0,shownCount(visibleId,visiblePlayer.hand.length)),settings.sort).map(card=><button key={card.id} className="spl-hand-card" type="button" aria-pressed={selected===card.id} disabled={!canAct||challenge} onClick={()=>setSelected(card.id)}>{dealing?<CardBack/>:<CardFace card={card}/>}</button>)}</div></div>{challenge?<div className="spl-actions spl-challenge-actions"><button className="spl-danger" disabled={!canAct} onClick={()=>setChallengeChoice(game.version)}>Challenge!</button><button className="spl-primary" disabled={!canAct} onClick={()=>commit({type:'ALLOW'})}>Allow</button></div>:<div className="spl-actions spl-turn-actions"><div className="spl-declaration"><div className="spl-claim-label"><strong>Declare {claim?claimText(claim):''}</strong>{picked&&<small>{picked.kind==='standard'&&claim&&picked.number===claim.number&&picked.flavor===claim.flavor?'Truthful claim':'Selected card · bluff allowed'}</small>}</div><div className="spl-flavors" aria-label="Declared flavor">{(['salt','pepper','lime'] as const).map(f=><button type="button" key={f} data-flavor={f} aria-pressed={claim?.flavor===f} disabled={!canAct||!claims.some(c=>c.flavor===f)} onClick={()=>chooseClaim(claims.find(c=>c.flavor===f&&c.number===claim?.number)?.number??claims.find(c=>c.flavor===f)!.number,f)}>{label(f)}</button>)}</div><div className="spl-ranks" aria-label="Declared number">{Array.from({length:10},(_,i)=>i+1).map(n=><button type="button" key={n} aria-pressed={claim?.number===n} disabled={!canAct||!claim||!claims.some(c=>c.number===n&&c.flavor===claim.flavor)} onClick={()=>claim&&chooseClaim(n,claim.flavor)}>{n}</button>)}</div></div><button disabled={!canAct} onClick={()=>commit({type:'DRAW'})}>Pass / Draw</button><button className="spl-primary" disabled={!canAct||!selected||!claim} onClick={()=>commit({type:'PLAY',cardId:selected,claim})}>Play card</button></div>}</section>}</aside>
+    {choosingChallenge&&<div className="spl-challenge-overlay"><section role="dialog" aria-modal="true" aria-label="Choose challenge type" className="spl-challenge-result spl-challenge-choice"><p className="spl-kicker">CHALLENGE</p><h2>{visiblePlayer.name==='You'?'You challenge!':`${visiblePlayer.name} challenges!`}</h2><p>Choose what to challenge.</p><button autoFocus className="spl-danger" onClick={()=>commit({type:'CHALLENGE',aspect:'number'})}>Challenge number</button><button className="spl-danger" onClick={()=>commit({type:'CHALLENGE',aspect:'flavor'})}>Challenge flavor</button>{error&&<p role="alert">{error}</p>}</section></div>}
+    {revealPending&&reveal&&stage<2&&<div className="spl-challenge-announcement" role="status" key={stage}>{challengeMessage}</div>}
+    {!moving&&revealPending&&reveal&&stage===4&&<div className="spl-challenge-overlay"><section role="dialog" aria-modal="true" aria-label="Challenge result" className="spl-challenge-result" data-success={challengeSuccess}><p className="spl-kicker">CHALLENGE RESULT</p><h2>{challenger==='p0'?'You':playerName(challenger)} {challenger==='p0'?'challenge': 'challenges'} {challengeSuccess?'successfully!':'unsuccessfully!'}</h2><button autoFocus className="spl-primary" onClick={acknowledgeReveal}>Continue</button></section></div>}
+    <details className="spl-motion-log"><summary>Game log</summary><ol>{(save.log??[save.game.event.text]).slice(0,revealPending&&!moving? -1:undefined).map((entry,i)=><li key={i}>{entry}</li>)}</ol></details>
+    {motion&&<CardMotion key={`${motion.next.game.version}-${motion.index}`} flight={motion.steps[motion.index]} onDone={()=>{if(motion.index+1>=motion.steps.length)finishMotion();else setMotion({...motion,index:motion.index+1});}}/>}
+    {dealt!==null&&<DealCard key={dealt} step={dealt} players={game.players.map(p=>p.id)} onDone={()=>setDealt(dealt+1>=game.players.length*6?null:dealt+1)}/>}
+    {dealing&&<button className="spl-skip-deal" onClick={()=>setDealt(null)}>Skip animation</button>}
+  </main>;
+}
