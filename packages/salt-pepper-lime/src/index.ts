@@ -178,6 +178,13 @@ const config = {
   hard: { threshold: .57, noise: .22, bluff: .97, risk: 1.6 },
   expert: { threshold: .53, noise: .10, bluff: .96, risk: 1.4 },
 };
+// Mix close estimates rather than systematically breaking ties toward number.
+function chooseChallengeAspect<T extends {aspect:Challenge}>(options:T[],probability:(option:T)=>number,rng:()=>number,band:number):T {
+  const [first,second]=options;
+  if(!second||probability(first)===1||probability(first)-probability(second)>=band)return first;
+  const chance=.5+.5*(probability(first)-probability(second))/band;
+  return rng()<chance?first:second;
+}
 /** Expert policy uses only information available to the acting player. */
 function expertAction(v: PlayerView, rng: () => number): Action {
   const multiplayer = v.players.length > 2;
@@ -194,13 +201,13 @@ function expertAction(v: PlayerView, rng: () => number): Action {
       if (!count) return {aspect,p:1,certain:true};
       // Availability is a weak prior: the opponent selected the card and claim.
       const availability = 1 - Math.pow(1-count/Math.max(1,unseen.length),source.handCount+1);
-      const prior = aspect === 'number' ? (multiplayer ? .46 : .38) : (multiplayer ? .32 : .24);
+      const prior = aspect === 'number' ? (multiplayer ? .40 : .34) : (multiplayer ? .43 : .37);
       let weight=0, lies=0;
       samples.forEach((r,i)=>{const w=Math.pow(.90,samples.length-1-i);weight+=w;lies+=w*Number(!matchesClaim(r.card,r.claim,aspect));});
       const p = (4*prior+lies)/(4+weight);
       return {aspect,p:Math.min(.97,Math.max(.03,p+(1-availability)*.12)),certain:false};
     }).sort((a,b)=>b.p-a.p);
-    const best=options[0];
+    const best=chooseChallengeAspect(options,o=>o.p,rng,.12);
     if(best.certain)return {type:'CHALLENGE',aspect:best.aspect};
     const pile=v.pileCount;
     const penalty=2+(v.hand.length<=2?3:0);
@@ -250,21 +257,21 @@ export function chooseBotAction(v: PlayerView, rng = Math.random, level: BotLeve
       const matching = unseen.filter(c => matchesClaim(c, claim, aspect)).length;
       if (!matching) return 1;
       const available = 1 - Math.pow(1 - matching / Math.max(1, unseen.length), source.handCount + 1);
-      const prior = aspect === 'number' ? .34 : .24;
+      const prior = aspect === 'number' ? .36 : .40;
       const samples = advanced ? history.filter(r=>r.source===source.id).slice(-10) : [];
       const lies = samples.reduce((a,r)=>a+Number(!matchesClaim(r.card,r.claim,aspect)),0);
       return Math.min(.98,(prior*6+lies)/(6+samples.length)+(1-available)*.14);
     };
     if (level === 'easy') {
       if (rng() > (v.window.lastCard ? .38 : .14)) return {type:'ALLOW'};
-      return {type:'CHALLENGE',aspect: rng() < .65 ? 'number' : 'flavor'};
+      return {type:'CHALLENGE',aspect: rng() < .5 ? 'number' : 'flavor'};
     }
     const aspects = (['number','flavor'] as const).map(aspect=>({aspect,probability:estimate(aspect)})).sort((a,b)=>b.probability-a.probability);
-    const best=aspects[0];
+    const best=chooseChallengeAspect(aspects,o=>o.probability,rng,advanced?.14:.20);
     const threat=v.window.lastCard?(source.trophies?.28:.14):0;
     const pile=v.pileCount;
-    const threshold=advanced ? (pile+2)/(2*pile+2)-threat-(v.players.length>2?.09:0) : .56-threat-Math.min(.09,pile*.008);
-    const noise=advanced?.17:.35;
+    const threshold=advanced ? Math.max(.26,(pile+2)/(2*pile+2)-.12-threat-(v.players.length>2?.06:0)) : Math.max(.30,.53-threat-Math.min(.10,pile*.012));
+    const noise=advanced?.22:.35;
     if(best.probability===1 || best.probability+(rng()-.5)*noise>threshold)return {type:'CHALLENGE',aspect:best.aspect};
     return {type:'ALLOW'};
   }
