@@ -268,11 +268,6 @@ export default function App() {
                 </div>
               </article>
             </div>
-            <a className="bgh-primary bgh-playtest-link" lang="vi" href={PLAYTEST_ROUTE}>Mở bàn chơi thử · 0.1</a>
-          </section>
-          <section className="bgh-spicy-link" lang="vi" aria-labelledby="bgh-tools-title">
-            <h2 id="bgh-tools-title">Công cụ hỗ trợ</h2>
-            <a className="bgh-primary" href={SPICY_AID_ROUTE}>Hỗ trợ chơi Spicy</a>
           </section>
           <footer className="bgh-footer">Development preview · Online multiplayer.</footer>
         </main>
