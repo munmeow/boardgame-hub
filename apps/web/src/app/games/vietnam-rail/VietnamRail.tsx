@@ -13,9 +13,9 @@ export default function VietnamRail(){
  const canClaim=selected!==null&&chosen!==null&&owner(selected)===undefined&&!siblings(selected).some(j=>owner(j)===active)&&stats(active).left>=chosen[2];
  return <main className="vr-prototype">
  <header className="vr-header"><div><small>BOARDGAME HUB / MAP PLAYTEST</small><h1>Vietnam Rail</h1></div><div><a href="#/">Game library</a><button onClick={()=>{setClaims([]);setSelected(null);setActive(0)}}>Reset board</button></div></header>
- <div className="vr-layout"><div className="vr-map"><svg viewBox="0 0 1240 840" aria-label="Vietnam Rail prototype board">
+ <div className="vr-layout"><div className="vr-map"><svg viewBox="100 140 1070 660" aria-label="Vietnam Rail prototype board">
  <defs><linearGradient id="vr-paper" x2="0" y2="1"><stop stopColor="#f3eee1"/><stop offset="1" stopColor="#e5decb"/></linearGradient></defs>
- <rect x="0" y="0" width="1240" height="840" fill="#715038"/><rect x="10" y="10" width="1220" height="820" rx="4" fill="url(#vr-paper)" stroke="#bfa780" strokeWidth="2"/>
+ <rect x="100" y="140" width="1070" height="660" fill="#715038"/><rect x="108" y="148" width="1054" height="644" rx="4" fill="url(#vr-paper)" stroke="#bfa780" strokeWidth="2"/>
  {routes.map(([a,b,n,c],i)=>{const s=shapes[i],p=owner(i),fill=p===undefined?colors[c]:players[p][1];return <g key={i} className={"vr-route"+(i===selected?" selected":"")} tabIndex={0} role="button" aria-label={names[a]+" – "+names[b]+", "+n+" spaces"} onClick={()=>setSelected(i)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(i)}}}>
  <title>{names[a]} – {names[b]} · {n} · +{scores[n]}</title><path d={s.d} fill="none" stroke="transparent" strokeWidth="1" pointerEvents="none"/><path d={s.d} fill="none" stroke="#82796a" strokeOpacity=".25" pointerEvents="none"/>
  {s.cars.map((car,k)=><g key={k} transform={`translate(${car.x} ${car.y}) rotate(${car.angle})`}><rect className="vr-slot" x={-car.w/2} y={-WAGON_HEIGHT/2} width={car.w} height={WAGON_HEIGHT} rx="1.5" fill={fill} stroke={p===undefined?"#756d60":"#fff"} strokeWidth=".8"/>{p!==undefined&&<><rect x={-car.w*.32} y="-2" width={car.w*.64} height="3" rx="1" fill="#fff" opacity=".35"/><circle cx={-car.w*.26} cy="2" r=".8" fill="#18252b"/><circle cx={car.w*.26} cy="2" r=".8" fill="#18252b"/></>}</g>)}</g>})}
