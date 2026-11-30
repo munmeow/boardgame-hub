@@ -1,6 +1,6 @@
 export const names = ['Dien Bien','Lai Chau','Lao Cai','Tuyen Quang','Cao Bang','Son La','Phu Tho','Thai Nguyen','Lang Son','Quang Ninh','Thanh Hoa','Ha Noi','Bac Ninh','Hai Phong','Hung Yen','Nghe An','Ninh Binh','Ha Tinh','Quang Tri','Hue','Lao','Da Nang','Quang Ngai','Gia Lai','Dak Lak','Khanh Hoa','Lam Dong','Dong Nai','Tay Ninh','Campuchia','TP. HCM','Dong Thap','An Giang','Can Tho','Vinh Long','Ca Mau'];
-export const coords = [[149.9,179.9],[299.8,127.2],[574.7,142.4],[846.2,212.7],[1059,108.6],[154.6,260.4],[427.5,279],[704,286.5],[969.6,239.1],[1149.2,188],[79.2,280.6],[325,407.1],[832.4,381],[986.2,360.6],[1059,266.4],[639,381.8],[469.8,471.3],[669.6,455.1],[785.8,490.8],[1106.6,375.3],[113.6,514],[895.8,540.2],[1033.9,468.8],[248.2,551.6],[478.8,595.2],[638.6,568.8],[750.4,606.6],[972.9,573.9],[1093.5,569.4],[180.9,656.4],[327.3,650.4],[459.2,718.2],[657.2,686],[732.9,714.8],[850,729.4],[1121.4,762.6]];
-export const labelOffsets = [[0,-16],[0,-16],[0,-16],[0,-16],[0,-16],[4,24],[0,-16],[-12,-16],[0,-16],[20,-16],[-16,-16],[0,-16],[4,-16],[-20,-16],[-16,-16],[-20,-36],[0,24],[0,24],[-8,24],[0,-16],[0,-16],[0,-16],[52,-4],[0,-16],[0,-16],[0,-16],[-28,-32],[0,24],[20,-16],[-16,-16],[0,-16],[8,-16],[-12,-16],[8,-16],[12,-16],[0,-16]];
+export const coords = [[202.4,213.4],[335.8,221.2],[572.7,235.9],[814.2,236.7],[1009.5,200.6],[216.1,267.4],[441,325],[692,306.5],[917.6,272.6],[1080.7,230],[201.7,317.6],[371,439.1],[809.4,368],[953.7,369.6],[1027.5,310.4],[625.5,371.3],[491.3,476.8],[669.6,455.1],[783.3,470.3],[1044.6,397.8],[195.6,514],[867.8,513.2],[981.9,467.8],[294.2,559.6],[503.3,581.7],[637.1,550.8],[734.9,557.1],[926.9,553.9],[1000.5,566.9],[242.4,640.4],[379.8,621.9],[491.2,685.7],[667.2,642],[700.4,702.8],[793.5,649.9],[989.9000000000001,738.6]];
+export const labelOffsets = [[0,-16],[0,-16],[0,-16],[0,-20],[0,-16],[-36,4],[4,-36],[0,-40],[44,12],[8,-32],[-44,-24],[-12,-40],[-8,-36],[-56,-20],[-44,-4],[-20,-32],[28,-60],[16,-16],[-40,-52],[24,-16],[-28,-4],[-16,-40],[52,8],[-24,-16],[32,-32],[-36,-48],[-32,-16],[-64,0],[36,-16],[-8,24],[-20,-28],[0,24],[44,0],[0,24],[4,40],[0,24]];
 export const colors = {gray:'#a3a7a6',white:'#eeeae1',red:'#c94545',blue:'#3988bc',orange:'#d68a36',yellow:'#d8ba37',green:'#76a85a',purple:'#b579b5',black:'#4c5967'};
 export type RouteColor = keyof typeof colors;
 export type Route = [number,number,number,RouteColor];
@@ -14,8 +14,9 @@ export function geometry(i:number){
  const [a,b,n]=routes[i], [x,y]=coords[a],[X,Y]=coords[b];
  const L=Math.hypot(X-x,Y-y),ux=(X-x)/L,uy=(Y-y)/L;
  const pair=siblings(i),off=pair.length===2?(pair[0]===i?-6:6):0;
- const sx=x+ux*16-uy*off,sy=y+uy*16+ux*off,ex=X-ux*16-uy*off,ey=Y-uy*16+ux*off;
- const step=Math.min(27,(L-32)/n), angle=Math.atan2(uy,ux)*180/Math.PI;
+ const sx=x+ux*10-uy*off,sy=y+uy*10+ux*off,ex=X-ux*10-uy*off,ey=Y-uy*10+ux*off;
+ // Spread the fixed-length wagons towards both stations without excessive gaps.
+ const step=n===1?0:Math.min(35,(L-24-23)/(n-1)), angle=Math.atan2(uy,ux)*180/Math.PI;
  const cars=Array.from({length:n},(_,k)=>{const d=step*(k-(n-1)/2);return {x:(x+X)/2+ux*d-uy*off,y:(y+Y)/2+uy*d+ux*off,angle,w:23}});
  return {d:`M${sx} ${sy} L${ex} ${ey}`,cars};
 }
