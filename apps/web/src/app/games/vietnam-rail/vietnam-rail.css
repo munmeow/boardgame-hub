@@ -128,3 +128,21 @@
  .vr-side{width:100%;min-width:0;align-self:stretch}
  .vr-header,.vr-hand,.vr-legend{min-width:0;max-width:100%}
 }
+
+/* Rail and Ticket: reserve a real right-side area for ticket dialogs. */
+.vr-right-zone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:6px;min-width:0;min-height:0;position:relative}
+.vr-right-zone .vr-side{grid-column:auto;grid-template-columns:1fr;min-width:0}
+.vr-right-zone .vr-side section:last-child{grid-column:auto}
+.vr-right-zone .vr-pending-popup,.vr-right-zone .vr-owned-popup{position:absolute;inset:auto 0 0 0;width:100%;max-width:100%;max-height:100%;overflow:auto;margin:0;z-index:20}
+.vr-right-zone .vr-ticket-grid,.vr-right-zone .vr-ticket-list{justify-content:center}
+.vr-right-zone .vr-ticket-panel-head{flex-wrap:wrap;gap:5px}
+.vr-right-zone .vr-ticket-panel-head .vr-primary{min-width:0;width:auto;padding:5px 8px;font-size:12px}
+@media(min-width:1001px){
+ .vr-prototype{grid-template-rows:32px minmax(0,1fr) 65px;--vr-board-height:max(200px,calc(var(--vr-screen-height,720px) - 117px))}
+ .vr-layout{grid-template-columns:minmax(0,min(calc(var(--vr-board-height)*995/610),calc(100% - var(--vr-market-width) - var(--vr-side-width) - 12px))) minmax(0,calc(var(--vr-market-width) + var(--vr-side-width) + 6px));gap:6px;justify-content:center}
+ .vr-right-zone{height:100%;grid-template-columns:minmax(0,var(--vr-market-width)) minmax(0,var(--vr-side-width))}
+ .vr-right-zone .vr-pending-popup,.vr-right-zone .vr-owned-popup{top:0;bottom:auto;max-height:100%}
+ .vr-right-zone .vr-ticket-preview{max-width:100%}
+}
+@media(max-width:1000px){.vr-layout{grid-template-columns:minmax(0,1fr)}.vr-right-zone{grid-template-columns:minmax(0,145px) minmax(0,1fr)}.vr-right-zone .vr-draw-column{height:auto}.vr-right-zone .vr-pending-popup,.vr-right-zone .vr-owned-popup{top:0;bottom:auto;max-height:none}.vr-right-zone:has(.vr-pending-popup),.vr-right-zone:has(.vr-owned-popup){min-height:360px}}
+@media(max-width:650px){.vr-right-zone{grid-template-columns:1fr}.vr-right-zone .vr-draw-column{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}}
