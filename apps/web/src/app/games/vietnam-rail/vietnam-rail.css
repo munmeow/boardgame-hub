@@ -114,3 +114,17 @@
  .vr-side section{padding:5px}.vr-side h2{font-size:10px;margin:0 0 3px}.vr-side p{font-size:10px;margin:3px 0}.vr-side .vr-full,.vr-side .vr-primary{font-size:11px;padding:4px;margin-top:3px}
  .vr-prototype>.vr-hand{margin:0;padding:4px;min-height:0;overflow:hidden}.vr-hand h2{margin:0 0 3px;font-size:10px}.vr-hand-row{flex-wrap:nowrap;gap:4px}.vr-hand-card{width:min(110px,calc((100% - 32px)/9));height:43px;min-width:0}.vr-hand-card .vr-train-art{height:100%;max-height:100%}.vr-legend{padding:0;gap:6px;font-size:9px;overflow:hidden}
 }
+
+/* Size the board track from both available width and height, not a flexible
+   column containing a letterboxed SVG. Explicit zero minimums prevent
+   intrinsic SVG/card sizes from pushing the sidebar offscreen. */
+@media(min-width:1001px){
+ .vr-prototype{width:100%;max-width:100%;min-width:0;grid-template-columns:minmax(0,1fr);line-height:1.25;--vr-board-height:max(200px,calc(var(--vr-screen-height,720px) - 136px));--vr-market-width:clamp(90px,calc(var(--vr-board-height)*.29),175px);--vr-side-width:205px}
+ .vr-layout{width:100%;max-width:100%;min-width:0;grid-template-columns:minmax(0,min(calc(var(--vr-board-height)*995/610),calc(100% - var(--vr-market-width) - var(--vr-side-width) - 12px))) minmax(0,var(--vr-market-width)) minmax(0,var(--vr-side-width));justify-content:center;align-items:start}
+ .vr-map{width:100%;height:auto;aspect-ratio:995/610;align-self:start;display:block}
+ .vr-map svg{display:block;width:100%;height:auto;max-height:none}
+ .vr-draw-column{width:100%;height:100%;min-width:0;min-height:0;align-self:stretch}
+ .vr-prototype .vr-draw-card{width:100%;min-width:0;min-height:0;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .vr-side{width:100%;min-width:0;align-self:stretch}
+ .vr-header,.vr-hand,.vr-legend{min-width:0;max-width:100%}
+}
