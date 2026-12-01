@@ -3,6 +3,8 @@ import {setupGame,inventory,legalActions,draftTiles,resolveRound,wallColumn,wall
 import {chooseAction} from "./bot";
 const check=(g:Game)=>expect(inventory(g)).toEqual({blue:20,yellow:20,red:20,black:20,cyan:20});
 describe("Mosaic",()=>{
+it("takes the first player token once and accounts for overflow",()=>{let g=setupGame(["A","B"]);g.center=["red","red","red"];g.players[0].floor=["blue","blue","yellow","cyan","black","red"];const n=draftTiles(g,{source:"center",color:"red",row:0});expect(n.starter).toBe(0);expect(n.tokenAvailable).toBe(false);expect(n.players[0].floor[6]).toBe("first");expect(n.players[0].lines[0]).toEqual(["red"]);expect(n.discard.slice(-2)).toEqual(["red","red"]);expect(n.players[0].floor.length).toBe(7)});
+
 it("deals the correct number of factories and preserves every tile",()=>{for(const count of [2,3,4]){const g=setupGame(Array.from({length:count},(_,i)=>String(i)));expect(g.factories).toHaveLength(count*2+1);expect(g.factories.every(f=>f.length===4)).toBe(true);check(g)}});
 it("takes every matching tile and sends leftovers to center",()=>{const g=setupGame(["A","B"]),color=g.factories[0][0],num=g.factories[0].filter(c=>c===color).length;const n=draftTiles(g,{source:0,color,row:4});expect(n.factories[0]).toEqual([]);expect(n.players[0].lines[4]).toHaveLength(num);expect(n.center).toHaveLength(4-num);expect(n.active).toBe(1);check(n)});
 it("rejects mixed, full and already occupied wall colors",()=>{const p=setupGame(["A","B"]).players[0];p.lines[1]=["red"];expect(canPlace(p,"blue",1)).toBe(false);p.lines[0]=["blue"];expect(canPlace(p,"blue",0)).toBe(false);p.wall[2][wallColumn(2,"red")]="red";expect(canPlace(p,"red",2)).toBe(false)});
