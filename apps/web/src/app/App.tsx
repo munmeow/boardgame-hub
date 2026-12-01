@@ -193,7 +193,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = rail ? "Vietnam Rail | Boardgame Hub" : saltPepperLime || splOnline ? "Salt, Pepper, Lime | Boardgame Hub" : playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
+    document.title = rail ? "Rail and Ticket | Boardgame Hub" : saltPepperLime || splOnline ? "Salt, Pepper, Lime | Boardgame Hub" : playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
   }, [online, playing, playtest, spicyAid, saltPepperLime, splOnline, rail]);
 
   return (
@@ -272,7 +272,7 @@ export default function App() {
                 <SPLQuickStart />
                 </div>
               </article>
-              <article className="bgh-game-card bgh-spl-entry"><div className="bgh-cover" aria-hidden="true"><div className="bgh-cover-mark">▰</div><span className="bgh-cover-label">VIETNAM RAIL</span></div><div className="bgh-card-body"><p className="bgh-eyebrow">MAP PLAYTEST · PROTOTYPE</p><h3>Vietnam Rail</h3><p>Explore the 36-destination board and test train placement.</p><a className="bgh-primary" href={RAIL_ROUTE}>Test map</a></div></article>
+              <article className="bgh-game-card bgh-spl-entry"><div className="bgh-cover" aria-hidden="true"><div className="bgh-cover-mark">▰</div><span className="bgh-cover-label">RAIL AND TICKET</span></div><div className="bgh-card-body"><p className="bgh-eyebrow">MAP PLAYTEST · PROTOTYPE</p><h3>Rail and Ticket</h3><p>Explore the 36-destination board and test train placement.</p><a className="bgh-primary" href={RAIL_ROUTE}>Test map</a></div></article>
             </div>
           </section>
           <footer className="bgh-footer">Development preview · Online multiplayer.</footer>
