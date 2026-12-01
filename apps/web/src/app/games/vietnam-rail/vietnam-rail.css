@@ -49,3 +49,15 @@
 @media(max-width:1000px){.vr-layout{grid-template-columns:minmax(0,1fr) 145px}.vr-draw-column{align-self:start;height:auto}.vr-side{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}.vr-side section:last-child{grid-column:auto}}
 @media(max-width:650px){.vr-layout{grid-template-columns:1fr}.vr-draw-column{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}.vr-side{grid-template-columns:1fr}.vr-ticket-grid{grid-template-columns:1fr}.vr-ticket-panel-head{flex-wrap:wrap}.vr-ticket-title{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.vr-ticket-preview{transition:none!important}}
+
+/* Shared compact hand-card footprint, with a two-line ticket title if needed. */
+.vr-prototype{--vr-hand-card-width:110px;--vr-hand-card-height:62px}
+.vr-hand-card{width:var(--vr-hand-card-width);height:var(--vr-hand-card-height)}
+.vr-ticket-grid,.vr-ticket-list{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-start;align-items:flex-start}
+.vr-prototype .vr-ticket-preview,.vr-ticket-list .vr-ticket-preview{width:var(--vr-hand-card-width);height:var(--vr-hand-card-height);flex:0 0 var(--vr-hand-card-width);padding:3px;border-width:1px;border-radius:6px;display:flex;flex-direction:column;overflow:visible}
+.vr-ticket-title{font:bold 9px/1.05 Georgia,serif;padding:0 10px 2px 0;min-height:12px;text-transform:none;overflow-wrap:normal}
+.vr-ticket-map{flex:1;min-height:0;width:100%;height:0;object-fit:contain;background:#e1e3d7;border-radius:3px}
+.vr-ticket-points{right:4px;bottom:4px;width:19px;font-size:12px;border-width:1px;box-shadow:0 0 0 1px #f9ebce}
+.vr-ticket-check{right:3px;top:3px;width:11px;line-height:11px;font-size:8px}
+.vr-ticket-status{position:absolute;left:4px;bottom:4px;padding:1px 2px;background:#f9f0dbdd;border-radius:2px;font-size:7px;line-height:1}
+.vr-city text{font-size:11px;stroke-width:2px}
