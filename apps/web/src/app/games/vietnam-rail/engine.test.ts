@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { setup, draw, claim, claimOptions, canDraw, type Game } from "./engine";
+import { setup as initialSetup, resolveTickets, drawTickets, canDrawTickets, minimumTickets, isTicketConnected, ticketScore, draw, claim, claimOptions, canDraw, type Game } from "./engine";
 import { routes } from "./map";
+function setup(n:number){let g=initialSetup(n);while(g.initialRemaining>0)g=resolveTickets(g,g.pendingTickets.slice(0,2).map(t=>t.id));return g}
 const count=(g:Game)=>g.deck.length+g.discard.length+g.market.length+g.players.reduce((s,p)=>s+p.hand.length,0);
 describe("Vietnam Rail train engine",()=>{
  it("deals four cards and conserves all 110 cards",()=>{for(const n of [2,3,4,5]){const g=setup(n);expect(g.players.every(p=>p.hand.length===4&&p.trains===45)).toBe(true);expect(g.market.length).toBe(5);expect(count(g)).toBe(110)}});
@@ -11,4 +12,10 @@ describe("Vietnam Rail train engine",()=>{
  it("allows different owners on parallel tracks with four players",()=>{let g=setup(4);g.players[0].hand=["wild"];g=claim(g,1,"red");g.players[1].hand=["wild"];expect(claimOptions(g,2)).toContain("red");g.active=0;g.players[0].hand=["wild"];expect(claimOptions(g,2)).toEqual([])});
  it("forbids claiming after first draw",()=>{let g=setup(2);g.players[0].hand=Array(6).fill("wild");g=draw(g,null);expect(routes.every((_,i)=>claimOptions(g,i).length===0)).toBe(true)});
  it("gives everyone including triggering player one final turn",()=>{let g=setup(2);g.players[0].trains=3;g.players[0].hand=["red"];g=claim(g,1,"red");expect(g.finalTurns).toBe(2);expect(g.active).toBe(1);g=draw(draw(g,null),null);expect(g.finalTurns).toBe(1);expect(g.active).toBe(0);g=draw(draw(g,null),null);expect(g.ended).toBe(true)});
+});
+
+describe("Destination tickets",()=>{
+ it("requires two starting tickets and blocks normal actions until setup is complete",()=>{let g=initialSetup(3);expect(minimumTickets(g)).toBe(2);expect(canDraw(g,null)).toBe(false);expect(resolveTickets(g,[g.pendingTickets[0].id])).toBe(g);for(let i=0;i<3;i++)g=resolveTickets(g,g.pendingTickets.slice(0,2).map(t=>t.id));expect(g.active).toBe(0);expect(g.initialRemaining).toBe(0);expect(g.players.map(p=>p.tickets.length)).toEqual([2,2,2]);expect(g.ticketDeck.length).toBe(23)});
+ it("requires at least one new ticket, returns extras and ends turn",()=>{let g=drawTickets(setup(2));expect(g.pendingTickets.length).toBe(3);expect(canDraw(g,null)).toBe(false);expect(canDrawTickets(g)).toBe(false);expect(resolveTickets(g,[])).toBe(g);const id=g.pendingTickets[0].id;g=resolveTickets(g,[id]);expect(g.active).toBe(1);expect(g.players[0].tickets.length).toBe(3);expect(g.ticketDeck.length).toBe(24)});
+ it("scores only paths owned by the player",()=>{const g=setup(2);const t={id:99,from:0,to:5,points:6};g.players[0].tickets=[t];g.owners[1]=1;expect(isTicketConnected(g,0,t)).toBe(false);expect(ticketScore(g,0)).toBe(-6);g.owners[1]=0;expect(ticketScore(g,0)).toBe(6)});
 });
