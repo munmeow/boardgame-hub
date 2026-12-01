@@ -135,12 +135,26 @@ export function chooseBotAction(g:Game,difficulty:Difficulty,random:()=>number=M
  if(difficulty==="expert")return expertAction(g,random);
  const level=tiers[difficulty],p=g.players[g.active],preferred=new Set<number>(),priority=new Map<number,number>();
  const pending=p.tickets.filter(t=>!isTicketConnected(g,g.active,t));
+ const normal=level===1;
+ const phase=p.trains>=30?0:p.trains>=12?1:2;
  for(const t of [...pending].sort((a,b)=>b.points-a.points)){
   const path=plan(g,t,level,level>=1?preferred:new Set());
   if(path.trains>p.trains)continue;
   for(const i of path.ids){preferred.add(i);priority.set(i,(priority.get(i)??0)+2+t.points/Math.max(2,path.trains))}
  }
  if(g.pendingTickets.length){
+  if(normal&&g.initialRemaining>0){
+   const list=g.pendingTickets,min=minimumTickets(g);let best=-Infinity,ids:number[]=[];
+   for(let mask=1;mask<1<<list.length;mask++){
+    const subset=list.filter((_,i)=>(mask&(1<<i))!==0);if(subset.length!==min)continue;
+    const shared=new Set<number>();let value=0;
+    for(const t of [...subset].sort((a,b)=>b.points-a.points)){
+     const path=plan(g,t,1,shared);value+=t.points*1.1-path.ids.filter(i=>!shared.has(i)).reduce((sum,i)=>sum+routes[i][2]*.85+1,0);path.ids.forEach(i=>shared.add(i));
+    }
+    if(value>best){best=value;ids=subset.map(t=>t.id)}
+   }
+   return {kind:"keep",ids};
+  }
   const ranked=g.pendingTickets.map(t=>{const path=plan(g,t,level,preferred);const done=isTicketConnected(g,g.active,t);return {t,done,value:done?t.points+30:path.trains>p.trains?-1000:t.points*.7-path.cost*(level===0?.7:1.2)}}).sort((a,b)=>b.value-a.value);
   const min=minimumTickets(g);return {kind:"keep",ids:ranked.filter((r,i)=>i<min||r.done||(level>=1&&g.initialRemaining>0&&r.value>2&&ranked.slice(0,i+1).reduce((s,x)=>s+plan(g,x.t,level,preferred).trains,0)<=p.trains*.8)).map(r=>r.t.id)}
  }
@@ -149,20 +163,20 @@ export function chooseBotAction(g:Game,difficulty:Difficulty,random:()=>number=M
   const enemyAdj=level>=2?routes.filter(([x,y],j)=>g.owners[j]!==undefined&&g.owners[j]!==g.active&&(x===a||x===b||y===a||y===b)).length:0;
   const usedWild=Math.max(0,n-holdings(g,color));
   const completes=level>=1?pending.reduce((sum,t)=>isTicketConnected({...g,owners:{...g.owners,[i]:g.active}},g.active,t)?sum+t.points*2:sum,0):0;
-  const value=(priority.get(i)??0)*(level===0?2:level===1?2.5:1.65)+scores[n]*(level===0?.55:level===1?1.55:level===2?1.9:2.15)+completes*(level===3?1.2:1)+(level>=2&&ownAdj?2.5:0)+(level===3?Math.min(2,enemyAdj*.3):0)-usedWild*(level>=1?1.4:.3)+(level===0?random()*3:random()*.2);
+  const value=(priority.get(i)??0)*(level===0?2:level===1?[3.5,3,1.5][phase]:1.65)+scores[n]*(level===0?.55:level===1?[1.1,1.5,2][phase]:level===2?1.9:2.15)+completes*(level===3?1.2:1)+(level>=2&&ownAdj?2.5:normal&&ownAdj?1.4:0)+(level===3?Math.min(2,enemyAdj*.3):0)-usedWild*(normal&&n<=2?2.5:level>=1?1.4:.3)+(level===0?random()*3:random()*.2);
   return {i,color,value,target:preferred.has(i),completes}
  })).sort((a,b)=>b.value-a.value);
  const target=[...preferred].filter(i=>available(g,i)&&routes[i][2]<=p.trains).sort((a,b)=>(priority.get(b)??0)-(priority.get(a)??0));
  const urgent=g.finalTurns!==null||p.trains<=5||g.players.some((q,i)=>i!==g.active&&q.trains<=5);
  const best=claims[0];
- if(best&&(level===0?(best.target||urgent||target.length===0||p.hand.length>=12||best.value>=12):(urgent||(level===1&&best.completes>0)||routes[best.i][2]>=4||p.hand.length>=12||(best.target&&routes[best.i][2]>=2)||(best.target&&best.value>=14)||(!target.length&&p.hand.length>=8))))return {kind:"claim",route:best.i,color:best.color};
+ if(best&&(level===0?(best.target||urgent||target.length===0||p.hand.length>=12||best.value>=12):(urgent||(level===1&&best.completes>0)||routes[best.i][2]>=4||p.hand.length>=12||(best.target&&(normal||routes[best.i][2]>=2))||(best.target&&best.value>=14)||(!target.length&&p.hand.length>=8))))return {kind:"claim",route:best.i,color:best.color};
  // Only draw tickets with a developed network, enough trains and no endgame pressure.
  if(level>=1&&!pending.length&&!urgent&&p.trains>=20&&p.trains<=32&&canDrawTickets(g)&&p.hand.length>=7&&random()<(level===3?.10:.04))return {kind:"tickets"};
  const draws=g.market.flatMap((c,i)=>{
   if(!c||!canDraw(g,i))return [];
   let value=c==="wild"?2.5:Math.min(holdings(g,c),5)*.25+.8;
   if(level>=1){let potential=0;for(let i=0;i<routes.length;i++){const n=routes[i][2];if(n<4||n>p.trains||!available(g,i))continue;const color=bestColor(g,i),missing=n-holdings(g,color)-wilds(g);if(missing<=0||!(c===color||c==="wild"||(routes[i][3]==="gray"&&holdings(g,c)>=holdings(g,color)-1)))continue;potential=Math.max(potential,scores[n]/(missing+1)*(.65+level*.22)*(c==="wild"?.5:1))}value+=potential;}
-  for(const route of target){const n=routes[route][2],color=bestColor(g,route),missing=n-holdings(g,color)-wilds(g);if(missing<=0)continue;if(c===color||c==="wild")value+=Math.min(level===0?4:level===1?3.5:2.5,(priority.get(route)??1)/Math.max(1,missing))*(c==="wild"?.6:1)}
+  for(const route of (normal?target.slice(0,3):target)){const n=routes[route][2],color=bestColor(g,route),missing=n-holdings(g,color)-wilds(g);if(missing<=0)continue;if(c===color||c==="wild")value+=Math.min(level===0?4:level===1?3.5:2.5,(priority.get(route)??1)/Math.max(1,missing))*(c==="wild"?.6:1)}
   return [{index:i,value:value+(level===0?random()*2:random()*.1)}]
  });
  if(canDraw(g,null))draws.push({index:-1,value:level===0?1.8+random():2.1});
