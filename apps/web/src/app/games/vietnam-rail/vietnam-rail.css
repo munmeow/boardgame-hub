@@ -171,3 +171,26 @@
  .vr-docked-tickets .vr-ticket-grid,.vr-docked-tickets .vr-ticket-list{flex-direction:row;flex-wrap:wrap}
 }
 @media(max-width:650px){.vr-right-zone .vr-draw-column{grid-template-rows:auto;grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Single-line titles: reserve space for the badge and scale uniformly with card width. */
+.vr-ticket-preview .vr-ticket-title{display:block;box-sizing:border-box;width:100%;padding:2px 16px 3px 0;white-space:nowrap;overflow:hidden;min-height:0;font:bold 4.15cqi/1.2 Georgia,serif;letter-spacing:-.015em;text-align:center}
+.vr-ticket-preview .vr-ticket-title span{font-size:.85em}
+.vr-prototype .vr-ticket-preview.is-complete{opacity:.56;filter:saturate(.65)}
+.vr-prototype .vr-ticket-preview.is-complete:hover,.vr-prototype .vr-ticket-preview.is-complete:focus-visible{opacity:.85}
+.vr-ticket-done{position:absolute;right:4px;top:4px;width:15px;height:15px;display:grid;place-items:center;background:#397451;color:#fff;border-radius:50%;font-size:11px;font-weight:900;animation:vr-ticket-done-in .25s ease-out}
+@keyframes vr-ticket-done-in{from{transform:scale(.45);opacity:0}to{transform:scale(1);opacity:1}}
+.vr-ticket-summary-list button.is-complete{opacity:.55}
+.vr-ticket-summary-list button.is-complete:hover,.vr-ticket-summary-list button.is-complete:focus-visible{opacity:1}
+.vr-selected-route-panel .vr-route-card{display:grid;gap:6px}
+.vr-selected-route-panel .vr-route-name{font-size:13px;line-height:1.25;color:#f1e1a8;overflow-wrap:anywhere}
+.vr-route-visual{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.vr-route-slots{display:flex;gap:3px;flex-wrap:wrap}
+.vr-route-slots i{display:block;width:15px;height:7px;border:1px solid #ffffff55;border-radius:2px}
+.vr-route-visual b{color:#d9e7a5;font-size:12px}
+.vr-payment-colors{display:flex;gap:5px;flex-wrap:wrap;padding:2px}
+.vr-prototype .vr-payment-colors button{width:20px;height:20px;padding:0;border:1px solid #ffffff66;border-radius:4px;min-width:0}
+.vr-prototype .vr-payment-colors button.active{outline:2px solid #e8c97a;outline-offset:2px}
+.vr-payment-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.vr-payment-preview span{min-width:0}
+.vr-payment-preview .vr-train-art{width:100%;height:auto;display:block}
+@media(prefers-reduced-motion:reduce){.vr-ticket-done{animation:none}}
