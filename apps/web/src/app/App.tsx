@@ -177,9 +177,23 @@ function QuickStart() {
   );
 }
 
+function RailQuickStart() {
+ const dialog=useRef<HTMLDialogElement>(null);
+ const rules=[
+  ["Setup","Start with 45 trains and 4 train cards.","Choose at least two of your three starting destination tickets."],
+  ["Draw train cards","Collect matching colours.","Draw two train cards, or one face-up locomotive. A face-up locomotive cannot be your second draw."],
+  ["Claim a route","Spend matching cards to place trains.","Pay one card per space in the route colour. Grey routes accept any single colour; locomotives substitute for missing cards."],
+  ["Draw destination tickets","Connect cities for extra points.","Draw up to three new tickets and keep at least one. Completed tickets add points; incomplete tickets subtract points."],
+  ["Route scoring","Longer routes earn more points.","Routes of length 1–6 award 1, 2, 4, 7, 10 and 15 points respectively."],
+  ["Finish and score","When a player has two or fewer trains, the final round begins.","Everyone gets one final turn, including the triggering player. Add route and ticket points plus 10 for the longest continuous trail. Highest score wins."]
+ ];
+ return <><button className="bgh-rules-link" type="button" aria-haspopup="dialog" aria-controls="rail-how-to-play" onClick={()=>dialog.current?.showModal()}>How to play</button><dialog ref={dialog} className="bgh-rules bgh-rail-rules" id="rail-how-to-play" aria-labelledby="rail-rules-title" onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}><header className="bgh-rules-header"><div><p className="bgh-eyebrow">QUICK START · RAIL AND TICKET</p><h2 id="rail-rules-title">How to play</h2></div><button className="bgh-rules-close" onClick={()=>dialog.current?.close()}>Close</button></header><div className="bgh-rules-body"><div className="bgh-rules-grid">{rules.map(([title,summary,detail],i)=><article className="bgh-rule" key={title}><header className="bgh-rule-heading"><span className="bgh-rule-number">0{i+1}</span><div className="bgh-rule-copy"><h3>{title}</h3><p>{summary}</p></div></header><div className="bgh-rule-detail"><p>{detail}</p></div></article>)}</div></div></dialog></>;
+}
+
 export default function App() {
   const [route, setRoute] = useState(() => window.location.hash);
-  const rail = route === RAIL_ROUTE || route === LEGACY_RAIL_ROUTE;
+  const railOnline = route === RAIL_ROUTE + "/online";
+  const rail = route === RAIL_ROUTE || route === LEGACY_RAIL_ROUTE || railOnline;
   const playing = route === GAME_ROUTE;
   const online = route.startsWith("#/rooms");
   const splOnline = route === SPL_ROUTE+'/online' || route.startsWith(SPL_ROUTE+'/online/');
@@ -208,7 +222,7 @@ export default function App() {
         {(playing || online || splOnline) && <a className="bgh-back" href="#/">Game library</a>}
       </header>
       {rail ? (
-        <RailAndTicket />
+        <RailAndTicket key={railOnline ? "online" : "local"} initialMode={railOnline ? "online" : "normal"} />
       ) : playing ? (
         <DeepSeaAdventure />
       ) : online ? (
@@ -273,7 +287,23 @@ export default function App() {
                 <SPLQuickStart />
                 </div>
               </article>
-              <article className="bgh-game-card bgh-spl-entry"><div className="bgh-cover" aria-hidden="true"><div className="bgh-cover-mark">▰</div><span className="bgh-cover-label">RAIL AND TICKET</span></div><div className="bgh-card-body"><p className="bgh-eyebrow">MAP PLAYTEST · PROTOTYPE</p><h3>Rail and Ticket</h3><p>Explore the 36-destination board and test train placement.</p><a className="bgh-primary" href={RAIL_ROUTE}>Test map</a></div></article>
+              <article className="bgh-game-card bgh-rail-entry">
+                <div className="bgh-cover bgh-cover--rail" aria-hidden="true">
+                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
+                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
+                  <svg className="bgh-rail-mark" viewBox="0 0 120 52" fill="none"><path d="M8 43H112" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/><g fill="currentColor"><rect x="10" y="15" width="28" height="20" rx="3"/><rect x="46" y="15" width="28" height="20" rx="3"/><rect x="82" y="8" width="28" height="27" rx="3"/>{[17,31,53,67,89,103].map(x=><circle key={x} cx={x} cy="39" r="4"/>)}</g><path d="M38 30H46M74 30H82" stroke="currentColor" strokeWidth="3"/><rect x="88" y="13" width="15" height="9" rx="2" fill="#302619"/></svg>
+                  <span className="bgh-cover-label">RAIL AND TICKET</span>
+                </div>
+                <div className="bgh-card-body">
+                  <p className="bgh-eyebrow">STRATEGY · ROUTE BUILDING</p>
+                  <h3>Rail and Ticket</h3>
+                  <p>Build railway routes across Vietnam, connect destinations and complete tickets to earn points.</p>
+                  <div className="bgh-tags"><span>2–5 players</span><span>Local &amp; bots</span></div>
+                  <a className="bgh-primary" href={RAIL_ROUTE}>Play local</a>
+                  <a className="bgh-primary" href={RAIL_ROUTE+"/online"}>Create / Join Room</a>
+                  <RailQuickStart />
+                </div>
+              </article>
             </div>
           </section>
           <footer className="bgh-footer">Development preview · Online multiplayer.</footer>

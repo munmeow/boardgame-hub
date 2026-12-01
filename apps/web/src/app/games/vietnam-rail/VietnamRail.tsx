@@ -38,9 +38,9 @@ function TicketPreview({from,to,points,chosen,onToggle,onHighlight,completed}:Ti
  {[from,to].map(i=><g key={i}><circle cx={coords[i][0]} cy={coords[i][1]} r="19" fill="#e4ab55" stroke="#833c25" strokeWidth="5"/><circle cx={coords[i][0]} cy={coords[i][1]} r="7" fill="#fff0c3"/></g>)}
  </svg><span className="vr-ticket-points">{points}</span>{onToggle&&<span className="vr-ticket-check">{chosen?"✓":"+"}</span>}{completed&&<span className="vr-ticket-done" aria-hidden="true">✓</span>}</button>
 }
-export default function RailAndTicket(){
+export default function RailAndTicket({initialMode="normal"}:{initialMode?:"local"|"online"|Difficulty}){
  const [count,setCount]=useState(3);
- const [mode,setMode]=useState<"local"|"online"|Difficulty>("normal");
+ const [mode,setMode]=useState<"local"|"online"|Difficulty>(initialMode);
  const online=mode==="online",net=useRailOnline(online);
  const [onlineName,setOnlineName]=useState(""),[onlineCode,setOnlineCode]=useState(""),[onlineLevel,setOnlineLevel]=useState<Difficulty>("normal");
  const players=playerDefaults.map((p,i)=>[online?net.room?.members[i]?.name??p[0]:i>0&&mode!=="local"?"Bot "+i:p[0],p[1]]);

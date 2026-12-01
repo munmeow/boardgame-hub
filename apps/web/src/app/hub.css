@@ -184,3 +184,13 @@ html:has(.bgh-rules[open]) { overflow:hidden; }
 .bgh-spl-example-card small{font-size:11px;color:#e8c97a}
 .bgh-spl-example-note{text-align:center;color:#e8c97a;font-size:12px;margin:8px 0 0}
 .bgh-spl-rule-detail>p{margin:12px 0 0}
+
+/* Rail and Ticket library card */
+.bgh-cover--rail{background:radial-gradient(ellipse at 50% 0%,#80613a,transparent 75%),linear-gradient(160deg,#473522,#1b1815)}
+.bgh-cover--rail .bgh-cover-ring{border-color:#e8c68830}
+.bgh-rail-mark{width:105px;height:46px;color:#eed09a;transform:translateY(-8px);filter:drop-shadow(0 0 8px #e7ba6840)}
+.bgh-rail-entry .bgh-eyebrow,.bgh-rail-entry .bgh-rules-link{color:#efcb86}
+.bgh-rail-entry .bgh-card-body h3{color:#f2d49c}
+.bgh-rail-entry .bgh-primary{background:#946b3c;color:white}
+.bgh-rail-entry .bgh-primary:hover{background:#ac8049}
+.bgh-rail-rules .bgh-rule-number{background:#50402d;color:#efcb86}
