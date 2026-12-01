@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { setup as initialSetup, resolveTickets, drawTickets, canDrawTickets, minimumTickets, isTicketConnected, ticketScore, draw, claim, claimOptions, paymentCards, canDraw, type Game } from "./engine";
 import { routes } from "./map";
 function setup(n:number){let g=initialSetup(n);while(g.initialRemaining>0)g=resolveTickets(g,g.pendingTickets.slice(0,2).map(t=>t.id));return g}
-const count=(g:Game)=>g.deck.length+g.discard.length+g.market.length+g.players.reduce((s,p)=>s+p.hand.length,0);
+const count=(g:Game)=>g.deck.length+g.discard.length+g.market.filter(c=>c!==null).length+g.players.reduce((s,p)=>s+p.hand.length,0);
 describe("Vietnam Rail train engine",()=>{
  it("deals four cards and conserves all 110 cards",()=>{for(const n of [2,3,4,5]){const g=setup(n);expect(g.players.every(p=>p.hand.length===4&&p.trains===45)).toBe(true);expect(g.market.length).toBe(5);expect(count(g)).toBe(110)}});
  it("blind draws count as one even when wild",()=>{let g=setup(2);g.deck[g.deck.length-1]="wild";g=draw(g,null);expect(g.active).toBe(0);expect(g.draws).toBe(1);g=draw(g,null);expect(g.active).toBe(1);expect(g.draws).toBe(0)});
@@ -26,4 +26,11 @@ describe("Gray route payment",()=>{
  it("accepts a matching pair and preserves other colours",()=>{const g=setup(2);g.players[0].hand=["red","blue","blue"];expect(claimOptions(g,route)).toEqual(["blue"]);const n=claim(g,route,"blue");expect(n.players[0].hand).toEqual(["red"]);expect(n.discard).toEqual(["blue","blue"]);expect(n.owners[route]).toBe(0)});
  it("allows one colour plus wild or all wild",()=>{const g=setup(2);g.players[0].hand=["red","blue","wild"];expect(claimOptions(g,route)).toEqual(expect.arrayContaining(["red","blue"]));expect(claim(g,route,"red").discard).toEqual(["red","wild"]);expect(paymentCards(["wild","wild"],"green",2)).toEqual(["wild","wild"])});
  it("rejects mixed ordinary cards on every gray route longer than one",()=>{for(const [i,r] of routes.entries()){if(r[3]!=="gray"||r[2]<2)continue;const g=setup(2);g.players[0].hand=["red","blue","green","yellow","orange","black"];expect(claimOptions(g,i)).toEqual([]);expect(claim(g,i,"red")).toBe(g)}});
+});
+
+describe("Fixed face-up train card slots",()=>{
+ it("replaces the drawn card in its original slot for all five positions",()=>{for(let i=0;i<5;i++){const g=setup(2);g.market=["red","blue","green","yellow","white"];g.deck=["black"];g.discard=[];const expected=[...g.market];expected[i]="black";const n=draw(g,i);expect(n.market).toEqual(expected);expect(n.players[0].hand.at(-1)).toBe(g.market[i]);expect(g.market).toEqual(["red","blue","green","yellow","white"])}});
+ it("leaves an empty slot without shifting when the supply runs out",()=>{const g=setup(2);g.market=["red","blue","green","yellow","white"];g.deck=[];g.discard=[];const n=draw(g,1);expect(n.market).toEqual(["red",null,"green","yellow","white"]);expect(canDraw(n,1)).toBe(false);expect(canDraw(n,2)).toBe(true)});
+ it("refills the same slot from recycled discard",()=>{const g=setup(2);g.market=["red","blue","green","yellow","white"];g.deck=[];g.discard=["black"];expect(draw(g,2).market).toEqual(["red","blue","black","yellow","white"])});
+ it("still refreshes all five cards when three jokers appear",()=>{const g=setup(2);g.market=["wild","blue","wild","yellow","white"];g.deck=["red","red","red","red","red","wild"];g.discard=[];expect(draw(g,1).market).toEqual(["red","red","red","red","red"])});
 });
