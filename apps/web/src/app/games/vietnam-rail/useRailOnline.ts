@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from "react";
 import {io,type Socket} from "socket.io-client";
 import type {PublicRoom,Visibility} from "../../online/RoomEntry";
+import type {DrawEvent} from "./RailEffects";
 import type {Game,FinalResult} from "./engine";
 import type {BotAction,Difficulty} from "./bot";
-export type RailRoom={code:string;visibility:Visibility;host:string;match:number;revision:number;seat:number;members:{id:string;name:string;bot:boolean;level?:Difficulty;ready:boolean;connected:boolean;left?:boolean}[];game:Game|null;result:FinalResult[]|null};
+export type RailRoom={code:string;visibility:Visibility;host:string;match:number;revision:number;drawEvent?:DrawEvent|null;seat:number;members:{id:string;name:string;bot:boolean;level?:Difficulty;ready:boolean;connected:boolean;left?:boolean}[];game:Game|null;result:FinalResult[]|null};
 type Session={code:string;id:string;token:string};
 type Reply={ok:boolean;error?:string;room?:RailRoom;id?:string;token?:string;rooms?:PublicRoom[]};
 const KEY="rail-online-session";
