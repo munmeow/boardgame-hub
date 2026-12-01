@@ -75,3 +75,28 @@
 .vr-ticket-status{font-size:clamp(8px,5.5cqi,12px);left:5px;bottom:5px}
 .vr-owned-tickets{scroll-margin-block:10px}
 .vr-owned-tickets:focus-visible{outline:2px solid #e8c97a;outline-offset:2px}
+
+/* Compact viewport layout: board, market, controls and hand share available height. */
+.vr-prototype{position:relative}
+.vr-ticket-summary-list{display:grid;gap:3px;margin-top:5px;max-height:105px;overflow:auto}
+.vr-prototype .vr-ticket-summary-list button{display:flex;justify-content:space-between;align-items:center;gap:5px;text-align:left;font-size:10px;padding:4px;line-height:1.2}
+.vr-ticket-summary-list b{color:#e8c97a;flex:none}
+.vr-owned-popup,.vr-pending-popup{position:fixed;z-index:100;right:12px;bottom:12px;width:max-content;max-width:min(620px,calc(100vw - 24px));max-height:45dvh;overflow:auto;box-shadow:0 8px 30px #0008;border-color:#b69b61;margin:0}
+.vr-pending-popup{z-index:101;right:calc(215px + 22px)}
+.vr-ticket-panel-head{margin-bottom:8px}
+.vr-ticket-panel-head h2{font-size:14px}
+.vr-owned-popup .vr-ticket-list,.vr-pending-popup .vr-ticket-grid{padding:8px 2px 2px}
+@media(min-width:1001px) and (min-height:600px){
+ .vr-prototype{height:var(--vr-screen-height,calc(100dvh - 64px));min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:5px;padding:6px}
+ .vr-header{margin:0;min-height:0}.vr-header h1{font-size:20px}.vr-header small{font-size:9px}.vr-header button,.vr-header select{padding:4px 7px;font-size:12px}.vr-header a{font-size:12px}
+ .vr-layout{min-height:0;height:100%;grid-template-columns:minmax(0,1fr) clamp(100px,calc((var(--vr-screen-height,720px) - 140px)*.30),210px) 205px;grid-template-rows:minmax(0,1fr);align-items:stretch;gap:6px}
+ .vr-map{height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+ .vr-map svg{width:100%;height:100%;min-width:0;min-height:0;max-height:100%}
+ .vr-draw-column{height:100%;min-height:0;gap:4px;grid-template-rows:repeat(6,minmax(0,1fr))}
+ .vr-draw-column .vr-draw-card{min-width:0;min-height:0}
+ .vr-draw-column .vr-train-art{min-height:0;max-height:100%}
+ .vr-side{height:100%;min-height:0;align-self:stretch;align-content:start;gap:4px;overflow:auto}
+ .vr-side section{padding:5px}.vr-side h2{font-size:10px;margin:0 0 3px}.vr-side p{font-size:10px;margin:3px 0}.vr-player{padding:2px;margin:1px 0}.vr-player-name small{font-size:9px}.vr-side .vr-primary,.vr-side .vr-full{padding:4px;margin-top:3px;font-size:11px}.vr-actions .vr-route-heading{margin-top:5px;padding-top:5px}.vr-score-grid .vr-score{padding:2px 0}.vr-info{font-size:11px;line-height:1.25}.vr-info select{padding:3px;margin-top:3px}
+ .vr-prototype>.vr-hand{margin:0;padding:5px;min-width:0}.vr-hand h2{margin:0 0 3px;font-size:10px}.vr-hand-row{flex-wrap:nowrap;gap:4px}.vr-hand-card{width:min(110px,calc((100% - 32px)/9));height:48px;min-width:0}.vr-hand-card .vr-train-art{max-height:100%;height:100%}.vr-hand-card strong{font-size:13px;padding:1px 5px}.vr-legend{padding:0;gap:7px;font-size:9px}
+}
+@media(max-width:1000px){.vr-pending-popup{right:12px}.vr-owned-popup,.vr-pending-popup{max-height:55dvh}}
