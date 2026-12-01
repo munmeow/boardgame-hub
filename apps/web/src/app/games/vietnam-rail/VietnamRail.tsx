@@ -36,7 +36,7 @@ function TicketPreview({from,to,points,chosen,onToggle,onHighlight,completed}:Ti
  {[from,to].map(i=><g key={i}><circle cx={coords[i][0]} cy={coords[i][1]} r="19" fill="#e4ab55" stroke="#833c25" strokeWidth="5"/><circle cx={coords[i][0]} cy={coords[i][1]} r="7" fill="#fff0c3"/></g>)}
  </svg><span className="vr-ticket-points">{points}</span>{onToggle&&<span className="vr-ticket-check">{chosen?"✓":"+"}</span>}{completed&&<span className="vr-ticket-done" aria-hidden="true">✓</span>}</button>
 }
-export default function VietnamRail(){
+export default function RailAndTicket(){
  const [count,setCount]=useState(3);
  const [game,setGame]=useState(()=>setup(3));
  const [selected,setSelected]=useState<number|null>(null);
