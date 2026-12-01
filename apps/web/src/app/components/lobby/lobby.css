@@ -544,3 +544,19 @@
 }
 
 .shared-lobby .sl-back{display:inline-block;margin-bottom:16px;color:var(--sl-accent);text-decoration:none;font-size:14px}.shared-lobby .sl-role{flex:0 0 42px;text-align:center;font-size:12px;color:#a3b5c7}.shared-lobby .sl-extras{margin-top:12px}.shared-lobby .sl-footer{text-align:center;color:#94a3b8;font-size:12px;margin:18px 0 0}.shared-lobby .sl-local{display:flex;align-items:center;gap:8px;font-size:13px;color:#a3b5c7}
+
+/* Compact shared player setup: identical density in all three themes. */
+.shared-lobby .sl-lobby-setup{padding:14px}
+.shared-lobby .sl-lobby-setup .sl-lobby-section-heading{margin-bottom:10px}
+.shared-lobby .sl-lobby-player-list{gap:7px}
+.shared-lobby .sl-lobby-player-card{padding:8px 10px}
+.shared-lobby .sl-lobby-avatar{flex-basis:28px;width:28px;height:28px;font-size:11px}
+.shared-lobby .sl-lobby-player-top input,.shared-lobby .sl-lobby-player-top select,.shared-lobby .sl-bot-select-row select{min-height:32px;padding:5px 8px;font-size:12px}
+.shared-lobby .sl-remove-player{height:32px}
+.shared-lobby .sl-bot-select-row{margin-top:6px;padding-top:6px}
+.shared-lobby .sl-add-player-button{margin-top:8px;min-height:34px;padding:6px 10px}
+.shared-lobby .sl-start-adventure-button{margin-top:8px;min-height:38px;padding:8px 12px}
+.shared-lobby .sl-extras{margin-top:8px}
+.shared-lobby .sl-extras>.spl{padding:0;margin:0;width:100%;max-width:none;min-height:0;background:transparent}
+.shared-lobby .sl-extras .spl-experience-settings summary{padding:6px 10px}
+@media(pointer:coarse){.shared-lobby .sl-lobby-player-top input,.shared-lobby .sl-lobby-player-top select,.shared-lobby .sl-bot-select-row select,.shared-lobby .sl-remove-player,.shared-lobby .sl-add-player-button,.shared-lobby .sl-start-adventure-button{min-height:44px}}
