@@ -7,13 +7,14 @@ export type Player = { hand:Card[]; trains:number; score:number; tickets:Ticket[
 export type Game = { players:Player[]; active:number; deck:Card[]; discard:Card[]; market:(Card|null)[]; owners:Record<number,number>; draws:number; finalTurns:number|null; ended:boolean; finalTrigger?:number; ticketDeck:Ticket[]; pendingTickets:Ticket[]; initialRemaining:number };
 export function shuffle<T>(items:T[],random:()=>number=Math.random):T[]{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function copy(g:Game):Game{return {...g,players:g.players.map(p=>({...p,hand:[...p.hand],tickets:[...p.tickets]})),deck:[...g.deck],discard:[...g.discard],market:[...g.market],owners:{...g.owners},ticketDeck:[...g.ticketDeck],pendingTickets:[...g.pendingTickets]}}
-function take(g:Game,random:()=>number){if(!g.deck.length&&g.discard.length){g.deck=shuffle(g.discard,random);g.discard=[]}return g.deck.pop()}
+function recycle(g:Game,random:()=>number){if(g.deck.length===0&&g.discard.length){const spent=g.discard;g.discard=[];g.deck=shuffle(spent,random)}}
+function take(g:Game,random:()=>number){recycle(g,random);return g.deck.pop()}
 function refill(g:Game,random:()=>number){
  const fill=()=>{for(let i=0;i<5;i++){if(g.market[i])continue;g.market[i]=take(g,random)??null}};
  fill();
  // When too few ordinary cards remain outside hands, a legal refresh is impossible.
  const ordinary=()=>[...g.market,...g.deck,...g.discard].filter(c=>c!==null&&c!=="wild").length;
- for(let i=0;i<100&&g.market.every(c=>c!==null)&&g.market.length===5&&g.market.filter(c=>c==="wild").length>=3&&ordinary()>=3;i++){g.discard.push(...g.market.filter((c):c is Card=>c!==null));g.market=[];fill()}
+ for(let i=0;i<100&&g.market.every(c=>c!==null)&&g.market.length===5&&g.market.filter(c=>c==="wild").length>=3&&ordinary()>=3;i++){g.discard.push(...g.market.filter((c):c is Card=>c!==null));g.market=Array<Card|null>(5).fill(null);fill()}
 }
 export function setup(count:number,random:()=>number=Math.random):Game{
  if(!Number.isInteger(count)||count<2||count>5)throw Error("Expected 2–5 players");
@@ -29,7 +30,7 @@ function finishTurn(g:Game){
 export function canDraw(g:Game,index:number|null){if(g.ended||g.pendingTickets.length||g.draws>=2)return false;return index===null?g.deck.length+g.discard.length>0:Number.isInteger(index)&&index>=0&&index<g.market.length&&!!g.market[index]&&!(g.draws===1&&g.market[index]==="wild")}
 export function draw(g:Game,index:number|null,random:()=>number=Math.random):Game{
  if(!canDraw(g,index))return g;const next=copy(g);const card=index===null?take(next,random):next.market[index];if(!card)return g;if(index!==null)next.market[index]=null;
- next.players[next.active].hand.push(card);next.draws+=index!==null&&card==="wild"?2:1;if(index!==null)refill(next,random);
+ next.players[next.active].hand.push(card);next.draws+=index!==null&&card==="wild"?2:1;if(index!==null)refill(next,random);recycle(next,random);
  if(next.draws>=2||(!canDraw(next,null)&&!next.market.some((_,i)=>canDraw(next,i))))finishTurn(next);return next
 }
 // A payment is one ordinary colour plus locomotives, never mixed ordinary colours.
@@ -51,7 +52,7 @@ export function claim(g:Game,i:number,color:TrainColor):Game{
  if(!payment)return g;
  const next=copy(g),p=next.players[next.active];
  for(const card of payment){const idx=p.hand.indexOf(card);if(idx<0)return g;next.discard.push(p.hand.splice(idx,1)[0])}
- next.owners[i]=next.active;p.trains-=n;p.score+=scores[n];refill(next,Math.random);finishTurn(next);return next
+ next.owners[i]=next.active;p.trains-=n;p.score+=scores[n];refill(next,Math.random);recycle(next,Math.random);finishTurn(next);return next
 }
 export function pass(g:Game):Game{
  if(g.ended||g.pendingTickets.length||canDrawTickets(g)||canDraw(g,null)||g.market.some((_,i)=>canDraw(g,i))||routes.some((_,i)=>claimOptions(g,i).length))return g;
