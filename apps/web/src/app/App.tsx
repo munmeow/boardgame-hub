@@ -1,4 +1,4 @@
-import VietnamRail from "./games/vietnam-rail/VietnamRail";
+import RailAndTicket from "./games/vietnam-rail/VietnamRail";
 import OnlineSPL from "./games/salt-pepper-lime/OnlineSPL";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { calculateMovement } from "@boardgame-hub/abyss-relay/engine/movement";
@@ -13,7 +13,8 @@ import CardPlaytest from "./games/card-playtest/CardPlaytest";
 import SaltPepperLime from "./games/salt-pepper-lime/SaltPepperLime";
 import { CardFace, CardBack, TrophyCard, WorldEndCard } from "./games/salt-pepper-lime/GeometricCards";
 
-const RAIL_ROUTE = "#/games/vietnam-rail";
+const RAIL_ROUTE = "#/games/rail-and-ticket";
+const LEGACY_RAIL_ROUTE = "#/games/vietnam-rail";
 const GAME_ROUTE = "#/games/abyss-relay";
 const SPICY_AID_ROUTE = "#/tools/spicy";
 const PLAYTEST_ROUTE = "#/games/card-playtest";
@@ -178,7 +179,7 @@ function QuickStart() {
 
 export default function App() {
   const [route, setRoute] = useState(() => window.location.hash);
-  const rail = route === RAIL_ROUTE;
+  const rail = route === RAIL_ROUTE || route === LEGACY_RAIL_ROUTE;
   const playing = route === GAME_ROUTE;
   const online = route.startsWith("#/rooms");
   const splOnline = route === SPL_ROUTE+'/online' || route.startsWith(SPL_ROUTE+'/online/');
@@ -207,7 +208,7 @@ export default function App() {
         {(playing || online || splOnline) && <a className="bgh-back" href="#/">Game library</a>}
       </header>
       {rail ? (
-        <VietnamRail />
+        <RailAndTicket />
       ) : playing ? (
         <DeepSeaAdventure />
       ) : online ? (
