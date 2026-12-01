@@ -1,6 +1,7 @@
+import {SharedLobby} from "../../components/lobby/SharedLobby";
 import { SharedBoard, SharedHandActions, SharedStatus, SharedResult, SharedChallengeChoice, SharedChallengeResult } from './SharedGameTable';
 import { useEffect, useRef, useState } from 'react';
-import { activePlayerId, applyAction, chooseBotAction, legalClaims, matchesClaim, results, setupGame, viewFor, BOT_LEVELS, type BotLevel, type Action, type Flavor, type GameState } from '@boardgame-hub/salt-pepper-lime';
+import { activePlayerId, applyAction, chooseBotAction, legalClaims, matchesClaim, results, setupGame, viewFor, type BotLevel, type Action, type Flavor, type GameState } from '@boardgame-hub/salt-pepper-lime';
 import './salt-pepper-lime.css';
 import './virtual-table.css';
 import './dealing.css';
@@ -91,28 +92,7 @@ export default function SaltPepperLime() {
     setSequence({version:-1,stage:0});persist(next);setDealt(0);setSave(next);setSelected('');setClaimIndex(0);setError('');
   }
   function reset() { if (!window.confirm('Discard this saved match?')) return;setSequence({version:-1,stage:0});persist(null);setMotion(null);setChallengeChoice(null);setSave(null);setDealt(null);setError('');setSelected('');setClaimIndex(0); }
-  if(!game||!save)return <main className="spl spl-lobby">
-    <a className="spl-back" href="#/">← Game library</a>
-    <header className="spl-lobby-title"><h1>Salt, Pepper, Lime</h1><p>Play a card, tell the truth or bluff.</p></header>
-    <div className="spl-lobby-columns">
-      <section className="spl-setup spl-lobby-panel">
-        <div className="spl-lobby-heading"><h2>Your Table</h2><span>{count}/6 Players</span></div>
-        
-        <div className="spl-lobby-roster">
-          {Array.from({length:count},(_,i)=><div className="spl-lobby-seat" data-level={i===0?'human':levels[i]} key={i}>
-            <div className="spl-lobby-seat-line"><span className="spl-lobby-avatar">{i===0?'1':'AI'}</span><input aria-label={i===0?'Your name':`Bot ${i} name`} maxLength={24} value={names[i]} placeholder={i===0?'You':`Bot ${i}`} onChange={e=>setNames(old=>old.map((n,j)=>j===i?e.target.value:n))}/>{i===0?<span className="spl-lobby-role">Human</span>:<button type="button" className="spl-lobby-remove" aria-label={`Remove Bot ${i}`} disabled={count<=2} onClick={()=>{setNames(old=>[...old.slice(0,i),...old.slice(i+1),'']);setLevels(old=>[...old.slice(0,i),...old.slice(i+1),'normal']);setCount(n=>Math.max(2,n-1));}}>×</button>}</div>
-            {i>0&&<div className="spl-lobby-difficulty"><span>Difficulty</span><select aria-label={`Bot ${i} difficulty`} value={levels[i]} onChange={e=>setLevels(old=>old.map((n,j)=>j===i?e.target.value as BotLevel:n))}>{BOT_LEVELS.map(l=><option key={l} value={l}>{labelBot(l)}</option>)}</select></div>}
-          </div>)}
-        </div>
-        <button type="button" className="spl-lobby-add" disabled={count>=6} onClick={()=>setCount(n=>Math.min(6,n+1))}>+ Add Bot</button>
-        <ExperienceSettings value={settings} onChange={setSettings}/>
-        <button className="spl-primary" onClick={start}>▶ Start match</button>
-      </section>
-      <section className="spl-setup spl-lobby-panel spl-lobby-guide"><h2>Bot Difficulty Guide</h2>
-        {BOT_LEVELS.map((l,i)=><div className="spl-lobby-guide-row" data-level={l} key={l}><div className="spl-lobby-guide-heading"><span className="spl-lobby-ai">AI</span><strong>{labelBot(l)}</strong><span className="spl-lobby-stars" aria-label={`${i+1} of 4 stars`}>{'★'.repeat(i+1)}<span>{'★'.repeat(3-i)}</span></span></div><p>{({easy:'Safe and predictable play.',normal:'Balanced bluffing and calculated challenges.',hard:'Tracks revealed cards and evaluates risk.',expert:'Adapts to opponents and recognizes strategic opportunities.'})[l]}</p></div>)}
-      </section>
-    </div><p className="spl-muted spl-lobby-footer">2–6 players · 100 cards · Sequential challenges · Local autosave</p>
-  </main>;
+  if(!game||!save)return <SharedLobby theme="spl" title="Salt, Pepper, Lime" subtitle="Play a card, tell the truth or bluff." heading="Your Table" max={6} seats={Array.from({length:count},(_,i)=>({name:names[i],isBot:i>0,difficulty:levels[i],placeholder:i===0?"You":`Bot ${i}`,onName:name=>setNames(old=>old.map((n,j)=>j===i?name:n)),onDifficulty:level=>setLevels(old=>old.map((n,j)=>j===i?level:n)),onRemove:i===0?undefined:()=>{setNames(old=>[...old.slice(0,i),...old.slice(i+1),""]);setLevels(old=>[...old.slice(0,i),...old.slice(i+1),"normal"]);setCount(n=>Math.max(2,n-1))},removeDisabled:count<=2}))} descriptions={{easy:"Safe and predictable play.",normal:"Balanced bluffing and calculated challenges.",hard:"Tracks revealed cards and evaluates risk.",expert:"Adapts to opponents and recognizes strategic opportunities."}} addLabel="+ Add Bot" onAdd={()=>setCount(n=>Math.min(6,n+1))} startLabel="▶ Start match" onStart={start} extras={<div className="spl"><ExperienceSettings value={settings} onChange={setSettings}/></div>} footer="2–6 players · 100 cards · Sequential challenges · Local autosave"/>;
   const actorPlayer=game.players.find(p=>p.id===actor);
   const visibleId='p0';
   const visiblePlayer=game.players.find(p=>p.id===visibleId)!;

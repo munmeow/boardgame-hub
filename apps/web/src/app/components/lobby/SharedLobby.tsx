@@ -1,0 +1,27 @@
+import type {CSSProperties,ReactNode} from "react";
+import "./lobby.css";
+export type LobbyLevel="easy"|"normal"|"hard"|"expert";
+export type LobbyTheme="abyss"|"spl"|"rail";
+export const LOBBY_LEVELS:LobbyLevel[]=["easy","normal","hard","expert"];
+const colors:Record<LobbyLevel,string>={easy:"#22c55e",normal:"#38bdf8",hard:"#f59e0b",expert:"#ef4444"};
+const label=(l:LobbyLevel)=>l[0].toUpperCase()+l.slice(1);
+export type LobbySeat={name:string;isBot:boolean;difficulty?:LobbyLevel;color?:string;placeholder?:string;onName:(v:string)=>void;onType?:(bot:boolean)=>void;onDifficulty?:(l:LobbyLevel)=>void;onRemove?:()=>void;removeDisabled?:boolean};
+type Props={theme:LobbyTheme;title:string;subtitle:string;heading:string;max:number;seats:LobbySeat[];descriptions:Record<LobbyLevel,string>;addLabel:string;onAdd:()=>void;startLabel:string;onStart:()=>void;valid?:boolean;extras?:ReactNode;footer?:string};
+export function SharedLobby({theme,title,subtitle,heading,max,seats,descriptions,addLabel,onAdd,startLabel,onStart,valid=true,extras,footer}:Props){
+ return <section className="shared-lobby" data-theme={theme}>
+ <a className="sl-back" href="#/">← Game library</a>
+ <header className="sl-lobby-header"><h1>{title}</h1><p>{subtitle}</p></header>
+ <div className="sl-lobby-content"><section className="sl-lobby-setup">
+ <div className="sl-lobby-section-heading"><h2>{heading}</h2><span className="sl-player-count">{seats.length}/{max} Players</span></div>
+ <div className="sl-lobby-player-list">{seats.map((s,i)=>{const l=s.difficulty??"normal";return <article key={i} className="sl-lobby-player-card" style={{"--player-color":s.color??(s.isBot?colors[l]:"#fb7185"),"--bot-color":colors[l]} as CSSProperties}>
+ <div className="sl-lobby-player-top"><div className="sl-lobby-avatar">{s.isBot?"AI":i+1}</div><input className="sl-player-name" aria-label={`Player ${i+1} name`} maxLength={24} value={s.name} placeholder={s.placeholder??"Player name"} onChange={e=>s.onName(e.target.value)}/>
+ {s.onType?<select className="sl-player-type" aria-label={`Player ${i+1} type`} value={s.isBot?"bot":"human"} onChange={e=>s.onType?.(e.target.value==="bot")}><option value="human">Human</option><option value="bot">Bot</option></select>:<span className="sl-role">{s.isBot?"Bot":"Human"}</span>}
+ {s.onRemove&&<button type="button" className="sl-remove-player" aria-label={`Remove player ${i+1}`} disabled={s.removeDisabled} onClick={s.onRemove}>×</button>}</div>
+ {s.isBot&&<div className="sl-bot-select-row"><label htmlFor={`sl-difficulty-${i}`}>Difficulty</label><select id={`sl-difficulty-${i}`} className="sl-bot-difficulty" value={l} onChange={e=>s.onDifficulty?.(e.target.value as LobbyLevel)}>{LOBBY_LEVELS.map(d=><option key={d} value={d}>{label(d)}</option>)}</select></div>}
+ </article>})}</div>
+ <button type="button" className="sl-add-player-button" disabled={seats.length>=max} onClick={onAdd}>{addLabel}</button>
+ {extras&&<div className="sl-extras">{extras}</div>}
+ <button type="button" className="sl-start-adventure-button" disabled={!valid} onClick={onStart}>{startLabel}</button></section>
+ <aside className="sl-bot-guide"><div className="sl-lobby-section-heading"><h2>Bot Difficulty Guide</h2></div><div className="sl-bot-guide-list">{LOBBY_LEVELS.map((l,i)=><article key={l} className="sl-bot-profile" style={{"--bot-color":colors[l]} as CSSProperties}><div className="sl-bot-profile-header"><div className="sl-bot-profile-icon">AI</div><h3>{label(l)}</h3><div className="sl-difficulty-stars" aria-label={`${i+1} out of 4 stars`}>{Array.from({length:4},(_,j)=><span key={j} className={j<=i?"sl-star-filled":"sl-star-empty"}>★</span>)}</div></div><p>{descriptions[l]}</p></article>)}</div></aside></div>
+ {footer&&<p className="sl-footer">{footer}</p>}</section>
+}
