@@ -32,14 +32,25 @@ export function draw(g:Game,index:number|null,random:()=>number=Math.random):Gam
  next.players[next.active].hand.push(card);next.draws+=index!==null&&card==="wild"?2:1;if(index!==null)refill(next,random);
  if(next.draws>=2||(!canDraw(next,null)&&!next.market.some((_,i)=>canDraw(next,i))))finishTurn(next);return next
 }
+// A payment is one ordinary colour plus locomotives, never mixed ordinary colours.
+export function paymentCards(hand:readonly Card[], color:TrainColor, length:number):Card[]|null {
+ if(!trainColors.includes(color)||!Number.isInteger(length)||length<1)return null;
+ const matching=hand.filter(c=>c===color).slice(0,length);
+ const missing=length-matching.length;
+ const wild=hand.filter(c=>c==="wild").slice(0,missing);
+ return wild.length===missing?[...matching,...wild]:null;
+}
 export function claimOptions(g:Game,i:number):TrainColor[]{
  const r=routes[i];if(!r||g.ended||g.pendingTickets.length||g.draws!==0||g.owners[i]!==undefined)return [];
  const p=g.players[g.active];if(p.trains<r[2]||siblings(i).some(j=>g.owners[j]===g.active||(g.players.length<4&&g.owners[j]!==undefined)))return [];
- const wild=p.hand.filter(c=>c==="wild").length;return trainColors.filter(c=>(r[3]==="gray"||r[3]===c)&&p.hand.filter(x=>x===c).length+wild>=r[2])
+ return trainColors.filter(c=>(r[3]==="gray"||r[3]===c)&&paymentCards(p.hand,c,r[2])!==null);
 }
 export function claim(g:Game,i:number,color:TrainColor):Game{
- if(!claimOptions(g,i).includes(color))return g;const next=copy(g),p=next.players[next.active],n=routes[i][2];
- for(let k=0;k<n;k++){let idx=p.hand.indexOf(color);if(idx<0)idx=p.hand.indexOf("wild");next.discard.push(p.hand.splice(idx,1)[0])}
+ if(!claimOptions(g,i).includes(color))return g;
+ const n=routes[i][2],payment=paymentCards(g.players[g.active].hand,color,n);
+ if(!payment)return g;
+ const next=copy(g),p=next.players[next.active];
+ for(const card of payment){const idx=p.hand.indexOf(card);if(idx<0)return g;next.discard.push(p.hand.splice(idx,1)[0])}
  next.owners[i]=next.active;p.trains-=n;p.score+=scores[n];finishTurn(next);return next
 }
 export function pass(g:Game):Game{
