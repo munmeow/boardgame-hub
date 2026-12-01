@@ -13,7 +13,7 @@ export function useScoreSequence(game:Game,results:FinalResult[],match:string){
  const steps=useMemo(()=>game.ended?scoreSteps(game,results):[],[game,results]);
  const [progress,setProgress]=useState({match:"",index:0});
  const index=progress.match===match?progress.index:0;
- useEffect(()=>{if(!game.ended||!results.length||index>=steps.length)return;const step=steps[index],lastTrail=step.kind==="trail"&&(steps[index+1]?.kind!=="trail"||steps[index+1]?.player!==step.player);const delay=step.kind==="trail"?(lastTrail?1600:450):step.kind==="ticket"?2400:1700;const t=window.setTimeout(()=>setProgress({match,index:index+1}),window.matchMedia("(prefers-reduced-motion: reduce)").matches?80:delay);return()=>window.clearTimeout(t)},[game.ended,match,index,steps,results.length]);
+ useEffect(()=>{if(!game.ended||!results.length||index>=steps.length)return;const step=steps[index],lastTrail=step.kind==="trail"&&(steps[index+1]?.kind!=="trail"||steps[index+1]?.player!==step.player);const delay=step.kind==="trail"?(lastTrail?2400:700):step.kind==="ticket"?2400:1900;const t=window.setTimeout(()=>setProgress({match,index:index+1}),window.matchMedia("(prefers-reduced-motion: reduce)").matches?80:delay);return()=>window.clearTimeout(t)},[game.ended,match,index,steps,results.length]);
  const running=game.ended&&index<steps.length;
  const current=running?steps[index]:undefined;
  const totals=results.map(r=>({player:r.player,total:r.routePoints+steps.slice(0,index).filter(s=>s.player===r.player).reduce((n,s)=>n+s.points,0)}));
