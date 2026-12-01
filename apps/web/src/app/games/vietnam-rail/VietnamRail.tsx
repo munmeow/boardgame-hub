@@ -61,11 +61,11 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  const deckRef=useRef<HTMLButtonElement>(null);
  const rootRef=useRef<HTMLElement>(null);
  const [availableHeight,setAvailableHeight]=useState(720);
- useEffect(()=>{const measure=()=>{const top=rootRef.current?.getBoundingClientRect().top??0;setAvailableHeight(Math.max(320,window.innerHeight-Math.max(0,top)-16))};measure();window.addEventListener('resize',measure);return ()=>window.removeEventListener('resize',measure)},[started,online,net.room?.game]);
+ useEffect(()=>{const measure=()=>{const top=rootRef.current?.getBoundingClientRect().top??0;setAvailableHeight(Math.max(320,window.innerHeight-Math.max(0,top)-16))};measure();window.addEventListener('resize',measure);return ()=>window.removeEventListener('resize',measure)},[started,online,!!net.room?.game]);
  const [cardSize,setCardSize]=useState({width:175,height:91});
  useEffect(()=>{
   const el=deckRef.current;if(!el)return;
-  const measure=()=>{const width=el.offsetWidth,height=el.offsetHeight;if(width>0&&height>0)setCardSize(prev=>prev.width===width&&prev.height===height?prev:{width,height})};
+  const measure=()=>{const width=el.offsetWidth,height=el.offsetHeight;if(width>=60&&height>=30)setCardSize(prev=>prev.width===width&&prev.height===height?prev:{width,height})};
   measure();const observer=new ResizeObserver(measure);observer.observe(el);return ()=>observer.disconnect();
  },[started,online,!!net.room?.game]);
  const cardSizing={"--vr-screen-height":availableHeight+"px","--vr-ticket-width":cardSize.width+"px","--vr-ticket-height":cardSize.height+"px"} as CSSProperties;
@@ -105,9 +105,9 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  function select(i:number){if(hidden)return;setSelected(i);setPayment(null)}
  if(online&&!net.room?.game)return <RailOnlineLobby net={net}/>;
  if(!online&&!started)return <RailLobby seats={seats} setSeats={setSeats} onStart={startLocal}/>;
- return <main ref={rootRef} className="vr-prototype" style={cardSizing}>
- <header className="vr-header"><div><small>BOARDGAME HUB</small><h1>Rail and Ticket</h1></div><div><a href="#/">Game library</a>{!online&&<button onClick={backToLobby}>Back to lobby</button>}{online&&net.room&&<button disabled={!net.connected||net.busy} onClick={()=>net.request("leave")}>Leave room</button>}</div></header>
- {online&&<div role="status" className="vr-online-status">{net.connected?"Connected":"Disconnected"} {net.room&&" · Room "+net.room.code} {net.error}</div>}
+ return <main ref={rootRef} className={"vr-prototype"+(online?" vr-prototype--online":"")} style={cardSizing}>
+ <header className="vr-header"><div className="vr-title-group"><small>BOARDGAME HUB</small><h1>Rail and Ticket</h1>{online&&<span className="vr-online-status" role="status">{net.connected?"Connected":"Disconnected"}{net.room&&" · Room "+net.room.code}</span>}</div><div><a href="#/">Game library</a>{!online&&<button onClick={backToLobby}>Back to lobby</button>}{online&&net.room&&<button disabled={!net.connected||net.busy} onClick={()=>net.request("leave")}>Leave room</button>}</div></header>
+ {online&&net.error&&<div className="vr-online-error" role="alert">{net.error}</div>}
  <div className={"vr-layout"+(ticketPanelOpen?" vr-layout--tickets":"")}><div className="vr-map"><svg viewBox="140 170 995 610" aria-label="Rail and Ticket prototype board">
  <defs><linearGradient id="vr-paper" x2="0" y2="1"><stop stopColor="#f3eee1"/><stop offset="1" stopColor="#e5decb"/></linearGradient></defs>
  <rect x="140" y="170" width="995" height="610" fill="#715038"/><rect x="144" y="174" width="987" height="602" rx="3" fill="url(#vr-paper)" stroke="#bfa780" strokeWidth="2"/>

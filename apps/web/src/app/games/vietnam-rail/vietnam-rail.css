@@ -206,3 +206,17 @@
 .vr-results{width:min(860px,100%);max-height:90dvh;overflow:auto;background:#222f27;border:1px solid #c5a66c;border-radius:14px;padding:22px;box-shadow:0 20px 60px #0008;color:#f0ecdf}
 .vr-results header{text-align:center;margin-bottom:20px}.vr-results-trophy{font-size:36px}.vr-results header h2{font-size:26px;color:#ebcf87;margin:4px 0}.vr-results header p{font-size:11px;letter-spacing:.12em;color:#a9b9a9;margin:0}
 .vr-results-table-wrap{overflow:auto}.vr-results table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}.vr-results th,.vr-results td{text-align:right;padding:10px 8px;border-bottom:1px solid #506050}.vr-results th:first-child,.vr-results td:first-child{text-align:left}.vr-results th{color:#b3c1b2;font-size:11px}.vr-results tr.winner{background:#e8c97a18}.vr-results td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.vr-rank{margin-right:7px;color:#e8c97a}.vr-results td small{display:block;font-size:10px;opacity:.7}.vr-positive{color:#a8d78a}.vr-negative{color:#ef9c8a}.vr-results td:last-child{font-size:19px;color:#f0d28b}.vr-trail-button{padding:4px 6px;font-size:12px}.vr-results-actions{display:flex;justify-content:center;gap:10px;margin-top:18px}.vr-results-actions button{width:auto;min-width:120px;margin:0;padding:8px 14px}.vr-clear-trail{position:fixed;bottom:80px;left:15px;z-index:30}
+
+/* Explicit tracks prevent online connection status from consuming the board row. */
+.vr-title-group{display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap}.vr-online-status{font-size:11px;color:#a8bdcd;line-height:1.3}.vr-online-error{position:absolute;top:40px;left:50%;transform:translateX(-50%);z-index:110;max-width:90%;background:#49302c;border:1px solid #d98070;color:#ffe0d6;padding:8px 12px;border-radius:7px;font-size:12px;overflow-wrap:anywhere}
+@media(min-width:1001px){
+ .vr-prototype{grid-template-areas:"header" "board" "hand";grid-template-rows:32px minmax(0,1fr) 65px;align-content:stretch}
+ .vr-prototype>.vr-header{grid-area:header;min-width:0;overflow:hidden}
+ .vr-prototype>.vr-layout{grid-area:board;min-height:0;align-items:stretch}
+ .vr-prototype>.vr-hand{grid-area:hand}
+ .vr-prototype .vr-map{height:100%;aspect-ratio:auto;display:flex;align-items:center;justify-content:center}
+ .vr-prototype .vr-map svg{height:auto;width:100%;max-height:100%;object-fit:contain}
+ .vr-prototype .vr-right-zone{min-height:0;height:100%;grid-template-rows:minmax(0,1fr)}
+ .vr-prototype .vr-draw-column,.vr-prototype .vr-side,.vr-prototype .vr-docked-tickets{min-height:0;height:100%}
+}
+@media(max-width:1000px){.vr-title-group{gap:4px 10px}.vr-online-status{font-size:10px}.vr-online-error{top:60px}}
