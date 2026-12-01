@@ -1,9 +1,10 @@
-import {botStep,difficulties,type Difficulty,type BotAction} from "./bot";
+import {botStep,type Difficulty,type BotAction} from "./bot";
 import { setup, draw, canDraw, claim, claimOptions, paymentCards, pass, trainColors, drawTickets, canDrawTickets, resolveTickets, minimumTickets, finalResults, isTicketConnected, type Card, type TrainColor } from "./engine";
 import { useState, useRef, useEffect, useMemo, type CSSProperties } from "react";
 import { names, coords, labelOffsets, labelLines, routes, colors, scores, geometry, WAGON_HEIGHT } from "./map";
 import "./vietnam-rail.css";
 import {RailLobby,type RailSeat} from "./RailLobby";
+import {RailOnlineLobby} from "./RailOnlineLobby";
 import {useRailOnline} from "./useRailOnline";
 const playerDefaults = [["You","#39b9dd"],["Player 2","#ef6967"],["Player 3","#9bd45c"],["Player 4","#f0c44f"],["Player 5","#b78af0"]];
 const shapes = routes.map((_,i)=>geometry(i));
@@ -45,7 +46,6 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  const [seats,setSeats]=useState<RailSeat[]>(()=>Array.from({length:3},()=>({name:"",level:initialMode==="online"?"normal":initialMode})));
  const [mode,setMode]=useState<"online"|Difficulty>(initialMode);
  const online=mode==="online",net=useRailOnline(online);
- const [onlineName,setOnlineName]=useState(""),[onlineCode,setOnlineCode]=useState(""),[onlineLevel,setOnlineLevel]=useState<Difficulty>("normal");
  const players=playerDefaults.map((p,i)=>[online?net.room?.members[i]?.name??p[0]:seats[i]?.name.trim()||(i>0?"Bot "+i:p[0]),p[1]]);
  const [botNotice,setBotNotice]=useState("");
  const [localGame,setGame]=useState(()=>setup(3));
@@ -103,11 +103,11 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  function startLocal(){setMode("normal");restart(seats.length);setStarted(true)}
  function backToLobby(){if(timer.current!==null)clearTimeout(timer.current);timer.current=null;busy.current=false;setFlight(null);setStarted(false)}
  function select(i:number){if(hidden)return;setSelected(i);setPayment(null)}
+ if(online&&!net.room?.game)return <RailOnlineLobby net={net}/>;
  if(!online&&!started)return <RailLobby seats={seats} setSeats={setSeats} onStart={startLocal}/>;
  return <main ref={rootRef} className="vr-prototype" style={cardSizing}>
  <header className="vr-header"><div><small>BOARDGAME HUB</small><h1>Rail and Ticket</h1></div><div><a href="#/">Game library</a>{!online&&<button onClick={backToLobby}>Back to lobby</button>}{online&&net.room&&<button disabled={!net.connected||net.busy} onClick={()=>net.request("leave")}>Leave room</button>}</div></header>
  {online&&<div role="status" className="vr-online-status">{net.connected?"Connected":"Disconnected"} {net.room&&" · Room "+net.room.code} {net.error}</div>}
- {online&&!net.room?.game?<section className="vr-online-lobby">{!net.room?<><h2>Online multiplayer</h2><input value={onlineName} maxLength={24} placeholder="Your name" onChange={e=>setOnlineName(e.target.value)}/><button disabled={!net.connected||net.busy||!onlineName.trim()} onClick={()=>net.request("create",{name:onlineName})}>Create room</button><input value={onlineCode} placeholder="Room code" onChange={e=>setOnlineCode(e.target.value.toUpperCase())}/><button disabled={!net.connected||net.busy||!onlineName.trim()||!onlineCode.trim()} onClick={()=>net.request("join",{name:onlineName,code:onlineCode})}>Join room</button></>:<><h2>Room {net.room.code}</h2>{net.room.members.map(m=><div key={m.id}>{m.name} · {m.connected?"Connected":"Offline"} · {m.ready?"Ready":"Not ready"} {m.bot&&net.room?.host===net.room?.members[net.room.seat].id&&<button onClick={()=>net.request("remove",{id:m.id})}>Remove</button>}</div>)}<button disabled={net.busy||!net.connected} onClick={()=>net.request("ready",{ready:!net.room?.members[net.room.seat].ready})}>Toggle ready</button>{net.room.host===net.room.members[net.room.seat].id&&<><select value={onlineLevel} onChange={e=>setOnlineLevel(e.target.value as Difficulty)}>{difficulties.map(d=><option key={d}>{d}</option>)}</select><button disabled={net.busy||net.room.members.length>=5} onClick={()=>net.request("bot",{level:onlineLevel})}>Add bot</button><button disabled={net.busy||net.room.members.length<2} onClick={()=>net.request("start")}>Start game</button></>}</>}</section>:<>
  <div className={"vr-layout"+(ticketPanelOpen?" vr-layout--tickets":"")}><div className="vr-map"><svg viewBox="140 170 995 610" aria-label="Rail and Ticket prototype board">
  <defs><linearGradient id="vr-paper" x2="0" y2="1"><stop stopColor="#f3eee1"/><stop offset="1" stopColor="#e5decb"/></linearGradient></defs>
  <rect x="140" y="170" width="995" height="610" fill="#715038"/><rect x="144" y="174" width="987" height="602" rx="3" fill="url(#vr-paper)" stroke="#bfa780" strokeWidth="2"/>
@@ -125,6 +125,5 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  {game.ended&&showResults&&<div className="vr-results-overlay"><section className="vr-results" role="dialog" aria-modal="true" aria-label="Final results"><header><span className="vr-results-trophy" aria-hidden="true">🏆</span><h2>{winner.map(r=>players[r.player][0]).join(" & ")} {winner.length===1?"wins!":"tie!"}</h2><p>FINAL RESULTS</p></header><div className="vr-results-table-wrap"><table><thead><tr><th>Player</th><th>Routes</th><th>Tickets ✓</th><th>Tickets ✕</th><th>Longest</th><th>Bonus</th><th>Total</th></tr></thead><tbody>{results.map(r=><tr key={r.player} className={r.rank===1?"winner":""}><td><span className="vr-rank">#{r.rank}</span><i style={{background:players[r.player][1]}}/>{players[r.player][0]}</td><td>{r.routePoints}</td><td className="vr-positive">+{r.completedPoints}<small>{r.completedCount} tickets</small></td><td className="vr-negative">−{r.failedPoints}<small>{r.failedCount} tickets</small></td><td><button className="vr-trail-button" onClick={()=>{setTrailPlayer(r.player);setShowResults(false)}}>{r.longest.length} 🚂</button></td><td className="vr-positive">+{r.bonus}</td><td><strong>{r.total}</strong></td></tr>)}</tbody></table></div><div className="vr-results-actions"><button onClick={()=>setShowResults(false)}>View board</button><button className="vr-primary" disabled={online&&net.room?.host!==net.room?.members[net.room.seat].id} onClick={()=>restart(count)}>Play again</button></div></section></div>}
  {game.ended&&!showResults&&trailPlayer!==null&&<button className="vr-clear-trail" onClick={()=>setTrailPlayer(null)}>Clear route highlight</button>}
  {flight&&<div className="vr-flight" style={{left:flight.x,top:flight.y,transform:`translate(${flight.dx}px,${flight.dy}px)`}}>{flight.card?<TrainArt card={flight.card}/>:<CardBack/>}</div>}
- </>}
  </main>
 }

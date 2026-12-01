@@ -192,7 +192,7 @@ function RailQuickStart() {
 
 export default function App() {
   const [route, setRoute] = useState(() => window.location.hash);
-  const railOnline = route === RAIL_ROUTE + "/online";
+  const railOnline = route === RAIL_ROUTE + "/online" || route.startsWith(RAIL_ROUTE + "/online/");
   const rail = route === RAIL_ROUTE || route === LEGACY_RAIL_ROUTE || railOnline;
   const playing = route === GAME_ROUTE;
   const online = route.startsWith("#/rooms");

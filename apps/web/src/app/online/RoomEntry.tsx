@@ -5,11 +5,11 @@ export type PublicRoom = { code:string; seats:number };
 export type Visibility = 'private'|'public';
 type EntryProps = {
   name:string; onName:(name:string)=>void; code:string; onCode:(code:string)=>void;
-  visibility:Visibility; onVisibility:(v:Visibility)=>void; codeLength:number;
+  visibility:Visibility; onVisibility:(v:Visibility)=>void; codeLength:number; maxSeats?:number;
   connected:boolean; disabled:boolean; rooms:PublicRoom[];
   onCreate:()=>void; onJoin:(code:string)=>void; extra?:ReactNode;
 };
-export function RoomEntry({name,onName,code,onCode,visibility,onVisibility,codeLength,connected,disabled,rooms,onCreate,onJoin,extra}:EntryProps){
+export function RoomEntry({name,onName,code,onCode,visibility,onVisibility,codeLength,maxSeats=6,connected,disabled,rooms,onCreate,onJoin,extra}:EntryProps){
   const canJoin=!disabled&&!!name.trim();
   return <div className="bgh-room-layout">
     <section className="bgh-room-card bgh-room-entry">
@@ -25,7 +25,7 @@ export function RoomEntry({name,onName,code,onCode,visibility,onVisibility,codeL
     <aside className="bgh-room-card bgh-public-rooms" aria-label="Public rooms">
       <div className="bgh-public-heading"><h2>Public rooms</h2><span className="bgh-status">{rooms.length} open</span></div>
       <p className="bgh-public-hint">Join an open room or create your own.</p>
-      {!connected?<p>Connecting…</p>:!rooms.length?<p className="bgh-public-empty">No open public rooms.</p>:<div className="bgh-room-members">{rooms.map(r=><div className="bgh-room-member" key={r.code}><div><strong>{r.code}</strong><small>{r.seats} / 6 seats filled</small></div><button disabled={!canJoin} onClick={()=>onJoin(r.code)}>Join</button></div>)}</div>}
+      {!connected?<p>Connecting…</p>:!rooms.length?<p className="bgh-public-empty">No open public rooms.</p>:<div className="bgh-room-members">{rooms.map(r=><div className="bgh-room-member" key={r.code}><div><strong>{r.code}</strong><small>{r.seats} / {maxSeats} seats filled</small></div><button disabled={!canJoin} onClick={()=>onJoin(r.code)}>Join</button></div>)}</div>}
     </aside>
   </div>;
 }
