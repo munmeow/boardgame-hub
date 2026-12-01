@@ -1,3 +1,4 @@
+import {readNickname} from "../../PlayerProfile";
 import {SharedLobby} from "../../components/lobby/SharedLobby";
 import { SharedBoard, SharedHandActions, SharedStatus, SharedResult, SharedChallengeChoice, SharedChallengeResult } from './SharedGameTable';
 import { useEffect, useRef, useState } from 'react';
@@ -30,7 +31,7 @@ export default function SaltPepperLime() {
   useEffect(()=>writeSettings(settings),[settings]);
   function cue(kind: Parameters<typeof playCue>[0]) { if(settings.sound) playCue(kind); }
   const [levels,setLevels] = useState<BotLevel[]>(Array(6).fill('normal'));
-  const [names,setNames] = useState<string[]>(Array(6).fill(''));
+  const [names,setNames] = useState<string[]>(()=>[readNickname(),...Array<string>(5).fill('')]);
   const [selected,setSelected] = useState('');
   const [claimIndex,setClaimIndex] = useState(0);
   const [dealt,setDealt] = useState<number|null>(null);

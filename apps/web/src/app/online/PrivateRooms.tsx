@@ -1,3 +1,4 @@
+import {readNickname} from "../PlayerProfile";
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import './rooms.css';
@@ -26,7 +27,7 @@ export default function PrivateRooms() {
   const [connected,setConnected] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
-  const [name,setName] = useState('');
+  const [name,setName] = useState(readNickname);
   const [code,setCode] = useState(() => window.location.hash.split('/')[2] || '');
   const [difficulty,setDifficulty] = useState<Difficulty>('normal');
   const [notice,setNotice] = useState('');

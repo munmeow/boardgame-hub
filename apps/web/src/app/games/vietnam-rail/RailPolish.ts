@@ -1,0 +1,24 @@
+import {useEffect,useRef,useState} from "react";
+import {isTicketConnected,type Game,type FinalResult} from "./engine";
+import {routes,names,scores} from "./map";
+export type RailLog={id:number;player:number;text:string};
+type Notice={text:string;kind:"ticket"|"round"};
+type MatchRecord={id:string;date:number;mode:string;won:boolean;score:number;longest:number;completed:number;failed:number;bots:string[]};
+const KEY="bgh-rail-history-v1";
+export function readHistory():MatchRecord[]{try{const data=JSON.parse(localStorage.getItem(KEY)??"[]");return Array.isArray(data)?data:[]}catch{return []}}
+export function recordRailMatch(id:string,mode:string,result:FinalResult,bots:string[]){try{const list=readHistory();if(list.some(x=>x.id===id))return;localStorage.setItem(KEY,JSON.stringify([{id,date:Date.now(),mode,won:result.rank===1,score:result.total,longest:result.longest.length,completed:result.completedCount,failed:result.failedCount,bots},...list].slice(0,100)))}catch{/* storage unavailable */}}
+export function useRailPolish(game:Game,match:string,seat:number,playing:boolean,drawEvent:{id:number;player:number;index:number|null;card:string|null}|null|undefined){
+ const [placed,setPlaced]=useState<number[]>([]),[notice,setNotice]=useState<Notice|null>(null),[log,setLog]=useState<RailLog[]>([]);
+ const previous=useRef<{match:string;game:Game;drawId:number;completed:number[]} | null>(null),seq=useRef(0),placeTimer=useRef<number|undefined>(undefined),noticeTimer=useRef<number|undefined>(undefined);
+ useEffect(()=>()=>{window.clearTimeout(placeTimer.current);window.clearTimeout(noticeTimer.current)},[]);
+ useEffect(()=>{if(!playing){previous.current=null;return}const completed=game.players[seat]?.tickets.filter(t=>t&&isTicketConnected(game,seat,t)).map(t=>t.id)??[];const p=previous.current;previous.current={match,game,drawId:drawEvent?.id??0,completed};if(!p||p.match!==match){setPlaced([]);setNotice(null);setLog([]);return}
+ const items:RailLog[]=[];const add=(player:number,text:string)=>items.push({id:++seq.current,player,text});
+ const fresh=Object.keys(game.owners).map(Number).filter(i=>p.game.owners[i]===undefined);if(fresh.length){setPlaced(fresh);window.clearTimeout(placeTimer.current);placeTimer.current=window.setTimeout(()=>setPlaced([]),1500);for(const i of fresh){const [a,b,n]=routes[i];add(game.owners[i],"Claimed "+names[a]+" – "+names[b]+" · +"+scores[n]+" pts")}}
+ if(drawEvent&&drawEvent.id>p.drawId)add(drawEvent.player,drawEvent.index===null?"Drew a blind train card":"Drew "+(drawEvent.card??"a face-up card"));
+ game.players.forEach((q,i)=>{const delta=q.tickets.length-(p.game.players[i]?.tickets.length??0);if(delta>0)add(i,"Kept "+delta+" destination ticket"+(delta===1?"":"s"))});
+ if(p.game.finalTurns===null&&game.finalTurns!==null){setNotice({kind:"round",text:"FINAL ROUND · One last turn each"});window.clearTimeout(noticeTimer.current);noticeTimer.current=window.setTimeout(()=>setNotice(null),3800)}
+ else if(completed.some(id=>!p.completed.includes(id))){setNotice({kind:"ticket",text:"DESTINATION TICKET COMPLETED"});window.clearTimeout(noticeTimer.current);noticeTimer.current=window.setTimeout(()=>setNotice(null),2600)}
+ if(items.length)setLog(old=>[...items.reverse(),...old].slice(0,100));
+ },[game,match,seat,playing,drawEvent]);
+ return {placed,notice,log};
+}

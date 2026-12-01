@@ -1,3 +1,4 @@
+import {saveNickname} from "../../PlayerProfile";
 import type {CSSProperties,ReactNode} from "react";
 import "./lobby.css";
 export type LobbyLevel="easy"|"normal"|"hard"|"expert";
@@ -21,7 +22,7 @@ export function SharedLobby({theme,title,subtitle,heading,max,seats,descriptions
  </article>})}</div>
  <button type="button" className="sl-add-player-button" disabled={seats.length>=max} onClick={onAdd}>{addLabel}</button>
  {extras&&<div className="sl-extras">{extras}</div>}
- <button type="button" className="sl-start-adventure-button" disabled={!valid} onClick={onStart}>{startLabel}</button></section>
+ <button type="button" className="sl-start-adventure-button" disabled={!valid} onClick={()=>{if(seats[0]&&!seats[0].isBot&&seats[0].name.trim())saveNickname(seats[0].name);onStart()}}>{startLabel}</button></section>
  <aside className="sl-bot-guide"><div className="sl-lobby-section-heading"><h2>Bot Difficulty Guide</h2></div><div className="sl-bot-guide-list">{LOBBY_LEVELS.map((l,i)=><article key={l} className="sl-bot-profile" style={{"--bot-color":colors[l]} as CSSProperties}><div className="sl-bot-profile-header"><div className="sl-bot-profile-icon">AI</div><h3>{label(l)}</h3><div className="sl-difficulty-stars" aria-label={`${i+1} out of 4 stars`}>{Array.from({length:4},(_,j)=><span key={j} className={j<=i?"sl-star-filled":"sl-star-empty"}>★</span>)}</div></div><p>{descriptions[l]}</p></article>)}</div></aside></div>
  {footer&&<p className="sl-footer">{footer}</p>}</section>
 }

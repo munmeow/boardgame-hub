@@ -1,10 +1,11 @@
+import {readNickname} from "../../PlayerProfile";
 import {useState} from "react";
 import {RoomEntry,type Visibility} from "../../online/RoomEntry";
 import {difficulties,type Difficulty} from "./bot";
 import type {useRailOnline} from "./useRailOnline";
 import "./rail-online.css";
 export function RailOnlineLobby({net}:{net:ReturnType<typeof useRailOnline>}){
- const [name,setName]=useState(""),[code,setCode]=useState(()=>window.location.hash.split("/")[4]?.toUpperCase()??""),[visibility,setVisibility]=useState<Visibility>("private"),[level,setLevel]=useState<Difficulty>("normal"),[notice,setNotice]=useState("");
+ const [name,setName]=useState(readNickname),[code,setCode]=useState(()=>window.location.hash.split("/")[4]?.toUpperCase()??""),[visibility,setVisibility]=useState<Visibility>("private"),[level,setLevel]=useState<Difficulty>("normal"),[notice,setNotice]=useState("");
  const {room,connected,busy,error,request,publicRooms}=net;
  const disabled=busy||!connected,me=room?.members[room.seat],host=!!me&&room?.host===me.id;
  const canStart=!!room&&room.members.length>=2&&room.members.every(m=>m.connected&&(m.bot||m.ready||m.id===room.host));

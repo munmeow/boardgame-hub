@@ -1,3 +1,4 @@
+import {readNickname} from "../../PlayerProfile";
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { legalClaims, matchesClaim, BOT_LEVELS, type Flavor, type PlayerView as EnginePlayerView, type Action, type BotLevel, type results } from '@boardgame-hub/salt-pepper-lime';
@@ -24,7 +25,7 @@ type Session={code:string;id:string;token:string};
 type Reply={ok:boolean;error?:string;room?:Room;rooms?:PublicRoom[];id?:string;token?:string};
 const KEY='bgh-spl-online-session';
 export default function OnlineSPL(){
- const [room,setRoom]=useState<Room|null>(null),[id,setId]=useState(''),[name,setName]=useState(''),[code,setCode]=useState(()=>window.location.hash.split('/')[4]||''),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
+ const [room,setRoom]=useState<Room|null>(null),[id,setId]=useState(''),[name,setName]=useState(readNickname),[code,setCode]=useState(()=>window.location.hash.split('/')[4]||''),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
  const [visibility,setVisibility]=useState<Visibility>('private'),[publicRooms,setPublicRooms]=useState<PublicRoom[]>([]),[notice,setNotice]=useState('');
  const [settings,setSettings]=useState(readSettings);
  useEffect(()=>writeSettings(settings),[settings]);

@@ -1,3 +1,4 @@
+import {readNickname} from "../../../PlayerProfile";
 
 import { useState } from "react";
 import type { BotDifficulty } from "@boardgame-hub/abyss-relay/bot/bot";
@@ -20,7 +21,7 @@ export default function GameLobby({
 }: GameLobbyProps) {
   const [players, setPlayers] = useState<LobbyPlayer[]>([
     {
-      name: "Player 1",
+      name: readNickname()||"Player 1",
       isBot: false,
       difficulty: "normal",
     },

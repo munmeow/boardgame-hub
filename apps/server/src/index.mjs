@@ -18,7 +18,7 @@ const store = new RoomStore(dbPath);
 const configuredTurnMs = Number(process.env.TURN_MS ?? 45_000);
 const turnMs = Number.isSafeInteger(configuredTurnMs) && configuredTurnMs > 0 ? Math.min(configuredTurnMs, 300_000) : 45_000;
 registerSpl(io);
-registerRail(io);
+registerRail(io,dbPath);
 const rooms=new Rooms({animationLocks:true, store, turnMs});
 rooms.sweep();
 const jobs=new Map();

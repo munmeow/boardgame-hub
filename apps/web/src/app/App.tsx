@@ -7,6 +7,7 @@ import DeepSeaAdventure from "./games/deep-sea-adventure/components/DeepSeaAdven
 import "./hub.css";
 import PrivateRooms from "./online/PrivateRooms";
 import FullscreenButton from "./FullscreenButton";
+import {PlayerProfile} from "./PlayerProfile";
 import GameSoundButton from "./GameSoundButton";
 import SpicyAid from "./tools/spicy/SpicyAid";
 import CardPlaytest from "./games/card-playtest/CardPlaytest";
@@ -237,7 +238,7 @@ export default function App() {
         <CardPlaytest />
       ) : (
         <main className="bgh-home">
-          <section className="bgh-intro">
+          <section className="bgh-intro"><PlayerProfile/>
             <p className="bgh-eyebrow">THE GAME LIBRARY</p>
             <h1>Find your next adventure.</h1>
             <p>Play at your own pace, challenge a bot, or share a screen with friends.</p>
