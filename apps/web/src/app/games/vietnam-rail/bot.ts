@@ -1,4 +1,4 @@
-import {canDraw,canDrawTickets,claim,claimOptions,draw,drawTickets,isTicketConnected,minimumTickets,pass,resolveTickets,trainColors,type Game,type TrainColor} from "./engine";
+import {longestTrail,canDraw,canDrawTickets,claim,claimOptions,draw,drawTickets,isTicketConnected,minimumTickets,pass,resolveTickets,trainColors,type Game,type TrainColor} from "./engine";
 import {names,routes,scores,siblings} from "./map";
 import {tickets as allTickets} from "./tickets";
 import type {Ticket} from "./tickets";
@@ -54,81 +54,119 @@ function networkSize(g:Game,player:number):number{
  }
  return best
 }
+// Expert V2: graph-wide marginal value, public ticket EV and two-claim lookahead.
 function expertAction(g:Game,random:()=>number):BotAction|null{
- const p=g.players[g.active],pending=p.tickets.filter(t=>!isTicketConnected(g,g.active,t));
- const distances=pending.map(t=>trainDistance(g,t));
- const enemyMin=Math.min(...g.players.filter((_,i)=>i!==g.active).map(q=>q.trains));
- const late=g.finalTurns!==null||enemyMin<=6||p.trains<=6;
- const budget=g.finalTurns!==null?1:Math.max(1,Math.min(18,Math.ceil(Math.min(p.trains,enemyMin)/2)+2));
- const ownedNetwork=networkSize(g,g.active);
+ const me=g.active,p=g.players[me],size=names.length;
+ const enemyMin=Math.min(...g.players.filter((_,i)=>i!==me).map(q=>q.trains));
+ const final=g.finalTurns!==null,late=final||enemyMin<=6||p.trains<=6;
+ const open=routes.map((_,i)=>available(g,i));
+ // All-pairs distance with owned routes free. Claiming an available edge
+ // replaces its cost by zero; the shortest path update is exact.
+ const matrix=Array.from({length:size},(_,a)=>Array.from({length:size},(_,b)=>a===b?0:Infinity));
+ routes.forEach(([a,b,n],i)=>{if(g.owners[i]===me||open[i]){const w=g.owners[i]===me?0:n;matrix[a][b]=matrix[b][a]=Math.min(matrix[a][b],w)}});
+ for(let k=0;k<size;k++)for(let a=0;a<size;a++){const via=matrix[a][k];if(!Number.isFinite(via))continue;for(let b=0;b<size;b++){const d=via+matrix[k][b];if(d<matrix[a][b])matrix[a][b]=d}}
+ const after=(a:number,b:number,x:number,y:number)=>Math.min(matrix[a][b],matrix[a][x]+matrix[y][b],matrix[a][y]+matrix[x][b]);
+ const pending=p.tickets.filter(t=>matrix[t.from][t.to]!==0);
+ const known=new Set(p.tickets.map(t=>t.id)),catalogue=allTickets.filter(t=>!known.has(t.id));
+ const wild=wilds(g),held=Object.fromEntries(trainColors.map(c=>[c,holdings(g,c)])) as Record<TrainColor,number>;
+ const horizon=Math.max(3,Math.min(p.trains,enemyMin+5));
+ function chance(d:number,remaining:number){
+  if(d===0)return 1;if(final||!Number.isFinite(d)||d>remaining)return 0;
+  const h=Math.max(2,Math.min(horizon,remaining));
+  return Math.exp(-d/(h*.67+2))*Math.max(.05,1-(d/h)**2*.55)
+ }
  if(g.pendingTickets.length){
-  // Evaluate complete subsets rather than independently ranking each ticket.
-  const list=g.pendingTickets,min=minimumTickets(g);let bestIds:number[]=[],best=-Infinity;
-  for(let mask=1;mask<(1<<list.length);mask++){
+  const list=g.pendingTickets,min=minimumTickets(g);let best=-Infinity,ids:number[]=[];
+  for(let mask=1;mask<1<<list.length;mask++){
    const subset=list.filter((_,i)=>(mask&(1<<i))!==0);if(subset.length<min)continue;
-   const shared=new Set<number>();let value=0,impossible=false;
+   const shared=new Set<number>();let value=0;
    for(const t of [...subset].sort((a,b)=>b.points-a.points)){
-    if(isTicketConnected(g,g.active,t)){value+=t.points;continue}
-    const path=plan(g,t,3,shared),d=trainDistance(g,t);
-    if(d>p.trains||!Number.isFinite(path.cost)){value-=t.points;impossible=true;continue}
-    const extra=path.ids.filter(i=>!shared.has(i));
+    const d=matrix[t.from][t.to];if(d===0){value+=t.points;continue}
+    if(final||d>p.trains||!Number.isFinite(d)){value-=t.points;continue}
+    const path=plan(g,t,3,shared),extra=path.ids.filter(i=>!shared.has(i));
     const cost=extra.reduce((sum,i)=>sum+routes[i][2],0);
-    value+=t.points*.9-cost*.65-extra.length*.8;
+    if(!Number.isFinite(path.cost)){value-=t.points;continue}
+    // Prefer high-value short tickets and reuse of planned edges.
+    value+=t.points*(late?2*chance(d,p.trains)-1:1.15)-cost*1.05-extra.length*.85;
     path.ids.forEach(i=>shared.add(i));
    }
-   const trains=[...shared].reduce((sum,i)=>sum+routes[i][2],0);
-   if(trains>p.trains)value-=(trains-p.trains)*3;
-   if(impossible)value-=4;
-   if(late)value-=trains*2;
-   if(value>best){best=value;bestIds=subset.map(t=>t.id)}
+   const n=[...shared].reduce((s,i)=>s+routes[i][2],0);
+   value-=Math.max(0,n-p.trains*.82)*2.2;
+   if(value>best){best=value;ids=subset.map(t=>t.id)}
   }
-  return {kind:"keep",ids:bestIds}
+  return {kind:"keep",ids};
  }
- // Route utility includes actual change in ticket distance, not just membership
- // of one previously selected shortest path.
+ // Exact longest trail for each candidate joining distinct components: the
+ // two endpoint trails cannot reuse edges across disconnected components.
+ const ownedAdj=Array.from({length:size},()=>[] as {to:number;length:number;id:number}[]);
+ routes.forEach(([a,b,n],i)=>{if(g.owners[i]===me){ownedAdj[a].push({to:b,length:n,id:i});ownedAdj[b].push({to:a,length:n,id:i})}});
+ const endpoint=ownedAdj.map((_,v)=>{let best=0;const used=new Set<number>();function dfs(at:number,len:number){best=Math.max(best,len);for(const e of ownedAdj[at])if(!used.has(e.id)){used.add(e.id);dfs(e.to,len+e.length);used.delete(e.id)}}dfs(v,0);return best});
+ const longest=Math.max(...endpoint),enemyLongest=Math.max(0,...g.players.flatMap((_,i)=>i===me?[]:[longestTrail(g,i).length]));
+ const bonusValue=(n:number)=>final?(n>=enemyLongest&&n>0?10:0):10/(1+Math.exp((enemyLongest+Math.min(4,enemyMin*.25)-n)/4));
  const candidates=routes.flatMap(([a,b,n,c],i)=>{
-  if(n>p.trains||!available(g,i))return [];
-  const next={...g,owners:{...g.owners,[i]:g.active}};
-  let gain=0,completes=0;
-  pending.forEach((t,j)=>{
-   const old=distances[j],d=trainDistance(next,t);
-   if(d===0){gain+=t.points*2;completes++;return}
-   if(late||!Number.isFinite(old)||old>p.trains||d>p.trains-n)return;
-   gain+=2*t.points*Math.max(0,old-d)/Math.max(1,old)*.8;
-  });
-  const growth=Math.max(0,networkSize(next,g.active)-ownedNetwork);
-  const publicDemand=routes.reduce((sum,[x,y],j)=>sum+(g.owners[j]!==undefined&&g.owners[j]!==g.active&&(x===a||x===b||y===a||y===b)?1:0),0);
-  const payoff=scores[n]+gain+growth*.4+Math.min(2,publicDemand*.35);
-  return (c==="gray"?trainColors:[c]).map(color=>{
-   const held=holdings(g,color),wild=wilds(g),missing=Math.max(0,n-held-wild),wildUsed=Math.min(wild,Math.max(0,n-held));
-   const cost=1+missing*.65;
-   const value=(payoff-wildUsed*.65)/cost;
-   return {i,n,color,missing,value,payoff,completes}
-  })
+  if(!open[i]||n>p.trains)return [];
+  const remaining=p.trains-n;
+  let gain=0,completes=0,unlocks=0;
+  for(const t of pending){const d=matrix[t.from][t.to],next=after(t.from,t.to,a,b);
+   if(next===0){gain+=2*t.points*(final?1:1-chance(d,p.trains))+.5*t.points;completes++;continue}
+   if(!late){gain+=2*t.points*(chance(next,remaining)-chance(d,p.trains));if(next<d&&next<=remaining)gain+=t.points*(d-next)/Math.max(d,5)*.75}
+  }
+  if(!final&&remaining>2)for(const t of catalogue){const d=matrix[t.from][t.to];if(d===0||!Number.isFinite(d))continue;const next=after(t.from,t.to,a,b);if(next<d)unlocks+=t.points*(Math.exp(-next/4)-Math.exp(-d/4))*.11}
+  const newLongest=matrix[a][b]===0?longestTrail({...g,owners:{...g.owners,[i]:me}},me).length:Math.max(longest,endpoint[a]+n+endpoint[b]);
+  const trailGain=(newLongest-longest)*.45+(bonusValue(newLongest)-bonusValue(longest))*(late?1:.65);
+  const publicDemand=routes.reduce((s,[x,y],j)=>s+(g.owners[j]!==undefined&&g.owners[j]!==me&&(x===a||x===b||y===a||y===b)?1:0),0);
+  // Account for the risk of voluntarily triggering the final round before
+  // a feasible high-value ticket is connected.
+  let trigger=0;if(!final&&remaining<=2){for(const t of pending){const d=after(t.from,t.to,a,b);if(d>0&&d<=remaining)trigger-=Math.min(4,t.points*.2)}trigger+=2}
+  const payoff=scores[n]+gain+trailGain+Math.min(4,unlocks)+Math.min(1.5,publicDemand*.25)+trigger;
+  return (c==="gray"?trainColors:[c]).map(color=>{const missing=Math.max(0,n-held[color]-wild),wildUsed=Math.min(wild,Math.max(0,n-held[color]));const net=payoff-wildUsed*(late?.15:.8);return {i,n,color,missing,wildUsed,payoff:net,rate:net/(1+missing*.67),completes,newLongest}})
  });
- const legal=candidates.filter(x=>x.missing===0&&claimOptions(g,x.i).includes(x.color)).sort((a,b)=>b.payoff-a.payoff||a.n-b.n);
- const best=legal[0],future=candidates.filter(x=>x.missing>0).sort((a,b)=>b.value-a.value);
- // Expected value of taking a new destination is computed from the public
- // ticket catalogue, not the hidden deck or opponents' tickets.
- if(!late&&g.draws===0&&canDrawTickets(g)&&p.trains>=10&&ownedNetwork>=12&&!pending.length){
-  const possible=allTickets.filter(t=>!p.tickets.some(x=>x.id===t.id));
-  const favorable=possible.filter(t=>isTicketConnected(g,g.active,t));
-  if(favorable.length>=Math.max(4,possible.length*.27)&&(!best||best.payoff<12))return {kind:"tickets"};
+ const legal=candidates.filter(x=>x.missing===0&&g.draws===0).sort((a,b)=>b.payoff-a.payoff||a.wildUsed-b.wildUsed);
+ const future=candidates.filter(x=>x.missing>0).sort((a,b)=>b.rate-a.rate);
+ // Two-claim lookahead: compare colour payments using only the hand now
+ // held; also reward pairs that jointly complete a destination.
+ const short=legal.slice(0,18),uniqueLegal=legal.filter((x,i)=>legal.findIndex(y=>y.i===x.i&&y.color===x.color)===i).slice(0,40);
+ const pairValue=(first:typeof legal[number])=>{
+  if(late||p.trains-first.n<=2)return first.payoff;
+  let nextValue=0;const [a,b]=routes[first.i];
+  for(const second of uniqueLegal){if(second.i===first.i||parallel[first.i].includes(second.i)||first.n+second.n>p.trains)continue;
+   const availableColour=held[second.color]-(first.color===second.color?first.n-first.wildUsed:0);
+   if(Math.max(0,availableColour)+wild-first.wildUsed<second.n)continue;
+   const [x,y]=routes[second.i];let synergy=0;
+   for(const t of pending){const u=t.from,v=t.to,d1=after(u,v,a,b),d2=after(u,v,x,y);const joint=Math.min(d1,d2,after(u,x,a,b)+after(y,v,a,b),after(u,y,a,b)+after(x,v,a,b));if(joint===0&&d1>0&&d2>0)synergy+=t.points*.8}
+   nextValue=Math.max(nextValue,second.payoff+synergy);
+  }
+  return first.payoff+nextValue*.33;
+ };
+ const best=short.map(x=>({x,rank:pairValue(x)})).sort((a,b)=>b.rank-a.rank)[0]?.x;
+ // Expected best ticket of up to three random unseen tickets. Only the
+ // public catalogue, own tickets and remaining deck SIZE are consulted.
+ if(g.draws===0&&canDrawTickets(g)&&catalogue.length){
+  const vals=catalogue.map(t=>{const d=matrix[t.from][t.to];return t.points*(2*chance(d,p.trains)-1)}).sort((a,b)=>a-b);
+  const k=Math.min(3,g.ticketDeck.length,vals.length),N=vals.length;
+  function combinations(n:number,r:number){let v=1;for(let j=1;j<=r;j++)v=v*(n-j+1)/j;return n<r?0:v}
+  const denom=combinations(N,k),ev=vals.reduce((s,v,i)=>s+v*combinations(i,k-1)/denom,0);
+  const extra=catalogue.filter(t=>matrix[t.from][t.to]===0).reduce((s,t)=>s+t.points,0)*k/N;
+  const ticketEV=Math.max(ev,extra+vals[0]*combinations(vals.filter(v=>v<0).length,k)/denom);
+  if((final||p.trains>=5||!best)&&ticketEV>Math.max(final?0:8,(best?.payoff??0)+(final?0:2))&&(!pending.length||final||ticketEV>17))return {kind:"tickets"};
  }
- if(best&&(late||best.completes>0||best.n>=5||p.hand.length>=11||best.payoff>=12||!future.length||best.payoff>=future[0].value*1.4))return {kind:"claim",route:best.i,color:best.color};
+ if(best&&(late||best.completes>0||best.n===6||p.hand.length>=12||best.payoff>=15||!future.length||best.payoff>=future[0].rate*1.35))return {kind:"claim",route:best.i,color:best.color};
+ // Marginal gain of a card, instead of counting identical grey-route colour
+ // alternatives as independent opportunities.
  const draws=g.market.flatMap((c,i)=>{
   if(!c||!canDraw(g,i))return [];
-  const potential=future.filter(x=>c===x.color||c==="wild").slice(0,6);
-  const value=(potential[0]?.value??0)+potential.slice(1).reduce((s,x)=>s+x.value*.06,0)+(c==="wild"?1.3:.18*Math.min(5,holdings(g,c)));
-  return [{i,value:value/(c==="wild"?1.75:1)+random()*.025}]
+  const improvements=new Map<number,number>();
+  for(const x of future){if(c!=="wild"&&c!==x.color)continue;const improved=x.payoff/(1+(x.missing-1)*.67),v=improved-x.rate+improved*.38;improvements.set(x.i,Math.max(improvements.get(x.i)??0,v))}
+  const top=[...improvements.values()].sort((a,b)=>b-a);
+  const value=(top[0]??0)+(top[1]??0)*.16+(top[2]??0)*.06+(c==="wild"?1.3:.15*Math.min(5,held[c]));
+  return [{i,value:value/(c==="wild"?1.65:1)+random()*.025}];
  });
- if(canDraw(g,null))draws.push({i:-1,value:Math.max(1.5,future.slice(0,5).reduce((s,x)=>s+x.value,0)/Math.max(1,Math.min(5,future.length))*.35)});
+ if(canDraw(g,null))draws.push({i:-1,value:1.7});
  draws.sort((a,b)=>b.value-a.value);
- if(best&&g.draws===0&&budget<=2)return {kind:"claim",route:best.i,color:best.color};
  if(draws.length)return {kind:"draw",index:draws[0].i<0?null:draws[0].i};
  if(best)return {kind:"claim",route:best.i,color:best.color};
  if(canDrawTickets(g))return {kind:"tickets"};
- return {kind:"pass"}
+ return {kind:"pass"};
 }
 // Hard: evaluate ticket progress and scoring efficiency, with a cheaper
 // single-route plan than Expert's full per-colour action evaluation.
