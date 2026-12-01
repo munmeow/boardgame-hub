@@ -1,7 +1,7 @@
 import {COLORS,PENALTIES,legalActions,sourceTiles,wallColumn,scoreTile,bonuses,draftTiles,canPlace,type Game,type Action,type Player,type Tile} from "./engine";
 export const difficulties=["easy","normal","hard","expert"] as const;
 export type Difficulty=typeof difficulties[number];
-export const difficultyGuide:Record<Difficulty,string>={easy:"Completes simple patterns and avoids excess tiles.",normal:"Balances wall adjacency, pattern progress and floor penalties.",hard:"Anticipates opponents, blocks valuable groups and plans bonuses.",expert:"Minimax for duels; Max-N predicts independent opponents in multiplayer."};
+export const difficultyGuide:Record<Difficulty,string>={easy:"Completes simple patterns and avoids excess tiles.",normal:"Balances wall adjacency, pattern progress and floor penalties.",hard:"Anticipates opponents, blocks valuable groups and plans bonuses.",expert:"Minimax for duels; adaptive opponent models, scarcity and full-round rollouts in multiplayer."};
 type Ranked={a:Action;value:number};
 const penalty=(n:number)=>PENALTIES.slice(0,Math.min(7,n)).reduce((s,x)=>s+x,0);
 function groups(g:Game){return [...g.factories,g.center]}
@@ -38,16 +38,71 @@ function search(g:Game,root:number,depth:number,budget:Budget,alpha:number,beta:
  const maximize=g.active===root;let value=maximize?-Infinity:Infinity;
  for(const {a} of candidates){const next=draftTiles(g,a);if(next===g)continue;const v=search(next,root,depth-1,budget,alpha,beta);if(maximize){value=Math.max(value,v);alpha=Math.max(alpha,value)}else{value=Math.min(value,v);beta=Math.min(beta,value)}if(beta<=alpha||budget.nodes<=0)break}
  return Number.isFinite(value)?value:evaluate(g,root)}
-// Max-N: every opponent maximizes their own utility, not a coalition against the root.
-function utilities(g:Game){const values=g.players.map(p=>progressValue(p,g));const end=g.phase==="scoring"&&g.players.some(p=>futureWall(p).some(r=>r.every(Boolean)));const v=end?g.players.map(p=>finishPoints(p)+bonuses({...p,wall:futureWall(p)}).bonus):values;return v.map((x,i)=>{const other=v.filter((_,j)=>j!==i),lead=x-Math.max(...other);return end?x+lead*1.7+(lead>0?40:lead<0?-40:0):x-.38*Math.max(...other)-.08*other.reduce((s,z)=>s+z,0)/other.length})}
-function maxN(g:Game,depth:number):number[]{if(depth<=0||g.phase!=="draft")return utilities(g);const player=g.active;const list=ranked(g,"hard").slice(0,2);let best:number[]|null=null;for(const {a} of list){const n=draftTiles(g,a);if(n===g)continue;const u=maxN(n,depth-1);if(!best||u[player]>best[player])best=u}return best??utilities(g)}
-function multiplayerExpert(g:Game,list:Ranked[]):Action{const root=g.active;let best=list[0].a,value=-Infinity;for(const candidate of list.slice(0,6)){const n=draftTiles(g,candidate.a);if(n===g)continue;const future=maxN(n,g.players.length-1);const score=future[root]+.5*candidate.value;if(score>value){value=score;best=candidate.a}}return best}
+// Expert V3. Public state only; adaptive opponent policies, scarcity, full-round rollouts.
+function expertValue(g:Game,root:number){
+ const terminal=g.phase==="scoring"&&g.players.some(p=>futureWall(p).some(r=>r.every(Boolean)));
+ const values=g.players.map(p=>{
+  const w=futureWall(p),base=finishPoints(p)+bonuses({...p,wall:w}).bonus;
+  if(terminal)return base;
+  let v=base;
+  for(let r=0;r<5;r++){const l=p.lines[r];if(l.length&&l.length<r+1){const need=r+1-l.length,avail=remaining(g,l[0]);v+=l.length/(r+1)*(2.4+scoreTile(w,r,wallColumn(r,l[0]))*.55)*(avail>=need?1:.73)}}
+  for(let c=0;c<5;c++){let n=0;for(let r=0;r<5;r++)if(w[r][c])n++;v+=.26*n*n}
+  for(const color of COLORS){let n=0;for(let r=0;r<5;r++)if(w[r].includes(color))n++;v+=.31*n*n}
+  for(const r of w){const n=r.filter(Boolean).length;v+=.18*n*n}
+  return v
+ });
+ const own=values[root],other=values.filter((_,i)=>i!==root),lead=own-Math.max(...other);
+ if(terminal){const rows=futureWall(g.players[root]).filter(r=>r.every(Boolean)).length;const wins=g.players.every((p,i)=>i===root||own>values[i]||(own===values[i]&&rows>=futureWall(p).filter(r=>r.every(Boolean)).length));return own*.4+lead*1.4+(wins?70:-70)}
+ return own+.48*lead+.55*Number(g.starter===root&&!g.tokenAvailable)
+}
+function expertRank(g:Game):Ranked[]{
+ const p=g.players[g.active],w=futureWall(p),counts=COLORS.map(c=>remaining(g,c)),total=counts.reduce((s,n)=>s+n,0);
+ return legalActions(g).map(a=>{
+  const count=sourceTiles(g,a.source).filter(t=>t===a.color).length,marker=Number(a.source==="center"&&g.tokenAvailable),room=a.row==="floor"?0:a.row+1-p.lines[a.row].length,used=Math.min(room,count),extra=count-used,loss=penalty(p.floor.length+extra+marker)-penalty(p.floor.length);
+  let value=-loss*1.65-extra*.55+marker*.65;
+  if(a.row!=="floor"){
+   const r=a.row,c=wallColumn(r,a.color),complete=used===room,need=room-used,points=scoreTile(w,r,c),avail=counts[COLORS.indexOf(a.color)]-count;
+   const row=w[r].filter(Boolean).length,col=w.filter(x=>x[c]!==null).length,color=w.filter(x=>x.includes(a.color)).length;
+   const chance=complete?1:Math.min(.9,avail/Math.max(1,need*g.players.length*.7));
+   value+=used*.9+(complete?3.2+points:chance*(2+points*.7))+(complete?1:chance*.4)*(row*.25+col*.65+color*.75+(col===4?4:0)+(color===4?6:0));
+   if(!complete&&avail<need)value-=.65;
+   if(complete&&row===4){const projected=finishPoints(p)+points+bonuses(p).bonus;const lead=projected-Math.max(...g.players.filter((_,i)=>i!==g.active).map(q=>finishPoints(q)+bonuses({...q,wall:futureWall(q)}).bonus));value+=lead>=0?2:Math.max(-8,lead*.25)}
+  }
+  // Scarcity and forced overflow pressure, using only exposed factory/center tiles.
+  if(total>0&&a.row!=="floor")value+=Math.min(.75,used/(Math.max(1,counts[COLORS.indexOf(a.color)])))*.7;
+  return {a,value}
+ }).sort((a,b)=>b.value-a.value)
+}
+// Infer an opponent's current priorities from their visible board rather than identity or configured difficulty.
+function opponentMove(g:Game,scenario:number,step:number){
+ const p=g.players[g.active],w=futureWall(p),filled=p.lines.filter((l,r)=>l.length===r+1).length;
+ const mature=w.flat().filter(Boolean).length;
+ const policy=scenario===0?"normal":scenario===1?(mature>=9||filled>=2?"expert":"normal"):"expert";
+ const list=policy==="expert"?expertRank(g):ranked(g,"normal");
+ if(!list.length)return null;
+ if(scenario===2&&list.length>1&&list[1].value>=list[0].value-.8&&(step+g.active)%3===0)return list[1].a;
+ return list[0].a
+}
+function rollout(g:Game,root:number,scenario:number){
+ let n=g,step=0;
+ while(n.phase==="draft"&&step<40){const a=n.active===root?expertRank(n)[0]?.a:opponentMove(n,scenario,step);if(!a)break;const next=draftTiles(n,a);if(next===n)break;n=next;step++}
+ return expertValue(n,root)
+}
+function multiplayerExpert(g:Game):Action|null{
+ const root=g.active,list=expertRank(g);if(!list.length)return null;
+ // Eliminate equivalent factory arrangements before evaluating candidates.
+ const seen=new Set<string>(),unique:Ranked[]=[];
+ for(const x of list){const a=x.a,key=(a.source==="center"?"center":sourceTiles(g,a.source).slice().sort().join(","))+":"+a.color+":"+a.row;if(seen.has(key))continue;seen.add(key);unique.push(x)}
+ const candidates=unique.slice(0,6);let best=candidates[0].a,bestValue=-Infinity;
+ for(const x of candidates){const n=draftTiles(g,x.a);if(n===g)continue;const scores=[rollout(n,root,0),rollout(n,root,1),rollout(n,root,2)];const mean=scores.reduce((s,v)=>s+v,0)/scores.length;const value=mean*.85+Math.min(...scores)*.15+x.value*.48;if(value>bestValue){bestValue=value;best=x.a}}
+ return best
+}
 export function chooseAction(g:Game,levelOrRng:Difficulty|(()=>number)="normal",random:()=>number=Math.random):Action|null{
  const level=typeof levelOrRng==="function"?"normal":levelOrRng,rng=typeof levelOrRng==="function"?levelOrRng:random;
  const list=ranked(g,level);if(!list.length)return null;
  if(level==="easy"){const top=list.filter(x=>x.value>=list[0].value-1.1).slice(0,3);return top[Math.min(top.length-1,Math.floor(rng()*top.length))].a}
  if(level==="normal")return list[0].a;
- if(level==="expert"&&g.players.length>2)return multiplayerExpert(g,list);
+ if(level==="expert"&&g.players.length>2)return multiplayerExpert(g);
  const root=g.active,expert=level==="expert",width=expert?10:5,depth=expert?(g.players.length===2?4:g.players.length):1;
  let best=list[0].a,bestValue=-Infinity;
  for(const {a,value} of list.slice(0,width)){const next=draftTiles(g,a);if(next===g)continue;const budget={nodes:expert?90:15};const score=search(next,root,depth,budget,-Infinity,Infinity)+value*(expert?.18:.42);if(score>bestValue){bestValue=score;best=a}}
