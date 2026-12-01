@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setup as initialSetup, resolveTickets, drawTickets, canDrawTickets, minimumTickets, isTicketConnected, ticketScore, draw, claim, claimOptions, paymentCards, canDraw, type Game } from "./engine";
+import { setup as initialSetup, resolveTickets, drawTickets, canDrawTickets, minimumTickets, isTicketConnected, ticketScore, longestTrail, finalResults, totalScore, draw, claim, claimOptions, paymentCards, canDraw, type Game } from "./engine";
 import { routes } from "./map";
 function setup(n:number){let g=initialSetup(n);while(g.initialRemaining>0)g=resolveTickets(g,g.pendingTickets.slice(0,2).map(t=>t.id));return g}
 const count=(g:Game)=>g.deck.length+g.discard.length+g.market.filter(c=>c!==null).length+g.players.reduce((s,p)=>s+p.hand.length,0);
@@ -11,7 +11,7 @@ describe("Rail and Ticket train engine",()=>{
  it("blocks second parallel track with two or three players",()=>{for(const n of [2,3]){let g=setup(n);g.players[0].hand=["wild"];g=claim(g,1,"red");g.players[1].hand=["wild"];expect(claimOptions(g,2)).toEqual([])}});
  it("allows different owners on parallel tracks with four players",()=>{let g=setup(4);g.players[0].hand=["wild"];g=claim(g,1,"red");g.players[1].hand=["wild"];expect(claimOptions(g,2)).toContain("red");g.active=0;g.players[0].hand=["wild"];expect(claimOptions(g,2)).toEqual([])});
  it("forbids claiming after first draw",()=>{let g=setup(2);g.players[0].hand=Array(6).fill("wild");g=draw(g,null);expect(routes.every((_,i)=>claimOptions(g,i).length===0)).toBe(true)});
- it("gives everyone including triggering player one final turn",()=>{let g=setup(2);g.players[0].trains=3;g.players[0].hand=["red"];g=claim(g,1,"red");expect(g.finalTurns).toBe(2);expect(g.active).toBe(1);g=draw(draw(g,null),null);expect(g.finalTurns).toBe(1);expect(g.active).toBe(0);g=draw(draw(g,null),null);expect(g.ended).toBe(true)});
+ it("gives everyone including triggering player one final turn",()=>{let g=setup(2);g.players[0].trains=3;g.players[0].hand=["red"];g=claim(g,1,"red");expect(g.finalTurns).toBe(2);expect(g.finalTrigger).toBe(0);expect(g.active).toBe(1);g=draw(draw(g,null),null);expect(g.finalTurns).toBe(1);expect(g.active).toBe(0);g=draw(draw(g,null),null);expect(g.ended).toBe(true)});
 });
 
 describe("Destination tickets",()=>{
@@ -33,4 +33,14 @@ describe("Fixed face-up train card slots",()=>{
  it("leaves an empty slot without shifting when the supply runs out",()=>{const g=setup(2);g.market=["red","blue","green","yellow","white"];g.deck=[];g.discard=[];const n=draw(g,1);expect(n.market).toEqual(["red",null,"green","yellow","white"]);expect(canDraw(n,1)).toBe(false);expect(canDraw(n,2)).toBe(true)});
  it("refills the same slot from recycled discard",()=>{const g=setup(2);g.market=["red","blue","green","yellow","white"];g.deck=[];g.discard=["black"];expect(draw(g,2).market).toEqual(["red","blue","black","yellow","white"])});
  it("still refreshes all five cards when three jokers appear",()=>{const g=setup(2);g.market=["wild","blue","wild","yellow","white"];g.deck=["red","red","red","red","red","wild"];g.discard=[];expect(draw(g,1).market).toEqual(["red","red","red","red","red"])});
+});
+
+describe("Final scoring",()=>{
+ it("counts train spaces, not edges, and excludes disconnected routes",()=>{const g=setup(2);g.owners={0:0,4:0,17:0,99:0};expect(longestTrail(g,0).length).toBe(8);expect(longestTrail(g,1).length).toBe(0)});
+ it("can revisit a station on a loop without reusing tracks",()=>{const g=setup(2);g.owners={0:0,1:0,4:0,17:0};const t=longestTrail(g,0);expect(t.length).toBe(9);expect(new Set(t.routeIds).size).toBe(4)});
+ it("does not count all branches of a fork as one trail",()=>{const g=setup(2);g.owners={0:0,3:0,5:0};expect(longestTrail(g,0).length).toBe(10)});
+ it("awards ten points to every tied longest trail",()=>{const g=setup(2);g.owners={0:0,8:1,1:0};g.players.forEach(p=>{p.tickets=[];p.score=0});g.ended=true;expect(finalResults(g).map(r=>[r.longest.length,r.bonus,r.rank])).toEqual([[4,10,1],[4,10,1]]);expect(totalScore(g,0)).toBe(10)});
+ it("adds completed tickets and subtracts failed tickets exactly once",()=>{const g=setup(2);g.owners={0:0};g.players[0].score=4;g.players[0].tickets=[{id:90,from:0,to:1,points:7},{id:91,from:0,to:35,points:12}];g.players[1].tickets=[];g.ended=true;const r=finalResults(g).find(r=>r.player===0)!;expect([r.completedPoints,r.failedPoints,r.bonus,r.total]).toEqual([7,12,10,9]);expect(totalScore(g,0)).toBe(9);expect(g.players[0].score).toBe(4)});
+ it("breaks total score ties by completed ticket count, then longest bonus",()=>{const g=setup(3);g.players.forEach(p=>{p.tickets=[];p.score=20});g.owners={0:0,1:1};g.players[0].score=10;g.players[1].score=15;g.players[1].tickets=[{id:90,from:0,to:5,points:5}];g.ended=true;expect(finalResults(g).map(r=>r.player)).toEqual([1,0,2])});
+ it("awards no longest route bonus when nobody has claimed a route",()=>{const g=setup(2);expect(finalResults(g).every(r=>r.bonus===0)).toBe(true)});
 });
