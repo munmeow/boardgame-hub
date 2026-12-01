@@ -194,3 +194,7 @@
 .vr-payment-preview span{min-width:0}
 .vr-payment-preview .vr-train-art{width:100%;height:auto;display:block}
 @media(prefers-reduced-motion:reduce){.vr-ticket-done{animation:none}}
+
+.vr-prototype .vr-view-tickets{display:flex;align-items:center;gap:8px;width:100%;padding:8px 9px;margin-top:5px;min-height:36px;border:1px solid #a88e58;border-radius:7px;background:linear-gradient(135deg,#354638,#26362e);color:#eddaaa;font-size:12px;font-weight:700;text-align:left;transition:background .15s,border-color .15s}
+.vr-view-tickets>svg{flex-shrink:0}.vr-view-tickets>span{flex:1;min-width:0}.vr-view-tickets>b{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:5px;background:#dfc27c;color:#29352c;font-size:12px;font-variant-numeric:tabular-nums}.vr-ticket-chevron{opacity:.75;transition:transform .15s}
+.vr-prototype .vr-view-tickets:hover:not(:disabled),.vr-prototype .vr-view-tickets[aria-expanded=true]{background:#46543b;border-color:#e8c97a}.vr-view-tickets[aria-expanded=true] .vr-ticket-chevron{transform:rotate(180deg)}.vr-view-tickets:focus-visible{outline:2px solid #e8c97a;outline-offset:2px}.vr-view-tickets:disabled{opacity:.45}
