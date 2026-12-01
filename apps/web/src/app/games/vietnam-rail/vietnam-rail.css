@@ -146,3 +146,28 @@
 }
 @media(max-width:1000px){.vr-layout{grid-template-columns:minmax(0,1fr)}.vr-right-zone{grid-template-columns:minmax(0,145px) minmax(0,1fr)}.vr-right-zone .vr-draw-column{height:auto}.vr-right-zone .vr-pending-popup,.vr-right-zone .vr-owned-popup{top:0;bottom:auto;max-height:none}.vr-right-zone:has(.vr-pending-popup),.vr-right-zone:has(.vr-owned-popup){min-height:360px}}
 @media(max-width:650px){.vr-right-zone{grid-template-columns:1fr}.vr-right-zone .vr-draw-column{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}}
+
+/* Seven supply slots. Ticket selection/viewing uses its own grid track;
+   no absolute overlay over the supply, players, or board. */
+.vr-right-zone .vr-draw-column{grid-template-rows:repeat(7,minmax(0,1fr))}
+.vr-right-zone .vr-ticket-deck{background:#763f2f;border-color:#c3a56c}
+.vr-ticket-deck span{background:#763f2f;color:#fff0c6}
+.vr-right-zone .vr-docked-tickets{position:static;inset:auto;z-index:auto;width:100%;max-width:100%;min-width:0;min-height:0;max-height:100%;margin:0;overflow:auto;box-shadow:none;align-self:start;padding:8px}
+.vr-docked-tickets .vr-ticket-panel-head{align-items:flex-start;margin-bottom:8px}
+.vr-docked-tickets .vr-ticket-panel-head h2{font-size:13px}
+.vr-docked-tickets .vr-ticket-grid,.vr-docked-tickets .vr-ticket-list{display:flex;flex-direction:column;align-items:center;gap:9px;padding:8px 0}
+.vr-right-zone .vr-docked-tickets .vr-ticket-preview{flex:0 0 auto;width:min(100%,var(--vr-ticket-width,175px));height:var(--vr-ticket-height,91px)}
+@media(min-width:1001px){
+ .vr-prototype{--vr-market-width:clamp(85px,calc(var(--vr-board-height)*.27),165px);--vr-side-width:205px;--vr-ticket-zone-width:clamp(165px,12vw,220px)}
+ .vr-layout{--vr-extra-width:0px;--vr-right-width:calc(var(--vr-market-width) + var(--vr-side-width) + 6px + var(--vr-extra-width));grid-template-columns:minmax(0,min(calc(var(--vr-board-height)*995/610),calc(100% - var(--vr-right-width) - 6px))) minmax(0,var(--vr-right-width));justify-content:center}
+ .vr-layout--tickets{--vr-extra-width:calc(var(--vr-ticket-zone-width) + 6px)}
+ .vr-layout--tickets .vr-right-zone{grid-template-columns:minmax(0,var(--vr-market-width)) minmax(0,var(--vr-side-width)) minmax(0,var(--vr-ticket-zone-width))}
+ .vr-right-zone .vr-docked-tickets{height:100%;max-height:100%;align-self:stretch}
+ .vr-right-zone .vr-draw-column{grid-template-rows:repeat(7,minmax(0,1fr));height:100%;min-height:0}
+}
+@media(max-width:1000px){
+ .vr-right-zone:has(.vr-docked-tickets){min-height:0}
+ .vr-right-zone .vr-docked-tickets{grid-column:1/-1;max-height:none}
+ .vr-docked-tickets .vr-ticket-grid,.vr-docked-tickets .vr-ticket-list{flex-direction:row;flex-wrap:wrap}
+}
+@media(max-width:650px){.vr-right-zone .vr-draw-column{grid-template-rows:auto;grid-template-columns:repeat(3,minmax(0,1fr))}}
