@@ -130,9 +130,75 @@ function expertAction(g:Game,random:()=>number):BotAction|null{
  if(canDrawTickets(g))return {kind:"tickets"};
  return {kind:"pass"}
 }
+// Hard: evaluate ticket progress and scoring efficiency, with a cheaper
+// single-route plan than Expert's full per-colour action evaluation.
+function hardAction(g:Game,random:()=>number):BotAction{
+ const p=g.players[g.active],pending=p.tickets.filter(t=>!isTicketConnected(g,g.active,t));
+ const distances=pending.map(t=>trainDistance(g,t));
+ const opponentMin=Math.min(...g.players.filter((_,i)=>i!==g.active).map(q=>q.trains));
+ const final=g.finalTurns!==null,late=final||opponentMin<=6||p.trains<=6;
+ const currentNetwork=networkSize(g,g.active);
+ if(g.pendingTickets.length){
+  const list=g.pendingTickets,min=minimumTickets(g),preferred=new Set<number>();
+  const ranked=list.map(t=>{
+   const path=plan(g,t,2),d=trainDistance(g,t);
+   return {t,d,value:d===0?t.points+30:!Number.isFinite(d)||d>p.trains?-1000:t.points-d*.72-path.ids.length*.65};
+  }).sort((a,b)=>b.value-a.value);
+  const selected:Ticket[]=[];
+  while(selected.length<min){
+   const best=ranked.filter(x=>!selected.includes(x.t)).map(x=>{const path=plan(g,x.t,2,preferred);return {...x,path,adjusted:x.value+path.ids.filter(i=>preferred.has(i)).reduce((sum,i)=>sum+routes[i][2]*.65,0)}}).sort((a,b)=>b.adjusted-a.adjusted)[0];
+   if(!best)break;selected.push(best.t);best.path.ids.forEach(i=>preferred.add(i));
+  }
+  for(const x of ranked)if(x.d===0&&!selected.includes(x.t))selected.push(x.t);
+  return {kind:"keep",ids:selected.map(t=>t.id)};
+ }
+ const candidates=routes.flatMap(([a,b,n,c],i)=>{
+  if(!available(g,i)||n>p.trains)return [];
+  const next={...g,owners:{...g.owners,[i]:g.active}};
+  let gain=0,completes=0;
+  pending.forEach((t,j)=>{
+   const old=distances[j],d=trainDistance(next,t);
+   if(d===0){gain+=t.points*2;completes++;return}
+   if(late||!Number.isFinite(old)||old>p.trains||d>p.trains-n)return;
+   gain+=t.points*Math.max(0,old-d)/Math.max(1,old)*1.35;
+  });
+  const growth=Math.max(0,networkSize(next,g.active)-currentNetwork);
+  const adjOwn=routes.some(([x,y],j)=>g.owners[j]===g.active&&(x===a||x===b||y===a||y===b));
+  const payoff=scores[n]+gain+growth*.32+(adjOwn?.55:0);
+  const color:TrainColor=c==="gray"?bestColor(g,i):c;
+  const held=holdings(g,color),wild=wilds(g),missing=Math.max(0,n-held-wild),wildUsed=Math.min(wild,Math.max(0,n-held));
+  return [{i,n,color,missing,payoff:payoff-wildUsed*.55,rate:(payoff-wildUsed*.55)/(1+missing*.75),completes}];
+ });
+ const legal=candidates.filter(x=>x.missing===0&&claimOptions(g,x.i).includes(x.color)).sort((a,b)=>b.payoff-a.payoff||b.n-a.n);
+ const best=legal[0],future=candidates.filter(x=>x.missing>0).sort((a,b)=>b.rate-a.rate);
+ if(best&&(late||best.completes>0||best.n>=5||p.hand.length>=11||best.payoff>=12||!future.length||best.payoff>=future[0].rate*1.5))return {kind:"claim",route:best.i,color:best.color};
+ // Only use public ticket catalogue and own completed network when estimating draws.
+ if(!late&&g.draws===0&&canDrawTickets(g)&&p.trains>=14&&currentNetwork>=14&&!pending.length){
+  const possible=allTickets.filter(t=>!p.tickets.some(x=>x.id===t.id));
+  const favorable=possible.filter(t=>isTicketConnected(g,g.active,t));
+  if(favorable.length>=Math.max(5,possible.length*.30)&&(!best||best.payoff<10))return {kind:"tickets"};
+ }
+ const draws=g.market.flatMap((c,i)=>{
+  if(!c||!canDraw(g,i))return [];
+  const options=future.filter(x=>c===x.color||c==="wild"||(routes[x.i][3]==="gray"&&holdings(g,c)>=holdings(g,x.color)-1)).slice(0,3);
+  const value=(options[0]?.rate??0)+options.slice(1).reduce((sum,x)=>sum+x.rate*.05,0)+(c==="wild"?1:.20*Math.min(5,holdings(g,c)));
+  return [{i,value:value/(c==="wild"?1.8:1)+random()*.06}];
+ });
+ if(canDraw(g,null))draws.push({i:-1,value:1.8});
+ draws.sort((a,b)=>b.value-a.value);
+ if(draws.length)return {kind:"draw",index:draws[0].i<0?null:draws[0].i};
+ if(best)return {kind:"claim",route:best.i,color:best.color};
+ // Gray routes with only a secondary colour affordable still must be considered.
+ const fallback=routes.flatMap((_,i)=>claimOptions(g,i).map(color=>({i,color}))).sort((a,b)=>scores[routes[b.i][2]]-scores[routes[a.i][2]])[0];
+ if(fallback)return {kind:"claim",route:fallback.i,color:fallback.color};
+ if(canDrawTickets(g))return {kind:"tickets"};
+ return {kind:"pass"};
+}
+
 export function chooseBotAction(g:Game,difficulty:Difficulty,random:()=>number=Math.random):BotAction|null{
  if(g.ended)return null;
  if(difficulty==="expert")return expertAction(g,random);
+ if(difficulty==="hard")return hardAction(g,random);
  const level=tiers[difficulty],p=g.players[g.active],preferred=new Set<number>(),priority=new Map<number,number>();
  const pending=p.tickets.filter(t=>!isTicketConnected(g,g.active,t));
  const normal=level===1;
