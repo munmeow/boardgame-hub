@@ -1,0 +1,78 @@
+import {canDraw,canDrawTickets,claim,claimOptions,draw,drawTickets,isTicketConnected,minimumTickets,pass,resolveTickets,trainColors,type Game,type TrainColor} from "./engine";
+import {names,routes,scores,siblings} from "./map";
+import type {Ticket} from "./tickets";
+export const difficulties=["easy","normal","hard","expert"] as const;
+export type Difficulty=typeof difficulties[number];
+export type BotAction={kind:"draw";index:number|null}|{kind:"claim";route:number;color:TrainColor}|{kind:"tickets"}|{kind:"keep";ids:number[]}|{kind:"pass"};
+const tiers={easy:0,normal:1,hard:2,expert:3};
+const parallel=routes.map((_,i)=>siblings(i));
+function available(g:Game,i:number){return g.owners[i]===undefined&&!parallel[i].some(j=>g.owners[j]===g.active||(g.players.length<4&&g.owners[j]!==undefined))}
+function holdings(g:Game,c:TrainColor){return g.players[g.active].hand.filter(x=>x===c).length}
+function wilds(g:Game){return g.players[g.active].hand.filter(x=>x==="wild").length}
+function bestColor(g:Game,i:number):TrainColor{
+ const c=routes[i][3];return c!=="gray"?c:[...trainColors].sort((a,b)=>holdings(g,b)-holdings(g,a))[0]
+}
+type Plan={ids:number[];cost:number;trains:number};
+function plan(g:Game,t:Ticket,level:number,preferred:ReadonlySet<number>=new Set()):Plan{
+ const dist=names.map(()=>Infinity),prev=names.map(()=>-1),visited=new Set<number>();
+ dist[t.from]=0;
+ while(visited.size<names.length){
+  let v=-1;for(let j=0;j<dist.length;j++)if(!visited.has(j)&&(v<0||dist[j]<dist[v]))v=j;
+  if(v<0||!Number.isFinite(dist[v])||v===t.to)break;visited.add(v);
+  routes.forEach(([a,b,n],i)=>{
+   if(a!==v&&b!==v)return;const w=a===v?b:a;if(visited.has(w))return;
+   const owned=g.owners[i]===g.active;if(!owned&&!available(g,i))return;
+   const missing=Math.max(0,n-holdings(g,bestColor(g,i))-wilds(g));
+   const congestion=level>=2?routes.reduce((sum,[x,y],j)=>sum+(g.owners[j]!==undefined&&g.owners[j]!==g.active&&(x===a||x===b||y===a||y===b)?1:0),0)*.08:0;
+   const weight=owned?.001:preferred.has(i)?.15:level===0?n:n*.65+missing*.85+.5+congestion;
+   if(dist[v]+weight<dist[w]){dist[w]=dist[v]+weight;prev[w]=i}
+  })
+ }
+ if(!Number.isFinite(dist[t.to]))return {ids:[],cost:Infinity,trains:Infinity};
+ const ids:number[]=[];let v=t.to;while(v!==t.from){const i=prev[v];if(i<0)return {ids:[],cost:Infinity,trains:Infinity};if(g.owners[i]!==g.active)ids.push(i);v=routes[i][0]===v?routes[i][1]:routes[i][0]}
+ return {ids,cost:dist[t.to],trains:ids.reduce((s,i)=>s+routes[i][2],0)}
+}
+export function chooseBotAction(g:Game,difficulty:Difficulty,random:()=>number=Math.random):BotAction|null{
+ if(g.ended)return null;
+ const level=tiers[difficulty],p=g.players[g.active],preferred=new Set<number>(),priority=new Map<number,number>();
+ const pending=p.tickets.filter(t=>!isTicketConnected(g,g.active,t));
+ for(const t of [...pending].sort((a,b)=>b.points-a.points)){
+  const path=plan(g,t,level,level>=1?preferred:new Set());
+  if(path.trains>p.trains)continue;
+  for(const i of path.ids){preferred.add(i);priority.set(i,(priority.get(i)??0)+2+t.points/Math.max(2,path.trains))}
+ }
+ if(g.pendingTickets.length){
+  const ranked=g.pendingTickets.map(t=>{const path=plan(g,t,level,preferred);const done=isTicketConnected(g,g.active,t);return {t,done,value:done?t.points+30:path.trains>p.trains?-1000:t.points*.7-path.cost*(level===0?.7:1.2)}}).sort((a,b)=>b.value-a.value);
+  const min=minimumTickets(g);return {kind:"keep",ids:ranked.filter((r,i)=>i<min||r.done||(level>=1&&g.initialRemaining>0&&r.value>2&&ranked.slice(0,i+1).reduce((s,x)=>s+plan(g,x.t,level,preferred).trains,0)<=p.trains*.8)).map(r=>r.t.id)}
+ }
+ const claims=routes.flatMap(([a,b,n],i)=>claimOptions(g,i).map(color=>{
+  const ownAdj=routes.some(([x,y],j)=>g.owners[j]===g.active&&(x===a||x===b||y===a||y===b));
+  const enemyAdj=level>=2?routes.filter(([x,y],j)=>g.owners[j]!==undefined&&g.owners[j]!==g.active&&(x===a||x===b||y===a||y===b)).length:0;
+  const usedWild=Math.max(0,n-holdings(g,color));
+  const completes=level>=2?pending.reduce((sum,t)=>isTicketConnected({...g,owners:{...g.owners,[i]:g.active}},g.active,t)?sum+t.points*2:sum,0):0;
+  const value=(priority.get(i)??0)*(level===0?2:3)+scores[n]*(level>=1?1:.55)+completes+(level>=2&&ownAdj?2:0)+(level===3?Math.min(3,enemyAdj*.4):0)-usedWild*(level>=1?1.8:.3)+(level===0?random()*3:random()*.2);
+  return {i,color,value,target:preferred.has(i)}
+ })).sort((a,b)=>b.value-a.value);
+ const target=[...preferred].filter(i=>available(g,i)&&routes[i][2]<=p.trains).sort((a,b)=>(priority.get(b)??0)-(priority.get(a)??0));
+ const urgent=g.finalTurns!==null||p.trains<=5||g.players.some((q,i)=>i!==g.active&&q.trains<=5);
+ const best=claims[0];
+ if(best&&(best.target||urgent||target.length===0||p.hand.length>=12||best.value>=12))return {kind:"claim",route:best.i,color:best.color};
+ // Only draw tickets with a developed network, enough trains and no endgame pressure.
+ if(level>=1&&!pending.length&&!urgent&&p.trains>=16&&p.trains<=32&&canDrawTickets(g)&&p.hand.length>=5&&random()<(level===3?.22:.12))return {kind:"tickets"};
+ const draws=g.market.flatMap((c,i)=>{
+  if(!c||!canDraw(g,i))return [];
+  let value=c==="wild"?2.5:Math.min(holdings(g,c),5)*.25+.8;
+  for(const route of target){const n=routes[route][2],color=bestColor(g,route),missing=n-holdings(g,color)-wilds(g);if(missing<=0)continue;if(c===color||c==="wild")value+=Math.min(4,(priority.get(route)??1)/Math.max(1,missing))*(c==="wild"?.6:1)}
+  return [{index:i,value:value+(level===0?random()*2:random()*.1)}]
+ });
+ if(canDraw(g,null))draws.push({index:-1,value:level===0?1.8+random():2.1});
+ draws.sort((a,b)=>b.value-a.value);
+ if(draws.length)return {kind:"draw",index:draws[0].index<0?null:draws[0].index};
+ if(best)return {kind:"claim",route:best.i,color:best.color};
+ if(canDrawTickets(g))return {kind:"tickets"};
+ return {kind:"pass"};
+}
+export function applyBotAction(g:Game,a:BotAction,random:()=>number=Math.random):Game{
+ switch(a.kind){case "draw":return draw(g,a.index,random);case "claim":return claim(g,a.route,a.color);case "tickets":return drawTickets(g);case "keep":return resolveTickets(g,a.ids);case "pass":return pass(g)}
+}
+export function botStep(g:Game,d:Difficulty,random:()=>number=Math.random){const a=chooseBotAction(g,d,random);return a?applyBotAction(g,a,random):g}
