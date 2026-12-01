@@ -4,7 +4,7 @@ export type TrainColor = Exclude<RouteColor,"gray">;
 export type Card = TrainColor | "wild";
 export const trainColors = Object.keys(colors).filter((c):c is TrainColor=>c!=="gray");
 export type Player = { hand:Card[]; trains:number; score:number; tickets:Ticket[] };
-export type Game = { players:Player[]; active:number; deck:Card[]; discard:Card[]; market:(Card|null)[]; owners:Record<number,number>; draws:number; finalTurns:number|null; ended:boolean; ticketDeck:Ticket[]; pendingTickets:Ticket[]; initialRemaining:number };
+export type Game = { players:Player[]; active:number; deck:Card[]; discard:Card[]; market:(Card|null)[]; owners:Record<number,number>; draws:number; finalTurns:number|null; ended:boolean; finalTrigger?:number; ticketDeck:Ticket[]; pendingTickets:Ticket[]; initialRemaining:number };
 export function shuffle<T>(items:T[],random:()=>number=Math.random):T[]{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function copy(g:Game):Game{return {...g,players:g.players.map(p=>({...p,hand:[...p.hand],tickets:[...p.tickets]})),deck:[...g.deck],discard:[...g.discard],market:[...g.market],owners:{...g.owners},ticketDeck:[...g.ticketDeck],pendingTickets:[...g.pendingTickets]}}
 function take(g:Game,random:()=>number){if(!g.deck.length&&g.discard.length){g.deck=shuffle(g.discard,random);g.discard=[]}return g.deck.pop()}
@@ -23,7 +23,7 @@ export function setup(count:number,random:()=>number=Math.random):Game{
 }
 function finishTurn(g:Game){
  if(g.finalTurns!==null){g.finalTurns--;if(g.finalTurns===0)g.ended=true}
- else if(g.players[g.active].trains<=2)g.finalTurns=g.players.length;
+ else if(g.players[g.active].trains<=2){g.finalTurns=g.players.length;g.finalTrigger=g.active}
  g.draws=0;if(!g.ended)g.active=(g.active+1)%g.players.length;
 }
 export function canDraw(g:Game,index:number|null){if(g.ended||g.pendingTickets.length||g.draws>=2)return false;return index===null?g.deck.length+g.discard.length>0:Number.isInteger(index)&&index>=0&&index<g.market.length&&!!g.market[index]&&!(g.draws===1&&g.market[index]==="wild")}
@@ -51,7 +51,7 @@ export function claim(g:Game,i:number,color:TrainColor):Game{
  if(!payment)return g;
  const next=copy(g),p=next.players[next.active];
  for(const card of payment){const idx=p.hand.indexOf(card);if(idx<0)return g;next.discard.push(p.hand.splice(idx,1)[0])}
- next.owners[i]=next.active;p.trains-=n;p.score+=scores[n];finishTurn(next);return next
+ next.owners[i]=next.active;p.trains-=n;p.score+=scores[n];refill(next,Math.random);finishTurn(next);return next
 }
 export function pass(g:Game):Game{
  if(g.ended||g.pendingTickets.length||canDrawTickets(g)||canDraw(g,null)||g.market.some((_,i)=>canDraw(g,i))||routes.some((_,i)=>claimOptions(g,i).length))return g;
@@ -72,4 +72,36 @@ export function resolveTickets(g:Game,ids:number[]):Game{
 }
 export function isTicketConnected(g:Game,p:number,t:Ticket){const seen=new Set<number>([t.from]),stack=[t.from];while(stack.length){const v=stack.pop()!;if(v===t.to)return true;routes.forEach(([a,b],i)=>{if(g.owners[i]!==p)return;const w=a===v?b:b===v?a:-1;if(w>=0&&!seen.has(w)){seen.add(w);stack.push(w)}})}return false}
 export function ticketScore(g:Game,p:number){return g.players[p].tickets.reduce((sum,t)=>sum+(isTicketConnected(g,p,t)?t.points:-t.points),0)}
-export function totalScore(g:Game,p:number){return g.players[p].score+(g.ended?ticketScore(g,p):0)}
+export type LongestTrail = { length:number; routeIds:number[] };
+// Exact weighted edge-simple trail. Cities can be revisited, tracks cannot.
+export function longestTrail(g:Game,p:number):LongestTrail{
+ const edges=routes.flatMap(([a,b,n],id)=>g.owners[id]===p?[{a,b,n,id}]:[]);
+ const adj=new Map<number,number[]>();
+ edges.forEach((e,i)=>{for(const v of [e.a,e.b])adj.set(v,[...(adj.get(v)??[]),i])});
+ const used=new Set<number>(),path:number[]=[];let best:LongestTrail={length:0,routeIds:[]};
+ function visit(v:number,len:number){
+  if(len>best.length)best={length:len,routeIds:[...path]};
+  // The remaining reachable edge weight bounds any continuation.
+  const seen=new Set<number>([v]),stack=[v],reachable=new Set<number>();let bound=len;
+  while(stack.length){const x=stack.pop()!;for(const i of adj.get(x)??[]){if(used.has(i)||reachable.has(i))continue;reachable.add(i);const e=edges[i];bound+=e.n;const y=e.a===x?e.b:e.a;if(!seen.has(y)){seen.add(y);stack.push(y)}}}
+  if(bound<=best.length)return;
+  for(const i of adj.get(v)??[]){if(used.has(i))continue;const e=edges[i];used.add(i);path.push(e.id);visit(e.a===v?e.b:e.a,len+e.n);path.pop();used.delete(i)}
+ }
+ for(const v of adj.keys())visit(v,0);
+ return best
+}
+export type FinalResult={player:number;rank:number;routePoints:number;completedPoints:number;failedPoints:number;completedCount:number;failedCount:number;longest:LongestTrail;bonus:number;total:number};
+export function finalResults(g:Game):FinalResult[]{
+ const trails=g.players.map((_,i)=>longestTrail(g,i)),max=Math.max(0,...trails.map(t=>t.length));
+ const result=g.players.map((p,i)=>{
+  const done=p.tickets.filter(t=>isTicketConnected(g,i,t)),failed=p.tickets.filter(t=>!isTicketConnected(g,i,t));
+  const completedPoints=done.reduce((s,t)=>s+t.points,0),failedPoints=failed.reduce((s,t)=>s+t.points,0),bonus=max>0&&trails[i].length===max?10:0;
+  return {player:i,rank:0,routePoints:p.score,completedPoints,failedPoints,completedCount:done.length,failedCount:failed.length,longest:trails[i],bonus,total:p.score+completedPoints-failedPoints+bonus}
+ });
+ const compare=(a:FinalResult,b:FinalResult)=>b.total-a.total||b.completedCount-a.completedCount||Number(b.bonus>0)-Number(a.bonus>0);
+ result.sort((a,b)=>compare(a,b)||a.player-b.player);
+ result.forEach((r,i)=>{r.rank=i>0&&compare(result[i-1],r)===0?result[i-1].rank:i+1});
+ return result
+}
+export function totalScore(g:Game,p:number){return g.ended?(finalResults(g).find(r=>r.player===p)?.total??0):g.players[p].score}
+
