@@ -167,3 +167,5 @@ vite.config.ts.timestamp-*
 /scripts/update-spl-*.mjs
 /scripts/update-hub-compact*.mjs
 /scripts/install-salt-pepper-lime.mjs
+
+/apps/server/mosaic-build/

@@ -1,3 +1,4 @@
+import {registerMosaic} from './mosaic-rooms.mjs';
 import {registerRail} from './rail-rooms.mjs';
 import {registerSpl} from "./spl-rooms.mjs";
 import express from 'express';
@@ -19,6 +20,7 @@ const configuredTurnMs = Number(process.env.TURN_MS ?? 45_000);
 const turnMs = Number.isSafeInteger(configuredTurnMs) && configuredTurnMs > 0 ? Math.min(configuredTurnMs, 300_000) : 45_000;
 registerSpl(io);
 registerRail(io,dbPath);
+registerMosaic(io,dbPath);
 const rooms=new Rooms({animationLocks:true, store, turnMs});
 rooms.sweep();
 const jobs=new Map();

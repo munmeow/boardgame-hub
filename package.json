@@ -14,7 +14,7 @@
     "build": "npm run build -w web",
     "lint": "npm run lint -w web && npm run lint -w @boardgame-hub/abyss-relay",
     "test": "npm run test:run -w @boardgame-hub/abyss-relay",
-    "check:engine": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail -w @boardgame-hub/server && npm run test:rail -w @boardgame-hub/server && npm run simulate:rail -w @boardgame-hub/server",
+    "check:engine": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail -w @boardgame-hub/server && npm run test:rail -w @boardgame-hub/server && npm run simulate:rail -w @boardgame-hub/server && npm run build:mosaic -w @boardgame-hub/server && npm run test:mosaic -w @boardgame-hub/server",
     "test:spl": "npm test -w @boardgame-hub/salt-pepper-lime"
   }
 }

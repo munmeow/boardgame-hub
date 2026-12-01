@@ -7,15 +7,17 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "predev": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail",
+    "predev": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic",
     "dev": "node --watch src/index.mjs",
-    "prestart": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail",
+    "prestart": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic",
     "start": "node src/index.mjs",
-    "pretest": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail",
+    "pretest": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic",
     "test": "node --test test/*.test.mjs",
     "build:rail": "tsc --target es2022 --module commonjs --moduleResolution node --ignoreDeprecations 6.0 --strict --skipLibCheck --outDir rail-build ../web/src/app/games/vietnam-rail/engine.ts ../web/src/app/games/vietnam-rail/bot.ts && node -e \"require('node:fs').writeFileSync('rail-build/package.json',JSON.stringify({type:'commonjs'}))\"",
     "test:rail": "node --test test/rail-online.test.mjs test/rail-integration.test.mjs",
-    "simulate:rail": "node --test test/rail-simulation.test.mjs"
+    "simulate:rail": "node --test test/rail-simulation.test.mjs",
+    "build:mosaic": "tsc --target es2022 --module commonjs --moduleResolution node --ignoreDeprecations 6.0 --strict --skipLibCheck --outDir mosaic-build ../web/src/app/games/mosaic/engine.ts ../web/src/app/games/mosaic/bot.ts ../web/src/app/games/mosaic/scoring.ts && node -e \"require('node:fs').writeFileSync('mosaic-build/package.json',JSON.stringify({type:'commonjs'}))\"",
+    "test:mosaic": "node --test test/mosaic-online.test.mjs"
   },
   "dependencies": {
     "@boardgame-hub/abyss-relay": "0.0.0",
