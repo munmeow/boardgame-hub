@@ -4,7 +4,7 @@ import type {PublicRoom,Visibility} from "../../online/RoomEntry";
 import type {DrawEvent} from "./RailEffects";
 import type {Game,FinalResult} from "./engine";
 import type {BotAction,Difficulty} from "./bot";
-export type RailRoom={code:string;visibility:Visibility;host:string;match:number;revision:number;drawEvent?:DrawEvent|null;history?:{id:number;player:number;text:string}[];seat:number;members:{id:string;name:string;bot:boolean;level?:Difficulty;ready:boolean;connected:boolean;left?:boolean}[];game:Game|null;result:FinalResult[]|null};
+export type RailRoom={code:string;visibility:Visibility;host:string;match:number;revision:number;drawEvent?:DrawEvent|null;history?:{id:number;player:number;text:string}[];seat:number;members:{id:string;name:string;bot:boolean;level?:Difficulty;ready:boolean;connected:boolean;left?:boolean;takeover?:boolean;disconnectedAt?:number|null}[];game:Game|null;result:FinalResult[]|null};
 type Session={code:string;id:string;token:string};
 type Reply={ok:boolean;error?:string;room?:RailRoom;id?:string;token?:string;rooms?:PublicRoom[]};
 const KEY="rail-online-session";
