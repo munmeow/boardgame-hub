@@ -233,10 +233,68 @@ function hardAction(g:Game,random:()=>number):BotAction{
  return {kind:"pass"};
 }
 
+// Normal V4: prioritize feasible destination plans and reserve trains for them.
+function normalAction(g:Game,random:()=>number):BotAction{
+ const me=g.active,p=g.players[me],pending=p.tickets.filter(t=>!isTicketConnected(g,me,t));
+ const final=g.finalTurns!==null,late=final||p.trains<=6||g.players.some((q,i)=>i!==me&&q.trains<=6);
+ if(g.pendingTickets.length){
+  const list=g.pendingTickets,min=minimumTickets(g);let best=-Infinity,ids:number[]=[];
+  for(let mask=1;mask<(1<<list.length);mask++){
+   const subset=list.filter((_,i)=>(mask&(1<<i))!==0);if(subset.length<min)continue;
+   const shared=new Set<number>();let value=0;
+   for(const t of [...subset].sort((a,b)=>a.points-b.points)){
+    if(isTicketConnected(g,me,t)){value+=t.points;continue}
+    const path=plan(g,t,1,shared);
+    if(final||!Number.isFinite(path.cost)||path.trains>p.trains){value-=t.points*2;continue}
+    value+=t.points*.9-path.ids.filter(i=>!shared.has(i)).reduce((s,i)=>s+routes[i][2]*1.15+1.2,0);
+    path.ids.forEach(i=>shared.add(i));
+   }
+   const length=[...shared].reduce((s,i)=>s+routes[i][2],0);
+   value-=Math.max(0,length-p.trains*.65)*2;if(late)value-=length*2;
+   if(value>best){best=value;ids=subset.map(t=>t.id)}
+  }
+  return {kind:"keep",ids};
+ }
+ const priorities=new Map<number,number>(),planned=new Set<number>();
+ const tasks=pending.map(t=>({t,path:plan(g,t,1)})).filter(x=>x.path.trains<=p.trains&&Number.isFinite(x.path.cost)).sort((a,b)=>b.t.points/(b.path.cost+2)-a.t.points/(a.path.cost+2));
+ for(const {t} of tasks){
+  const path=plan(g,t,1,planned);if(path.trains>p.trains||!Number.isFinite(path.cost))continue;
+  for(const i of path.ids){planned.add(i);priorities.set(i,(priorities.get(i)??0)+3+2*t.points/Math.max(2,path.trains)+(parallel[i].length===1?1:0)+(path.ids.length===1?10:0))}
+ }
+ const candidates=routes.flatMap(([a,b,n,c],i)=>{
+  if(n>p.trains||!available(g,i))return [];
+  const completes=pending.reduce((s,t)=>isTicketConnected({...g,owners:{...g.owners,[i]:me}},me,t)?s+t.points*2:s,0);
+  const ownAdj=routes.some(([x,y],j)=>g.owners[j]===me&&(x===a||x===b||y===a||y===b));
+  const payoff=scores[n]+(final?0:(priorities.get(i)??0)*(late?.65:1.45))+completes+(ownAdj?1.2:0);
+  const color:TrainColor=c==="gray"?bestColor(g,i):c,missing=Math.max(0,n-holdings(g,color)-wilds(g));
+  return [{i,n,color,missing,target:priorities.has(i),completes,value:payoff,rate:payoff/(1+missing*.8)}];
+ });
+ const legal=candidates.filter(x=>g.draws===0&&x.missing===0).sort((a,b)=>b.value-a.value);
+ const best=legal[0],targets=candidates.filter(x=>x.target&&x.missing>0).sort((a,b)=>b.rate-a.rate),future=candidates.filter(x=>x.missing>0).sort((a,b)=>b.rate-a.rate);
+ if(best&&(late||best.completes>0||best.target||(!tasks.length&&best.n>=4)||p.hand.length>=13||(!targets.length&&best.n>=3)))return {kind:"claim",route:best.i,color:best.color};
+ if(!late&&!pending.length&&canDrawTickets(g)&&p.trains>=15&&p.trains<=32){
+  const unseen=allTickets.filter(t=>!p.tickets.some(x=>x.id===t.id)),ready=unseen.filter(t=>isTicketConnected(g,me,t));
+  if(ready.length>=Math.max(4,unseen.length*.25))return {kind:"tickets"};
+ }
+ const focus=(targets.length&&!late?targets:future).slice(0,4);
+ const draws=g.market.flatMap((c,i)=>{
+  if(!c||!canDraw(g,i))return [];
+  let value=c==="wild"?1.1:.25*Math.min(5,holdings(g,c));
+  const gains=focus.filter(x=>c===x.color||c==="wild"||(routes[x.i][3]==="gray"&&holdings(g,c)>=holdings(g,x.color))).map(x=>x.rate/(c==="wild"?1.75:1)).sort((a,b)=>b-a);
+  value+=(gains[0]??0)+(gains[1]??0)*.12;
+  return [{i,value:value+random()*.1}];
+ });
+ if(canDraw(g,null))draws.push({i:-1,value:1.8});draws.sort((a,b)=>b.value-a.value);
+ if(draws.length)return {kind:"draw",index:draws[0].i<0?null:draws[0].i};
+ if(best)return {kind:"claim",route:best.i,color:best.color};
+ if(canDrawTickets(g))return {kind:"tickets"};return {kind:"pass"};
+}
+
 export function chooseBotAction(g:Game,difficulty:Difficulty,random:()=>number=Math.random):BotAction|null{
  if(g.ended)return null;
  if(difficulty==="expert")return expertAction(g,random);
  if(difficulty==="hard")return hardAction(g,random);
+ if(difficulty==="normal")return normalAction(g,random);
  const level=tiers[difficulty],p=g.players[g.active],preferred=new Set<number>(),priority=new Map<number,number>();
  const pending=p.tickets.filter(t=>!isTicketConnected(g,g.active,t));
  const normal=level===1;
