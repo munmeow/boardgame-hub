@@ -173,7 +173,7 @@
 @media(max-width:650px){.vr-right-zone .vr-draw-column{grid-template-rows:auto;grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Single-line titles: reserve space for the badge and scale uniformly with card width. */
-.vr-ticket-preview .vr-ticket-title{display:block;box-sizing:border-box;width:100%;padding:2px 16px 3px 0;white-space:nowrap;overflow:hidden;min-height:0;font:bold 4.15cqi/1.2 Georgia,serif;letter-spacing:-.015em;text-align:center}
+.vr-ticket-preview .vr-ticket-title{display:block;box-sizing:border-box;width:100%;padding:2px 16px 3px 0;white-space:nowrap;overflow:hidden;min-height:0;font:bold clamp(10px,7.2cqi,13px)/1.2 Georgia,serif;letter-spacing:-.025em;text-align:center}
 .vr-ticket-preview .vr-ticket-title span{font-size:.85em}
 .vr-prototype .vr-ticket-preview.is-complete{opacity:.56;filter:saturate(.65)}
 .vr-prototype .vr-ticket-preview.is-complete:hover,.vr-prototype .vr-ticket-preview.is-complete:focus-visible{opacity:.85}
