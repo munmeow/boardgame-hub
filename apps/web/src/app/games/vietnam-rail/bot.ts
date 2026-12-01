@@ -161,7 +161,7 @@ export function chooseBotAction(g:Game,difficulty:Difficulty,random:()=>number=M
  const draws=g.market.flatMap((c,i)=>{
   if(!c||!canDraw(g,i))return [];
   let value=c==="wild"?2.5:Math.min(holdings(g,c),5)*.25+.8;
-  if(level>=1){let potential=0;for(let i=0;i<routes.length;i++){const n=routes[i][2];if(n<4||n>p.trains||!available(g,i))continue;const color=bestColor(g,i),missing=n-holdings(g,color)-wilds(g);if(missing<=0||!(c===color||c==="wild"||(routes[i][3]==="gray"&&c!=="wild"&&holdings(g,c)>=holdings(g,color)-1)))continue;potential=Math.max(potential,scores[n]/(missing+1)*(.65+level*.22)*(c==="wild"?.5:1))}value+=potential;}
+  if(level>=1){let potential=0;for(let i=0;i<routes.length;i++){const n=routes[i][2];if(n<4||n>p.trains||!available(g,i))continue;const color=bestColor(g,i),missing=n-holdings(g,color)-wilds(g);if(missing<=0||!(c===color||c==="wild"||(routes[i][3]==="gray"&&holdings(g,c)>=holdings(g,color)-1)))continue;potential=Math.max(potential,scores[n]/(missing+1)*(.65+level*.22)*(c==="wild"?.5:1))}value+=potential;}
   for(const route of target){const n=routes[route][2],color=bestColor(g,route),missing=n-holdings(g,color)-wilds(g);if(missing<=0)continue;if(c===color||c==="wild")value+=Math.min(level===0?4:level===1?3.5:2.5,(priority.get(route)??1)/Math.max(1,missing))*(c==="wild"?.6:1)}
   return [{index:i,value:value+(level===0?random()*2:random()*.1)}]
  });
