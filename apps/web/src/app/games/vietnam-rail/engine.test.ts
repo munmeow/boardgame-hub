@@ -3,7 +3,7 @@ import { setup as initialSetup, resolveTickets, drawTickets, canDrawTickets, min
 import { routes } from "./map";
 function setup(n:number){let g=initialSetup(n);while(g.initialRemaining>0)g=resolveTickets(g,g.pendingTickets.slice(0,2).map(t=>t.id));return g}
 const count=(g:Game)=>g.deck.length+g.discard.length+g.market.filter(c=>c!==null).length+g.players.reduce((s,p)=>s+p.hand.length,0);
-describe("Vietnam Rail train engine",()=>{
+describe("Rail and Ticket train engine",()=>{
  it("deals four cards and conserves all 110 cards",()=>{for(const n of [2,3,4,5]){const g=setup(n);expect(g.players.every(p=>p.hand.length===4&&p.trains===45)).toBe(true);expect(g.market.length).toBe(5);expect(count(g)).toBe(110)}});
  it("blind draws count as one even when wild",()=>{let g=setup(2);g.deck[g.deck.length-1]="wild";g=draw(g,null);expect(g.active).toBe(0);expect(g.draws).toBe(1);g=draw(g,null);expect(g.active).toBe(1);expect(g.draws).toBe(0)});
  it("face-up wild consumes entire turn, cannot be second draw",()=>{let g=setup(2);g.market=["wild","red","blue","green","white"];expect(draw(g,0).active).toBe(1);g=draw(g,1);expect(canDraw(g,0)).toBe(false)});
