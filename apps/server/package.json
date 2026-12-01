@@ -14,7 +14,8 @@
     "pretest": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail",
     "test": "node --test test/*.test.mjs",
     "build:rail": "tsc --target es2022 --module commonjs --moduleResolution node --ignoreDeprecations 6.0 --strict --skipLibCheck --outDir rail-build ../web/src/app/games/vietnam-rail/engine.ts ../web/src/app/games/vietnam-rail/bot.ts && node -e \"require('node:fs').writeFileSync('rail-build/package.json',JSON.stringify({type:'commonjs'}))\"",
-    "test:rail": "node --test test/rail-online.test.mjs"
+    "test:rail": "node --test test/rail-online.test.mjs test/rail-integration.test.mjs",
+    "simulate:rail": "node --test test/rail-simulation.test.mjs"
   },
   "dependencies": {
     "@boardgame-hub/abyss-relay": "0.0.0",

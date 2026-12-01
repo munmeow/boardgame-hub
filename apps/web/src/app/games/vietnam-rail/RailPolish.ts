@@ -22,3 +22,5 @@ export function useRailPolish(game:Game,match:string,seat:number,playing:boolean
  },[game,match,seat,playing,drawEvent]);
  return {placed,notice,log};
 }
+
+export function useAnimatedScores(targets:number[],match:string){const key=targets.join(",");const [shown,setShown]=useState(targets);const current=useRef({match,values:targets});useEffect(()=>{const end=key.split(",").map(Number);if(current.current.match!==match||current.current.values.length!==end.length||window.matchMedia("(prefers-reduced-motion: reduce)").matches){current.current={match,values:end};setShown(end);return}const start=[...current.current.values];if(start.every((n,i)=>n===end[i]))return;const t0=performance.now();let frame=0;const tick=(now:number)=>{const p=Math.min(1,(now-t0)/550),values=end.map((n,i)=>Math.round(start[i]+(n-start[i])*p));current.current={match,values};setShown(values);if(p<1)frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)},[key,match]);return shown}
