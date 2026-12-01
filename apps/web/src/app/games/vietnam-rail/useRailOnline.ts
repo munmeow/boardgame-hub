@@ -23,5 +23,5 @@ export function useRailOnline(enabled:boolean){
  return()=>{window.clearInterval(listTimer);s.disconnect();socket.current=null;pending.current=false};
  },[enabled]);
  function request(event:string,data:Record<string,unknown>={}){const s=socket.current;if(!s?.connected||pending.current)return;pending.current=true;setBusy(true);setError("");s.timeout(8000).emit("rail:"+event,{code:room?.code,...data},(err:Error|null,r:Reply)=>{pending.current=false;setBusy(false);if(err||!r?.ok){setError(r?.error||"Request timed out");return}if(event==="leave"){clear();return}if(r.room)update(r.room);if(r.room&&r.id&&r.token){session.current={code:r.room.code,id:r.id,token:r.token};try{sessionStorage.setItem(KEY,JSON.stringify(session.current))}catch{/* unavailable */}}})}
- return {room,connected,error,busy,publicRooms,request,action:(action:BotAction)=>request("action",{revision:room?.revision,action})};
+ return {room,connected,error,busy,publicRooms,request,action:(action:BotAction)=>request("action",{revision:room?.revision,match:room?.match,action})};
 }
