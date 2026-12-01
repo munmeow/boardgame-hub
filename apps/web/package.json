@@ -11,7 +11,8 @@
     "test": "npm run test -w @boardgame-hub/abyss-relay",
     "test:run": "npm run test:run -w @boardgame-hub/abyss-relay",
     "predev": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
-    "prebuild": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime"
+    "prebuild": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
+    "test:mosaic": "vitest run src/app/games/mosaic"
   },
   "dependencies": {
     "@boardgame-hub/abyss-relay": "0.0.0",
