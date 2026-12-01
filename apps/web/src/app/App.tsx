@@ -1,3 +1,4 @@
+import Mosaic from "./games/mosaic/Mosaic";
 import RailAndTicket from "./games/vietnam-rail/VietnamRail";
 import OnlineSPL from "./games/salt-pepper-lime/OnlineSPL";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -193,6 +194,7 @@ function RailQuickStart() {
 
 export default function App() {
   const [route, setRoute] = useState(() => window.location.hash);
+  const mosaic=route==="#/games/mosaic";
   const railOnline = route === RAIL_ROUTE + "/online" || route.startsWith(RAIL_ROUTE + "/online/");
   const rail = route === RAIL_ROUTE || route === LEGACY_RAIL_ROUTE || railOnline;
   const playing = route === GAME_ROUTE;
@@ -209,8 +211,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = rail ? "Rail and Ticket | Boardgame Hub" : saltPepperLime || splOnline ? "Salt, Pepper, Lime | Boardgame Hub" : playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
-  }, [online, playing, playtest, spicyAid, saltPepperLime, splOnline, rail]);
+    document.title = mosaic ? "Mosaic | Boardgame Hub" : rail ? "Rail and Ticket | Boardgame Hub" : saltPepperLime || splOnline ? "Salt, Pepper, Lime | Boardgame Hub" : playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
+  }, [online, playing, playtest, spicyAid, saltPepperLime, splOnline, rail, mosaic]);
 
   return (
     <div className={`bgh-shell ${(playing || online || splOnline) ? "bgh-shell--playing" : ""}`}>
@@ -222,7 +224,7 @@ export default function App() {
         {(playing || online || splOnline) && <div className="bgh-game-tools"><GameSoundButton /><FullscreenButton /></div>}
         {(playing || online || splOnline) && <a className="bgh-back" href="#/">Game library</a>}
       </header>
-      {rail ? (
+      {mosaic ? <Mosaic/> : rail ? (
         <RailAndTicket key={railOnline ? "online" : "local"} initialMode={railOnline ? "online" : "normal"} />
       ) : playing ? (
         <DeepSeaAdventure />
@@ -305,6 +307,7 @@ export default function App() {
                   <RailQuickStart />
                 </div>
               </article>
+<article className="bgh-game-card"><div className="bgh-cover bgh-cover--mosaic"><div className="mo-cover-grid" aria-hidden="true">{["#24649a","#d6a731","#b74737","#54b7b2","#293b43","#24649a","#d6a731","#b74737","#54b7b2"].map((c,i)=><i key={i} style={{background:c}}/>)}</div><span className="bgh-cover-label">MOSAIC</span></div><div className="bgh-card-body"><p className="bgh-eyebrow">STRATEGY · TILE DRAFTING</p><h3>Mosaic</h3><p>Draft ceramic tiles, complete patterns and build a beautiful wall.</p><div className="bgh-tags"><span>2–4 players</span><span>Prototype</span></div><a className="bgh-primary" href="#/games/mosaic">Play local</a></div></article>
             </div>
           </section>
           <footer className="bgh-footer">Development preview · Online multiplayer.</footer>
