@@ -7,12 +7,13 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "predev": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
+    "predev": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail",
     "dev": "node --watch src/index.mjs",
-    "prestart": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
+    "prestart": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail",
     "start": "node src/index.mjs",
-    "pretest": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
-    "test": "node --test test/*.test.mjs"
+    "pretest": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail",
+    "test": "node --test test/*.test.mjs",
+    "build:rail": "tsc --target es2022 --module commonjs --moduleResolution node --ignoreDeprecations 6.0 --strict --skipLibCheck --outDir rail-build ../web/src/app/games/vietnam-rail/engine.ts ../web/src/app/games/vietnam-rail/bot.ts && node -e \"require('node:fs').writeFileSync('rail-build/package.json',JSON.stringify({type:'commonjs'}))\""
   },
   "dependencies": {
     "@boardgame-hub/abyss-relay": "0.0.0",

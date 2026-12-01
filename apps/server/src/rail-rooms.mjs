@@ -1,0 +1,41 @@
+import {randomBytes} from 'node:crypto';
+import engine from '../rail-build/engine.js';
+import bots from '../rail-build/bot.js';
+const {setup,finalResults}=engine;
+const {applyBotAction,chooseBotAction,difficulties}=bots;
+const token=()=>randomBytes(32).toString('hex');
+export class RailRooms{
+ rooms=new Map();
+ get(code){const r=this.rooms.get(String(code).trim().toUpperCase());if(!r)throw Error('Room not found');return r}
+ member(r,socket){const m=r.members.find(x=>!x.bot&&x.socket===socket);if(!m)throw Error('Not a room member');return m}
+ touch(r){r.revision++;r.touched=Date.now()}
+ host(r,m){if(r.host!==m.id)throw Error('Host only')}
+ create(name,socket){if(this.rooms.size>=250)throw Error('Room limit');let code;do{code=randomBytes(4).toString('hex').toUpperCase()}while(this.rooms.has(code));const r={code,members:[],game:null,revision:0,match:0,touched:Date.now()};const m=this.join(r,name,socket);r.host=m.id;this.rooms.set(code,r);return {r,m}}
+ join(r,name,socket){if(r.game||r.members.length>=5)throw Error('Room full or started');if(typeof name!=='string'||!name.trim()||name.trim().length>24)throw Error('Name must be 1–24 characters');if(r.members.some(m=>m.socket===socket))throw Error('Already joined');const m={id:token(),token:token(),name:name.trim(),socket,bot:false,ready:false};r.members.push(m);this.touch(r);return m}
+ resume(r,t,socket){const m=r.members.find(m=>!m.bot&&!m.left&&m.token===t&&typeof t==='string');if(!m)throw Error('Invalid session');const previous=m.socket;m.socket=socket;this.touch(r);return {m,previous}}
+ disconnect(r,m,leave=false){m.socket=null;if(leave){m.left=true;m.token=null;if(!r.game)r.members=r.members.filter(x=>x!==m)}if(!r.members.some(x=>x.id===r.host&&x.socket)){const next=r.members.find(x=>!x.bot&&x.socket);if(next)r.host=next.id}this.touch(r)}
+ ready(r,m,ready){if(r.game)throw Error('Match started');m.ready=ready===true;this.touch(r)}
+ addBot(r,m,level){this.host(r,m);if(r.game||r.members.length>=5||!difficulties.includes(level))throw Error('Cannot add bot');r.members.push({id:token(),name:level+' Bot',bot:true,level,ready:true});this.touch(r)}
+ remove(r,m,id){this.host(r,m);if(r.game)throw Error('Match started');const target=r.members.find(x=>x.id===id&&x.bot);if(!target)throw Error('Unknown bot');r.members=r.members.filter(x=>x!==target);this.touch(r)}
+ start(r,m){this.host(r,m);if(r.game||r.members.length<2||r.members.some(x=>!x.bot&&(!x.socket||(!x.ready&&x.id!==r.host))))throw Error('Waiting for players');r.game=setup(r.members.length);r.match++;this.touch(r)}
+ rematch(r,m){this.host(r,m);if(!r.game?.ended)throw Error('Match not finished');r.members=r.members.filter(x=>!x.left);r.members.forEach(x=>{x.ready=x.bot});r.game=null;this.touch(r)}
+ act(r,m,revision,a){if(!r.game||r.game.ended||revision!==r.revision||r.members[r.game.active]!==m)throw Error('Not your current turn');if(!a||typeof a!=='object')throw Error('Invalid action');let action;switch(a.kind){case 'draw':if(a.index!==null&&!Number.isInteger(a.index))throw Error('Invalid index');action={kind:'draw',index:a.index};break;case 'claim':if(!Number.isInteger(a.route)||!engine.trainColors.includes(a.color))throw Error('Invalid payment');action={kind:'claim',route:a.route,color:a.color};break;case 'keep':if(!Array.isArray(a.ids)||a.ids.length>3||!a.ids.every(Number.isInteger))throw Error('Invalid tickets');action={kind:'keep',ids:a.ids};break;case 'tickets':case 'pass':action={kind:a.kind};break;default:throw Error('Invalid action')}const next=applyBotAction(r.game,action);if(next===r.game)throw Error('Illegal action');r.game=next;this.touch(r)}
+ view(r,m){const g=r.game,seat=r.members.indexOf(m);return {code:r.code,host:r.host,match:r.match,revision:r.revision,members:r.members.map(({id,name,bot,level,ready,socket,left})=>({id,name,bot,level,ready,connected:bot||!!socket,left})),seat,game:g?{active:g.active,owners:g.owners,draws:g.draws,finalTurns:g.finalTurns,finalTrigger:g.finalTrigger,ended:g.ended,initialRemaining:g.initialRemaining,market:g.market,deck:Array(g.deck.length).fill(null),discard:Array(g.discard.length).fill(null),ticketDeck:Array(g.ticketDeck.length).fill(null),pendingTickets:g.active===seat?g.pendingTickets:[],players:g.players.map((p,i)=>({trains:p.trains,score:p.score,hand:i===seat?p.hand:Array(p.hand.length).fill(null),tickets:i===seat||g.ended?p.tickets:Array(p.tickets.length).fill(null)}))}:null,result:g?.ended?finalResults(g):null}}
+}
+export function registerRail(io){const ns=io.of('/rail'),store=new RailRooms(),jobs=new Map();
+ function publish(r){for(const m of r.members){if(m.socket)ns.sockets.get(m.socket)?.emit('rail:state',store.view(r,m))}schedule(r)}
+ function schedule(r){clearTimeout(jobs.get(r.code));jobs.delete(r.code);if(!r.game||r.game.ended||!r.members.some(m=>m.socket))return;const m=r.members[r.game.active];if(!m.bot&&m.socket)return;const revision=r.revision;const timer=setTimeout(()=>{jobs.delete(r.code);if(store.rooms.get(r.code)!==r||r.revision!==revision)return;try{const a=chooseBotAction(r.game,m.bot?m.level:'normal');store.act(r,m,revision,a);publish(r)}catch(e){console.error('Rail bot action failed',String(e));}},m.bot||m.left?650:30000);jobs.set(r.code,timer)}
+ ns.on('connection',socket=>{let count=0,windowStart=Date.now();const handle=(event,fn)=>socket.on('rail:'+event,(d,ack)=>{if(typeof ack!=='function')return;if(Date.now()-windowStart>10000){count=0;windowStart=Date.now()}if(++count>60){ack({ok:false,error:'Too many requests'});return}try{if(!d||typeof d!=='object')throw Error('Invalid request');ack({ok:true,...fn(d)})}catch(e){ack({ok:false,error:e.message})}});
+ const enter=(r,m)=>{publish(r);return {room:store.view(r,m),id:m.id,token:m.token}};
+ const current=d=>{const r=store.get(d.code);return [r,store.member(r,socket.id)]};
+ const ensureFree=()=>{if([...store.rooms.values()].some(r=>r.members.some(m=>m.socket===socket.id)))throw Error('Leave current room first')};
+ handle('create',d=>{ensureFree();const {r,m}=store.create(d.name,socket.id);return enter(r,m)});
+ handle('join',d=>{ensureFree();const r=store.get(d.code);return enter(r,store.join(r,d.name,socket.id))});
+ handle('resume',d=>{ensureFree();const r=store.get(d.code),{m,previous}=store.resume(r,d.token,socket.id);if(previous&&previous!==socket.id){const old=ns.sockets.get(previous);old?.emit('rail:replaced');old?.disconnect(true)}return enter(r,m)});
+ for(const [event,fn] of Object.entries({ready:(r,m,d)=>store.ready(r,m,d.ready),bot:(r,m,d)=>store.addBot(r,m,d.level),remove:(r,m,d)=>store.remove(r,m,d.id),start:(r,m)=>store.start(r,m),rematch:(r,m)=>store.rematch(r,m),action:(r,m,d)=>store.act(r,m,d.revision,d.action)}))handle(event,d=>{const [r,m]=current(d);fn(r,m,d);publish(r);return {room:store.view(r,m)}});
+ handle('leave',d=>{const [r,m]=current(d);store.disconnect(r,m,true);publish(r);return {}});
+ socket.on('disconnect',()=>{for(const r of store.rooms.values()){const m=r.members.find(m=>m.socket===socket.id);if(m){store.disconnect(r,m);publish(r)}}});
+ });
+ setInterval(()=>{for(const [code,r] of store.rooms){if(!r.members.some(m=>m.socket)&&Date.now()-r.touched>300000){clearTimeout(jobs.get(code));jobs.delete(code);store.rooms.delete(code)}}},60000).unref();
+ return store;
+}
