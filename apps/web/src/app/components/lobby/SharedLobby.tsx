@@ -2,7 +2,7 @@ import {saveNickname} from "../../PlayerProfile";
 import type {CSSProperties,ReactNode} from "react";
 import "./lobby.css";
 export type LobbyLevel="easy"|"normal"|"hard"|"expert";
-export type LobbyTheme="abyss"|"spl"|"rail";
+export type LobbyTheme="abyss"|"spl"|"rail"|"mosaic";
 export const LOBBY_LEVELS:LobbyLevel[]=["easy","normal","hard","expert"];
 const colors:Record<LobbyLevel,string>={easy:"#22c55e",normal:"#38bdf8",hard:"#f59e0b",expert:"#ef4444"};
 const label=(l:LobbyLevel)=>l[0].toUpperCase()+l.slice(1);

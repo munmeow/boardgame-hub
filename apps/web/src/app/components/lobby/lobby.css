@@ -560,3 +560,5 @@
 .shared-lobby .sl-extras>.spl{padding:0;margin:0;width:100%;max-width:none;min-height:0;background:transparent}
 .shared-lobby .sl-extras .spl-experience-settings summary{padding:6px 10px}
 @media(pointer:coarse){.shared-lobby .sl-lobby-player-top input,.shared-lobby .sl-lobby-player-top select,.shared-lobby .sl-bot-select-row select,.shared-lobby .sl-remove-player,.shared-lobby .sl-add-player-button,.shared-lobby .sl-start-adventure-button{min-height:44px}}
+
+.shared-lobby[data-theme=mosaic]{--sl-accent:#eacb83;--sl-panel-border:#426766;--sl-panel:#173b3c;--sl-border:#456b65;--sl-card:#214746;--sl-input-border:#557970;--sl-input:#102d2d;--sl-hover:#2b5551;--sl-star-muted:#466a61;--sl-dashed:#557970;--sl-start:#9f8249;--sl-start-end:#806638}
