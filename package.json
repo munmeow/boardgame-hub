@@ -17,6 +17,8 @@
     "check:engine": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail -w @boardgame-hub/server && npm run test:rail -w @boardgame-hub/server && npm run simulate:rail -w @boardgame-hub/server && npm run build:mosaic -w @boardgame-hub/server && npm run test:mosaic -w @boardgame-hub/server && npm run test:mosaic -w web",
     "test:spl": "npm test -w @boardgame-hub/salt-pepper-lime",
     "simulate:mosaic": "npm run build:mosaic -w @boardgame-hub/server && node --test apps/server/test/mosaic-simulation.test.mjs",
-    "test:framework": "npm test -w @boardgame-hub/game-core"
+    "test:framework": "npm test -w @boardgame-hub/game-core",
+    "build:adapters": "npm run build -w @boardgame-hub/game-core && npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build -w @boardgame-hub/rail-and-ticket && npm run build -w @boardgame-hub/mosaic && npm run build -w @boardgame-hub/game-adapters",
+    "test:adapters": "npm run build:adapters && npm test -w @boardgame-hub/game-adapters"
   }
 }
