@@ -149,3 +149,17 @@
 @media(max-width:550px){.mo-results-dialog{padding:12px}.mo-results-dialog td,.mo-results-dialog th{padding:8px 5px}.mo-results-dialog header h2{font-size:20px}}
 /* Keep scoring details from changing board heights. */
 .mo-game .mo-supply{position:relative}.mo-game .mo-summary{max-height:110px;overflow:auto}.mo-game .mo-scoring-panel{position:absolute;left:8%;right:8%;bottom:4%;z-index:10;box-shadow:0 6px 20px #0005}
+
+/* Printed bonus reference beside the personal floor line. */
+.mo-game .mo-floor-zone{display:flex;align-items:stretch;gap:6px;background:#cdbd9e;border:1px solid #b5a17a;border-radius:6px;padding:3px;flex:none;min-width:0}
+.mo-game .mo-floor-zone>.mo-floor{flex:1;min-width:0;border:0;background:transparent;justify-content:start;padding:3px;grid-template-columns:repeat(7,minmax(0,var(--mo-cell)));width:auto}
+.mo-game .mo-floor-zone .mo-floor .mo-slot{max-width:100%;height:auto;aspect-ratio:1}
+.mo-game .mo-bonus-key{flex:0 0 auto;display:grid;align-content:center;gap:1px;padding:3px 5px;border-left:1px solid #a89572;color:#655538}
+.mo-game .mo-bonus-key>div{display:flex;align-items:center;gap:4px;justify-content:space-between}
+.mo-game .mo-bonus-key svg{width:30px;height:20px;display:block}
+.mo-game .mo-bonus-key b{font-size:13px;color:#386b5a;white-space:nowrap}
+.mo-game .mo-opponent-boards .mo-floor-zone{gap:2px;padding:1px}
+.mo-game .mo-opponent-boards .mo-floor-zone>.mo-floor{padding:1px}
+.mo-game .mo-opponent-boards .mo-bonus-key{display:none}
+.mo-game .mo-own-board .mo-floor-zone>.mo-floor{justify-content:center}
+@media(max-width:650px){.mo-game .mo-bonus-key{padding:1px 3px}.mo-game .mo-bonus-key svg{width:23px;height:16px}.mo-game .mo-bonus-key b{font-size:10px}}
