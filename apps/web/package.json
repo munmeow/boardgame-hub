@@ -10,9 +10,12 @@
     "preview": "vite preview",
     "test": "npm run test -w @boardgame-hub/abyss-relay",
     "test:run": "npm run test:run -w @boardgame-hub/abyss-relay",
-    "predev": "npm run build -w @boardgame-hub/game-core && npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
-    "prebuild": "npm run build -w @boardgame-hub/game-core && npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
-    "test:mosaic": "vitest run src/app/games/mosaic"
+    "predev": "npm run build -w @boardgame-hub/game-core && npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build -w @boardgame-hub/rail-and-ticket && npm run build -w @boardgame-hub/mosaic",
+    "prebuild": "npm run build -w @boardgame-hub/game-core && npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build -w @boardgame-hub/rail-and-ticket && npm run build -w @boardgame-hub/mosaic",
+    "test:mosaic": "vitest run src/app/games/mosaic",
+    "pretest:mosaic": "npm run build -w @boardgame-hub/mosaic",
+    "test:rail": "vitest run src/app/games/vietnam-rail/engine.test.ts",
+    "pretest:rail": "npm run build -w @boardgame-hub/rail-and-ticket"
   },
   "dependencies": {
     "@boardgame-hub/abyss-relay": "0.0.0",
@@ -21,7 +24,9 @@
     "react-dom": "^19.3.1",
     "socket.io-client": "^4.8.4",
     "@boardgame-hub/salt-pepper-lime": "0.0.0",
-    "@boardgame-hub/game-core": "0.0.0"
+    "@boardgame-hub/game-core": "0.0.0",
+    "@boardgame-hub/rail-and-ticket": "0.0.0",
+    "@boardgame-hub/mosaic": "0.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
