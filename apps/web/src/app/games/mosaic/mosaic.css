@@ -163,3 +163,16 @@
 .mo-game .mo-opponent-boards .mo-bonus-key{display:none}
 .mo-game .mo-own-board .mo-floor-zone>.mo-floor{justify-content:center}
 @media(max-width:650px){.mo-game .mo-bonus-key{padding:1px 3px}.mo-game .mo-bonus-key svg{width:23px;height:16px}.mo-game .mo-bonus-key b{font-size:10px}}
+
+/* Larger printed bonuses; do not stretch a single opponent across the entire table. */
+.mo-game .mo-own-board .mo-bonus-key{padding:3px 9px;gap:2px}
+.mo-game .mo-own-board .mo-bonus-key svg{width:46px;height:29px}
+.mo-game .mo-own-board .mo-bonus-key b{font-size:19px;line-height:1.15}
+.mo-game .mo-own-board .mo-floor-zone>.mo-floor{grid-template-columns:repeat(7,minmax(0,var(--mo-cell)));justify-content:start}
+@media(min-width:1001px){
+.mo-game.mo-table-2 .mo-opponent-boards{align-self:start;grid-auto-rows:auto;align-content:start}
+.mo-game.mo-table-2 .mo-opponent-boards>.mo-board{height:auto;display:block;min-height:0}
+.mo-game.mo-table-2 .mo-opponent-boards>.mo-board>.mo-floor-heading{margin-top:5px}
+.mo-game.mo-table-2 .mo-opponent-boards{--mo-cell:clamp(12px,min(calc((100cqw - 43px)/10),36px),36px)}
+}
+@media(max-width:650px){.mo-game .mo-own-board .mo-bonus-key{padding:2px 4px;gap:1px}.mo-game .mo-own-board .mo-bonus-key svg{width:30px;height:20px}.mo-game .mo-own-board .mo-bonus-key b{font-size:14px}}
