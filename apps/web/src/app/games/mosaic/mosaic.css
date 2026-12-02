@@ -98,49 +98,32 @@
 @media(max-width:1000px){.mo-game .mo-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.mo-game .mo-supply{grid-column:1;grid-row:1}.mo-own-board{grid-column:2;grid-row:1;--mo-cell:clamp(12px,calc((100cqw - 53px)/10),48px)}.mo-opponent-boards{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));container-type:normal}.mo-opponent-boards>.mo-board{container-type:inline-size;--mo-cell:clamp(12px,2.3vw,25px)}.mo-game .mo-orbit{width:100%}}
 @media(max-width:650px){.mo-game .mo-layout{grid-template-columns:1fr}.mo-game .mo-supply,.mo-own-board,.mo-opponent-boards{grid-column:1;grid-row:auto}.mo-game .mo-orbit{width:min(100%,440px)}.mo-own-board{--mo-cell:clamp(12px,calc((100cqw - 53px)/10),42px)}.mo-opponent-boards{grid-template-columns:1fr 1fr}.mo-opponent-boards>.mo-board{--mo-cell:clamp(9px,calc((100vw - 100px)/20),22px)}.mo-game .mo-own-board>.mo-board{padding:8px}.mo-game .mo-opponent-boards .mo-board-labels{font-size:7px}}
 
-/* Equal-width personal area: large board above a single row of rivals. */
-@media(min-width:1001px){
-.mo-game.mo-table-2 .mo-layout,.mo-game.mo-table-3 .mo-layout,.mo-game.mo-table-4 .mo-layout{grid-template-columns:minmax(0, .95fr) minmax(0,1.25fr);grid-template-rows:auto auto;gap:9px 14px;align-content:start;align-items:start}
-.mo-game .mo-supply{grid-column:1;grid-row:1/3;align-self:start}
-.mo-game .mo-orbit{width:min(100%,calc(100dvh - 245px));margin-inline:auto}
-.mo-game .mo-own-board{grid-column:2;grid-row:1;--mo-cell:clamp(22px,min(calc((100cqw - 60px)/10),calc((100dvh - 365px)/6)),52px)}
-.mo-game .mo-own-board>.mo-board{padding:9px}
-.mo-game .mo-own-board .mo-board header{padding-bottom:5px;margin-bottom:5px}
-.mo-game .mo-own-board .mo-board-labels{margin-bottom:4px}
-.mo-game .mo-own-board .mo-row{margin-bottom:3px}
-.mo-game .mo-own-board .mo-floor-heading{margin-top:5px}
-.mo-game .mo-own-board .mo-floor{padding:4px}
-.mo-game .mo-own-board .mo-row,.mo-game .mo-own-board .mo-board-labels{grid-template-columns:repeat(2,calc(5 * var(--mo-cell) + 4 * var(--mo-gap)));justify-content:center}
-.mo-game .mo-opponent-boards{grid-column:2;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;--mo-cell:clamp(10px,min(calc((100cqw - 100px)/30),calc((100dvh - 265px)/21)),25px)}
-.mo-game .mo-opponent-boards.mo-opponents-1{grid-template-columns:minmax(0,1fr);--mo-cell:clamp(12px,calc((100dvh - 265px)/21),25px)}
-.mo-game .mo-opponent-boards.mo-opponents-2{grid-template-columns:repeat(2,minmax(0,1fr));--mo-cell:clamp(10px,min(calc((100cqw - 70px)/20),calc((100dvh - 265px)/21)),25px)}
-.mo-game .mo-opponent-boards .mo-row,.mo-game .mo-opponent-boards .mo-board-labels{grid-template-columns:repeat(2,calc(5 * var(--mo-cell) + 4 * var(--mo-gap)));justify-content:center}
-.mo-game .mo-opponent-boards .mo-board header strong{font-size:11px}
-.mo-game .mo-opponent-boards .mo-board header>b{font-size:19px}
-}
-@media(min-width:1001px) and (max-height:800px){
-.mo-game .mo-own-board{--mo-cell:clamp(17px,min(calc((100cqw - 60px)/10),calc((100dvh - 375px)/7)),42px)}
-.mo-game .mo-opponent-boards{--mo-cell:clamp(9px,min(calc((100cqw - 100px)/30),calc((100dvh - 300px)/24)),20px)}
-.mo-game .mo-own-board .mo-board header strong{font-size:18px}
-.mo-game .mo-own-board .mo-board header>b{font-size:28px}
-.mo-game .mo-own-board .mo-floor-heading,.mo-game .mo-own-board .mo-floor small{font-size:10px}
-}
-
 /* Compact table: center all available tiles, remove selection panel, balance both sides. */
 .mo-game .mo-center-hub{display:flex;align-items:center;justify-content:center;padding:6%}
 .mo-game .mo-center-label{position:absolute;top:16%;left:50%;transform:translateX(-50%);margin:0}
 .mo-game .mo-center-hub .mo-center{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;gap:3px;width:100%;max-height:72%;padding:2px;overflow-y:auto}
 .mo-game .mo-center-hub .mo-center>button,.mo-game .mo-center-hub .mo-center>.mo-tile{flex:0 0 calc((100% - 15px)/6);width:calc((100% - 15px)/6);min-width:0}
 .mo-game .mo-center-hub .mo-center>button .mo-tile{width:100%}
+
+/* Desktop: left factory, fixed personal board in the middle, vertical rivals on the right. */
 @media(min-width:1001px){
-.mo-game.mo-table-2 .mo-layout,.mo-game.mo-table-3 .mo-layout,.mo-game.mo-table-4 .mo-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 12px}
-.mo-game .mo-orbit{width:min(100%,calc(100dvh - 178px))}
-.mo-game .mo-own-board{--mo-cell:clamp(20px,min(calc((100cqw - 56px)/10),calc((100dvh - 340px)/6)),58px)}
-.mo-game .mo-own-board>.mo-board{width:fit-content;min-width:min(100%,calc(10 * var(--mo-cell) + 8 * var(--mo-gap) + var(--mo-board-gap) + 24px));max-width:100%;margin-inline:auto}
-.mo-game .mo-opponent-boards{width:min(100%,calc(10 * clamp(20px,min(calc((100cqw - 56px)/10),calc((100dvh - 340px)/6)),58px) + 57px));justify-self:center;--mo-cell:clamp(9px,min(calc((100cqw - 102px)/30),calc((100dvh - 300px)/24)),25px)}
-.mo-game .mo-own-board .mo-floor{min-width:0}
-}
-@media(min-width:1001px) and (max-height:800px){
-.mo-game .mo-own-board{--mo-cell:clamp(17px,min(calc((100cqw - 56px)/10),calc((100dvh - 360px)/7)),46px)}
-.mo-game .mo-opponent-boards{width:min(100%,calc(10 * clamp(17px,min(calc((100cqw - 56px)/10),calc((100dvh - 360px)/7)),46px) + 57px))}
+.mo-game.mo-table-2 .mo-layout,.mo-game.mo-table-3 .mo-layout,.mo-game.mo-table-4 .mo-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.60fr);grid-template-rows:auto;gap:10px;align-items:start}
+.mo-game .mo-supply{grid-column:1;grid-row:1;padding:5px}
+.mo-game .mo-orbit{width:min(100%,calc(100dvh - 190px))}
+.mo-game .mo-own-board{grid-column:2;grid-row:1;--mo-cell:clamp(16px,min(calc((100cqw - 57px)/10),calc((100dvh - 300px)/6)),56px)}
+.mo-game .mo-own-board>.mo-board{width:100%;padding:9px}
+.mo-game .mo-own-board .mo-row,.mo-game .mo-own-board .mo-board-labels,.mo-game .mo-opponent-boards .mo-row,.mo-game .mo-opponent-boards .mo-board-labels{grid-template-columns:repeat(2,calc(5 * var(--mo-cell) + 4 * var(--mo-gap)));justify-content:center}
+.mo-game .mo-opponent-boards{grid-column:3;grid-row:1;grid-template-columns:minmax(0,1fr);width:100%;gap:6px;--mo-cell:clamp(9px,min(calc((100cqw - 43px)/10),calc((100dvh - 420px)/18)),27px)}
+.mo-game .mo-opponent-boards .mo-board{padding:4px}
+.mo-game .mo-opponent-boards .mo-board header{padding-bottom:2px;margin-bottom:1px}
+.mo-game .mo-opponent-boards .mo-board header div small{font-size:8px;line-height:9px}
+.mo-game .mo-opponent-boards .mo-board header strong{font-size:11px;line-height:12px}
+.mo-game .mo-opponent-boards .mo-board header>b{font-size:19px}
+.mo-game .mo-opponent-boards .mo-board-labels{font-size:8px;line-height:9px;margin-bottom:1px}
+.mo-game .mo-opponent-boards .mo-row{margin-bottom:1px}
+.mo-game .mo-opponent-boards .mo-floor-heading{margin:1px 0;font-size:8px;line-height:9px}
+.mo-game .mo-opponent-boards .mo-floor{padding:1px}
+.mo-game .mo-opponent-boards .mo-floor small{font-size:8px;line-height:9px}
+.mo-game .mo-opponent-boards.mo-opponents-1{--mo-cell:clamp(12px,min(calc((100cqw - 43px)/10),calc((100dvh - 260px)/6)),28px)}
+.mo-game .mo-opponent-boards.mo-opponents-2{--mo-cell:clamp(10px,min(calc((100cqw - 43px)/10),calc((100dvh - 320px)/12)),27px)}
 }
