@@ -1,0 +1,20 @@
+import type { GameDefinition, MatchMode } from "./types.js";
+export const GAMES = [
+  { id:"abyss-relay", name:"Abyss Relay", category:"STRATEGY · PUSH YOUR LUCK", description:"Explore the depths, recover relics and make it back before the shared air supply runs out.", minPlayers:2,maxPlayers:6,localRoute:"#/games/abyss-relay",onlineRoute:"#/rooms",hubTools:{local:true,online:true}},
+  { id:"salt-pepper-lime",name:"Salt, Pepper, Lime",category:"BLUFFING · HAND MANAGEMENT",description:"Play a card face down, declare its value and flavor, and challenge your rivals.",minPlayers:2,maxPlayers:6,localRoute:"#/games/salt-pepper-lime",onlineRoute:"#/games/salt-pepper-lime/online",hubTools:{local:false,online:true}},
+  { id:"rail-and-ticket",name:"Rail and Ticket",category:"STRATEGY · ROUTE BUILDING",description:"Build railway routes across Vietnam, connect destinations and complete tickets to earn points.",minPlayers:2,maxPlayers:5,localRoute:"#/games/rail-and-ticket",onlineRoute:"#/games/rail-and-ticket/online",legacyLocalRoutes:["#/games/vietnam-rail"],hubTools:{local:false,online:false}},
+  { id:"mosaic",name:"Mosaic",category:"STRATEGY · TILE DRAFTING",description:"Draft ceramic tiles, complete patterns and build a beautiful wall.",minPlayers:2,maxPlayers:4,localRoute:"#/games/mosaic",onlineRoute:"#/games/mosaic/online",hubTools:{local:false,online:false}},
+] as const satisfies readonly GameDefinition[];
+export type GameId = typeof GAMES[number]["id"];
+export function getGame(id: GameId): GameDefinition {
+  const game = GAMES.find(g => g.id === id);
+  if (!game) throw new Error("Unknown game: " + id);
+  return game;
+}
+export function resolveGameRoute(route: string): {game:GameDefinition; mode:MatchMode} | null {
+  for (const game of GAMES as readonly GameDefinition[]) {
+    if (route === game.onlineRoute || route.startsWith(game.onlineRoute + "/")) return {game,mode:"online"};
+    if (route === game.localRoute || game.legacyLocalRoutes?.includes(route)) return {game,mode:"local"};
+  }
+  return null;
+}

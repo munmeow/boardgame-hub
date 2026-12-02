@@ -1,3 +1,4 @@
+import {GAMES,resolveGameRoute,type GameId} from "@boardgame-hub/game-core";
 import Mosaic from "./games/mosaic/Mosaic";
 import RailAndTicket from "./games/vietnam-rail/VietnamRail";
 import OnlineSPL from "./games/salt-pepper-lime/OnlineSPL";
@@ -15,12 +16,8 @@ import CardPlaytest from "./games/card-playtest/CardPlaytest";
 import SaltPepperLime from "./games/salt-pepper-lime/SaltPepperLime";
 import { CardFace, CardBack, TrophyCard, WorldEndCard } from "./games/salt-pepper-lime/GeometricCards";
 
-const RAIL_ROUTE = "#/games/rail-and-ticket";
-const LEGACY_RAIL_ROUTE = "#/games/vietnam-rail";
-const GAME_ROUTE = "#/games/abyss-relay";
 const SPICY_AID_ROUTE = "#/tools/spicy";
 const PLAYTEST_ROUTE = "#/games/card-playtest";
-const SPL_ROUTE = "#/games/salt-pepper-lime";
 
 
 const GUIDE = [
@@ -192,18 +189,39 @@ function RailQuickStart() {
  return <><button className="bgh-rules-link" type="button" aria-haspopup="dialog" aria-controls="rail-how-to-play" onClick={()=>dialog.current?.showModal()}>How to play</button><dialog ref={dialog} className="bgh-rules bgh-rail-rules" id="rail-how-to-play" aria-labelledby="rail-rules-title" onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}><header className="bgh-rules-header"><div><p className="bgh-eyebrow">QUICK START · RAIL AND TICKET</p><h2 id="rail-rules-title">How to play</h2></div><button className="bgh-rules-close" onClick={()=>dialog.current?.close()}>Close</button></header><div className="bgh-rules-body"><div className="bgh-rules-grid">{rules.map(([title,summary,detail],i)=><article className="bgh-rule" key={title}><header className="bgh-rule-heading"><span className="bgh-rule-number">0{i+1}</span><div className="bgh-rule-copy"><h3>{title}</h3><p>{summary}</p></div></header><div className="bgh-rule-detail"><p>{detail}</p></div></article>)}</div></div></dialog></>;
 }
 
+const gameCovers:Record<GameId,ReactNode>={
+"abyss-relay": <div className="bgh-cover" aria-hidden="true">
+                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
+                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
+                  <div className="bgh-cover-mark">◆</div>
+                  <span className="bgh-cover-label">ABYSS RELAY</span>
+                </div>,
+"salt-pepper-lime": <div className="bgh-cover bgh-cover--spl" aria-hidden="true">
+                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
+                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
+                  <div className="bgh-cover-mark bgh-cover-mark--spl">
+                    <span className="bgh-spl-gem bgh-spl-gem--salt" />
+                    <span className="bgh-spl-gem bgh-spl-gem--pepper" />
+                    <span className="bgh-spl-gem bgh-spl-gem--lime" />
+                  </div>
+                  <span className="bgh-cover-label">SALT PEPPER LIME</span>
+                </div>,
+"rail-and-ticket": <div className="bgh-cover bgh-cover--rail" aria-hidden="true">
+                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
+                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
+                  <svg className="bgh-rail-mark" viewBox="0 0 120 52" fill="none"><path d="M8 43H112" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/><g fill="currentColor"><rect x="10" y="15" width="28" height="20" rx="3"/><rect x="46" y="15" width="28" height="20" rx="3"/><rect x="82" y="8" width="28" height="27" rx="3"/>{[17,31,53,67,89,103].map(x=><circle key={x} cx={x} cy="39" r="4"/>)}</g><path d="M38 30H46M74 30H82" stroke="currentColor" strokeWidth="3"/><rect x="88" y="13" width="15" height="9" rx="2" fill="#302619"/></svg>
+                  <span className="bgh-cover-label">RAIL AND TICKET</span>
+                </div>,
+"mosaic": <div className="bgh-cover bgh-cover--mosaic"><div className="mo-cover-grid" aria-hidden="true">{["#24649a","#d6a731","#b74737","#54b7b2","#293b43","#24649a","#d6a731","#b74737","#54b7b2"].map((c,i)=><i key={i} style={{background:c}}/>)}</div><span className="bgh-cover-label">MOSAIC</span></div>
+};
 export default function App() {
   const [route, setRoute] = useState(() => window.location.hash);
-  const mosaicOnline=route==="#/games/mosaic/online"||route.startsWith("#/games/mosaic/online/");
-  const mosaic=route==="#/games/mosaic"||mosaicOnline;
-  const railOnline = route === RAIL_ROUTE + "/online" || route.startsWith(RAIL_ROUTE + "/online/");
-  const rail = route === RAIL_ROUTE || route === LEGACY_RAIL_ROUTE || railOnline;
-  const playing = route === GAME_ROUTE;
-  const online = route.startsWith("#/rooms");
-  const splOnline = route === SPL_ROUTE+'/online' || route.startsWith(SPL_ROUTE+'/online/');
-  const spicyAid = route === SPICY_AID_ROUTE;
-  const playtest = route === PLAYTEST_ROUTE;
-  const saltPepperLime = route === SPL_ROUTE;
+  const selected=resolveGameRoute(route);
+  const gameId=selected?.game.id as GameId|undefined;
+  const online=selected?.mode==="online";
+  const hubTools=selected?selected.game.hubTools[selected.mode]:false;
+  const spicyAid=route===SPICY_AID_ROUTE;
+  const playtest=route===PLAYTEST_ROUTE;
 
   useEffect(() => {
     const sync = () => setRoute(window.location.hash);
@@ -212,30 +230,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = mosaic ? "Mosaic | Boardgame Hub" : rail ? "Rail and Ticket | Boardgame Hub" : saltPepperLime || splOnline ? "Salt, Pepper, Lime | Boardgame Hub" : playtest ? "Bàn chơi thử | Boardgame Hub" : spicyAid ? "Hỗ trợ chơi Spicy | Boardgame Hub" : playing || online ? "Abyss Relay | Boardgame Hub" : "Boardgame Hub";
-  }, [online, playing, playtest, spicyAid, saltPepperLime, splOnline, rail, mosaic]);
+    document.title=selected?selected.game.name+" | Boardgame Hub":playtest?"Bàn chơi thử | Boardgame Hub":spicyAid?"Hỗ trợ chơi Spicy | Boardgame Hub":"Boardgame Hub";
+  }, [selected?.game.name,playtest,spicyAid]);
 
   return (
-    <div className={`bgh-shell ${(playing || online || splOnline) ? "bgh-shell--playing" : ""}`}>
+    <div className={`bgh-shell ${hubTools ? "bgh-shell--playing" : ""}`}>
       <header className="bgh-header">
         <a className="bgh-brand" href="#/">
           <span className="bgh-logo" aria-hidden="true">◆</span>
           <span>Boardgame Hub</span>
         </a>
-        {(playing || online || splOnline) && <div className="bgh-game-tools"><GameSoundButton /><FullscreenButton /></div>}
-        {(playing || online || splOnline) && <a className="bgh-back" href="#/">Game library</a>}
+        {hubTools && <div className="bgh-game-tools"><GameSoundButton /><FullscreenButton /></div>}
+        {hubTools && <a className="bgh-back" href="#/">Game library</a>}
       </header>
-      {mosaic ? <Mosaic key={mosaicOnline?"online":"local"} online={mosaicOnline}/> : rail ? (
-        <RailAndTicket key={railOnline ? "online" : "local"} initialMode={railOnline ? "online" : "normal"} />
-      ) : playing ? (
-        <DeepSeaAdventure />
-      ) : online ? (
-        <PrivateRooms />
-      ) : splOnline ? (
-        <OnlineSPL />
-      ) : saltPepperLime ? (
-        <SaltPepperLime />
-      ) : spicyAid ? (
+      {gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
         <SpicyAid />
       ) : playtest ? (
         <CardPlaytest />
@@ -249,66 +257,18 @@ export default function App() {
           <section aria-labelledby="bgh-games-title">
             <h2 id="bgh-games-title">Available games</h2>
             <div className="bgh-grid">
-              <article className="bgh-game-card">
-                <div className="bgh-cover" aria-hidden="true">
-                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
-                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
-                  <div className="bgh-cover-mark">◆</div>
-                  <span className="bgh-cover-label">ABYSS RELAY</span>
-                </div>
+              {GAMES.map(game=><article key={game.id} className={"bgh-game-card"+(game.id==="salt-pepper-lime"?" bgh-spl-entry":game.id==="rail-and-ticket"?" bgh-rail-entry":"")}>
+                {gameCovers[game.id]}
                 <div className="bgh-card-body">
-                  <p className="bgh-eyebrow">STRATEGY · PUSH YOUR LUCK</p>
-                  <h3>Abyss Relay</h3>
-                  <p>Explore the depths, recover relics and make it back before the shared air supply runs out.</p>
-                  <div className="bgh-tags"><span>2–6 players</span><span>Local &amp; bots</span></div>
-                  <a className="bgh-primary" href={GAME_ROUTE}>Play local</a>
-                  <a className="bgh-primary" href="#/rooms">Create / Join Room</a>
-                  <QuickStart />
+                  <p className="bgh-eyebrow">{game.category}</p>
+                  <h3>{game.name}</h3>
+                  <p>{game.description}</p>
+                  <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>Local &amp; bots</span></div>
+                  <a className="bgh-primary" href={game.localRoute}>Play local</a>
+                  <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>
+                  {game.id==="abyss-relay"?<QuickStart/>:game.id==="salt-pepper-lime"?<SPLQuickStart/>:game.id==="rail-and-ticket"?<RailQuickStart/>:null}
                 </div>
-              </article>
-              <article className="bgh-game-card bgh-spl-entry">
-                <div className="bgh-cover bgh-cover--spl" aria-hidden="true">
-                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
-                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
-                  <div className="bgh-cover-mark bgh-cover-mark--spl">
-                    <span className="bgh-spl-gem bgh-spl-gem--salt" />
-                    <span className="bgh-spl-gem bgh-spl-gem--pepper" />
-                    <span className="bgh-spl-gem bgh-spl-gem--lime" />
-                  </div>
-                  <span className="bgh-cover-label">SALT PEPPER LIME</span>
-                </div>
-
-                <div className="bgh-card-body">
-                  <p className="bgh-eyebrow">BLUFFING · HAND MANAGEMENT</p>
-                  <h3>Salt, Pepper, Lime</h3>
-                  <p>Play a card face down, declare its value and flavor, and challenge your rivals.</p>
-                  <div className="bgh-tags">
-                    <span>2–6 players</span>
-                    <span>Local &amp; bots</span>
-                  </div>
-                  <a className="bgh-primary" href={SPL_ROUTE}>Play local</a>
-                <a className="bgh-primary" href="#/games/salt-pepper-lime/online">Create / Join Room</a>
-                <SPLQuickStart />
-                </div>
-              </article>
-              <article className="bgh-game-card bgh-rail-entry">
-                <div className="bgh-cover bgh-cover--rail" aria-hidden="true">
-                  <div className="bgh-cover-ring bgh-cover-ring--outer" />
-                  <div className="bgh-cover-ring bgh-cover-ring--inner" />
-                  <svg className="bgh-rail-mark" viewBox="0 0 120 52" fill="none"><path d="M8 43H112" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/><g fill="currentColor"><rect x="10" y="15" width="28" height="20" rx="3"/><rect x="46" y="15" width="28" height="20" rx="3"/><rect x="82" y="8" width="28" height="27" rx="3"/>{[17,31,53,67,89,103].map(x=><circle key={x} cx={x} cy="39" r="4"/>)}</g><path d="M38 30H46M74 30H82" stroke="currentColor" strokeWidth="3"/><rect x="88" y="13" width="15" height="9" rx="2" fill="#302619"/></svg>
-                  <span className="bgh-cover-label">RAIL AND TICKET</span>
-                </div>
-                <div className="bgh-card-body">
-                  <p className="bgh-eyebrow">STRATEGY · ROUTE BUILDING</p>
-                  <h3>Rail and Ticket</h3>
-                  <p>Build railway routes across Vietnam, connect destinations and complete tickets to earn points.</p>
-                  <div className="bgh-tags"><span>2–5 players</span><span>Local &amp; bots</span></div>
-                  <a className="bgh-primary" href={RAIL_ROUTE}>Play local</a>
-                  <a className="bgh-primary" href={RAIL_ROUTE+"/online"}>Create / Join Room</a>
-                  <RailQuickStart />
-                </div>
-              </article>
-<article className="bgh-game-card"><div className="bgh-cover bgh-cover--mosaic"><div className="mo-cover-grid" aria-hidden="true">{["#24649a","#d6a731","#b74737","#54b7b2","#293b43","#24649a","#d6a731","#b74737","#54b7b2"].map((c,i)=><i key={i} style={{background:c}}/>)}</div><span className="bgh-cover-label">MOSAIC</span></div><div className="bgh-card-body"><p className="bgh-eyebrow">STRATEGY · TILE DRAFTING</p><h3>Mosaic</h3><p>Draft ceramic tiles, complete patterns and build a beautiful wall.</p><div className="bgh-tags"><span>2–4 players</span><span>Local &amp; bots</span></div><a className="bgh-primary" href="#/games/mosaic">Play local</a><a className="bgh-primary" href="#/games/mosaic/online">Create / Join Room</a></div></article>
+              </article>)}
             </div>
           </section>
           <footer className="bgh-footer">Development preview · Online multiplayer.</footer>

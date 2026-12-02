@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "test": "npm run test -w @boardgame-hub/abyss-relay",
     "test:run": "npm run test:run -w @boardgame-hub/abyss-relay",
-    "predev": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
-    "prebuild": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
+    "predev": "npm run build -w @boardgame-hub/game-core && npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
+    "prebuild": "npm run build -w @boardgame-hub/game-core && npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime",
     "test:mosaic": "vitest run src/app/games/mosaic"
   },
   "dependencies": {
@@ -20,7 +20,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "socket.io-client": "^4.8.4",
-    "@boardgame-hub/salt-pepper-lime": "0.0.0"
+    "@boardgame-hub/salt-pepper-lime": "0.0.0",
+    "@boardgame-hub/game-core": "0.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
