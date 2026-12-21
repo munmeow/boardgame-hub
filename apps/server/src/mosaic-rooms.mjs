@@ -1,3 +1,5 @@
+import {gameBotWorkers} from './bots/worker-pool.mjs';
+import {createRoomBotJobs} from './bots/room-bot-jobs.mjs';
 import {PersistentSeatRooms} from './room-lifecycle.mjs';
 import {registerSeatSocket} from './room-seat-socket.mjs';
 import * as engine from '@boardgame-hub/mosaic/engine';
@@ -8,7 +10,6 @@ import * as scoring from '@boardgame-hub/mosaic/scoring';
 const {planRound}=scoring;
 import * as timing from '@boardgame-hub/mosaic/timing';
 const {MOSAIC_TIMING,scoreStepMs}=timing;
-import {Worker} from 'node:worker_threads';
 export const MOSAIC_GRACE_MS=60_000;
 export class MosaicRooms extends PersistentSeatRooms{
  constructor(path,{now}={}){super(path,{table:'mosaic_rooms',capacity:4,difficulties,graceMs:MOSAIC_GRACE_MS,now})}
@@ -20,15 +21,40 @@ export class MosaicRooms extends PersistentSeatRooms{
  view(r,m){const g=r.game;return {code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,drawEvent:r.drawEvent??null,seat:r.members.indexOf(m),members:r.members.map(x=>({id:x.id,name:x.name,bot:x.bot,level:x.level,ready:x.ready,connected:x.bot||!!x.socket,left:x.left,takeover:this.takeover(x),disconnectedAt:x.disconnectedAt??null})),game:g?{...g,bag:Array(g.bag.length).fill(null),discard:Array(g.discard.length).fill(null)}:null,scoring:r.scoring?{steps:r.scoring.plan.steps,roundSteps:r.scoring.plan.roundSteps,final:r.scoring.plan.next.phase==='finished',elapsed:this.now()-r.scoring.start,remaining:Math.max(0,r.scoring.end-this.now())}:null}}
 }
 export function registerMosaic(io,path,options){
- const ns=io.of('/mosaic'),store=new MosaicRooms(path,options),jobs=new Map(),workers=new Map();let activeWorkers=0;
+ const ns=io.of('/mosaic'),store=new MosaicRooms(path,options),jobs=new Map(),bots=createRoomBotJobs(gameBotWorkers);
  function publish(r){for(const m of r.members)if(m.socket)ns.sockets.get(m.socket)?.emit('mosaic:state',store.view(r,m));schedule(r)}
- function schedule(r){clearTimeout(jobs.get(r.code));jobs.delete(r.code);if(!r.members.some(m=>m.socket))return;
- const now=store.now(),g=r.game,m=g?.phase==='draft'?r.members[g.active]:null,deadlines=store.graceDeadlines(r);
- const botDue=m&&(m.bot||store.takeover(m,now))&&!workers.has(r.code)?now+MOSAIC_TIMING.draft:Infinity;
- const due=Math.min(botDue,r.scoring?.end??Infinity,...deadlines);if(!Number.isFinite(due))return;const revision=r.revision;
- jobs.set(r.code,setTimeout(()=>{jobs.delete(r.code);if(store.rooms.get(r.code)!==r||r.revision!==revision)return;if(store.expire(r)){publish(r);return}if(r.scoring&&r.scoring.end<=store.now()){store.finish(r);publish(r);return}if(m&&botDue<=store.now()&&(m.bot||store.takeover(m))){if(activeWorkers>=2){schedule(r);return}let worker;try{worker=new Worker(new URL('./mosaic-bot-worker.mjs',import.meta.url),{workerData:{game:r.game,level:m.bot?m.level:'normal'}})}catch(e){const a=legalActions(r.game)[0];if(a)store.act(r,m,r.revision,a,r.match);publish(r);return}
- activeWorkers++;workers.set(r.code,worker);let done=false;const finish=(a)=>{if(done)return;done=true;clearTimeout(timeout);activeWorkers--;workers.delete(r.code);void worker.terminate();if(store.rooms.get(r.code)!==r)return;if(r.revision===revision&&r.game?.phase==='draft'&&r.members[r.game.active]===m&&(m.bot||store.takeover(m))){try{store.act(r,m,revision,a??legalActions(r.game)[0],r.match)}catch{try{store.act(r,m,revision,legalActions(r.game)[0],r.match)}catch(e){console.error('Mosaic bot failed',e)}}}publish(r)};const timeout=setTimeout(()=>finish(null),15000);worker.on('message',msg=>{if(msg?.kind==='mosaic:bot')finish(msg.action)});worker.once('error',()=>finish(null));worker.once('exit',()=>finish(null));schedule(r);return}schedule(r)},Math.max(1,due-now)))}
+ function schedule(r){
+  clearTimeout(jobs.get(r.code));jobs.delete(r.code);
+  const pending=bots.hasCurrent(r.code);
+  if(!r.members.some(m=>m.socket))return;
+  const now=store.now(),g=r.game,m=g?.phase==='draft'?r.members[g.active]:null;
+  const deadlines=store.graceDeadlines(r);
+  const botDue=m&&(m.bot||store.takeover(m,now))&&!pending?now+MOSAIC_TIMING.draft:Infinity;
+  const due=Math.min(botDue,r.scoring?.end??Infinity,...deadlines);if(!Number.isFinite(due))return;
+  const revision=r.revision,match=r.match;
+  jobs.set(r.code,setTimeout(()=>{
+   jobs.delete(r.code);if(store.rooms.get(r.code)!==r||r.revision!==revision)return;
+   if(store.expire(r)){publish(r);return}
+   if(r.scoring&&r.scoring.end<=store.now()){store.finish(r);publish(r);return}
+   if(m&&botDue<=store.now()&&(m.bot||store.takeover(m))){
+    const isCurrent=()=>store.rooms.get(r.code)===r&&r.revision===revision&&r.match===match&&
+      r.members.some(x=>x.socket)&&r.game?.phase==='draft'&&r.members[r.game.active]===m&&(m.bot||store.takeover(m));
+    const finish=(error,action)=>{
+     if(!isCurrent())return;
+     if(error?.code==='queue-full'||error?.code==='queue-timeout'){schedule(r);return}
+     try{store.act(r,m,revision,action??legalActions(r.game)[0],match)}catch{
+      try{store.act(r,m,revision,legalActions(r.game)[0],match)}catch(e){console.error('Mosaic bot failed',e)}
+     }
+     publish(r);
+    };
+    try{bots.start(r.code,'mosaic',{game:r.game,level:m.bot?m.level:'normal'},isCurrent,finish)}
+    catch(error){finish(error)}
+   }
+   // Grace and scoring deadlines stay independent of queued bot decisions.
+   schedule(r);
+  },Math.max(1,due-now)));
+ }
  registerSeatSocket(ns,'mosaic',store,{publish,onEnter:r=>{if(r.scoring&&r.scoring.end<=store.now())store.finish(r)}});
- const sweep=setInterval(()=>{for(const [code,r] of store.rooms){if(!r.members.some(m=>m.socket)&&store.now()-r.touched>(r.game?7*86400000:3600000)){clearTimeout(jobs.get(code));jobs.delete(code);store.delete(code)}}},60000);sweep.unref();
- const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);for(const t of jobs.values())clearTimeout(t);for(const w of workers.values())void w.terminate();store.rooms.clear();close()};return store
+ const sweep=setInterval(()=>{for(const [code,r] of store.rooms){if(!r.members.some(m=>m.socket)&&store.now()-r.touched>(r.game?7*86400000:3600000)){clearTimeout(jobs.get(code));jobs.delete(code);bots.cancel(code);store.delete(code)}}},60000);sweep.unref();
+ const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);for(const t of jobs.values())clearTimeout(t);bots.close();jobs.clear();store.rooms.clear();close()};return store
 }
