@@ -1,1 +1,1 @@
-import {parentPort,workerData} from 'node:worker_threads';import bots from '../mosaic-build/bot.js';parentPort.postMessage({kind:'mosaic:bot',action:bots.chooseAction(workerData.game,workerData.level)});
+import {parentPort,workerData} from 'node:worker_threads';import * as bots from '@boardgame-hub/mosaic/bot';parentPort.postMessage({kind:'mosaic:bot',action:bots.chooseAction(workerData.game,workerData.level)});

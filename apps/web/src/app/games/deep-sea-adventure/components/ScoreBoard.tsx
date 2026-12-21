@@ -1,3 +1,4 @@
+import {MatchResults} from "../../../ui/MatchResults";
 
 import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
@@ -288,15 +289,14 @@ export default function ScoreBoard({
 
       {isFinal && <Confetti />}
 
-      <section
+      <MatchResults
         key={isFinal ? "final-results" : "dive-results"}
         className={[
           "dsa-result-modal",
           isFinal ? "dsa-result-modal--final" : "",
         ].join(" ")}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dsa-result-title"
+        modal
+        labelledBy="dsa-result-title"
       >
         <header className="dsa-result-header">
           <span className="dsa-result-eyebrow">
@@ -519,7 +519,7 @@ export default function ScoreBoard({
                 : "Next Dive →"}
           </button>
         </footer>
-      </section>
+      </MatchResults>
     </div>,
     document.querySelector(".bgh-shell") ?? document.body,
   );

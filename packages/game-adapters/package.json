@@ -1,0 +1,26 @@
+{
+  "name": "@boardgame-hub/game-adapters",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@boardgame-hub/game-core": "0.0.0",
+    "@boardgame-hub/abyss-relay": "0.0.0",
+    "@boardgame-hub/salt-pepper-lime": "0.0.0",
+    "@boardgame-hub/rail-and-ticket": "0.0.0",
+    "@boardgame-hub/mosaic": "0.0.0"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

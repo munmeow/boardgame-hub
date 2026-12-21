@@ -3,7 +3,7 @@ test('room, private state, turn validation, reconnect and bots',()=>{const s=new
 
 test('public room list respects visibility, capacity and match state',()=>{const s=new RailRooms();s.create('Private','p');const {r,m}=s.create('Public','a','public');assert.deepEqual(s.listPublic(),[{code:r.code,seats:1}]);s.addBot(r,m,'normal');s.start(r,m);assert.deepEqual(s.listPublic(),[]);assert.throws(()=>s.create('X','x','bad'));});
 
-import railEngine from '../rail-build/engine.js';
+import * as railEngine from '@boardgame-hub/rail-and-ticket/engine';
 const {setup:railSetup,draw:railDraw,resolveTickets:railKeep,trainColors:railColors,claim:railClaim,claimOptions:railOptions}=railEngine;
 function assertInventory(g){const all=[...g.deck,...g.discard,...g.market.filter(Boolean),...g.players.flatMap(p=>p.hand)];assert.equal(all.length,110);for(const c of [...railColors,'wild'])assert.equal(all.filter(x=>x===c).length,c==='wild'?14:12,c)}
 function readyRail(){let g=railSetup(2);while(g.initialRemaining)g=railKeep(g,g.pendingTickets.slice(0,2).map(t=>t.id));return g}

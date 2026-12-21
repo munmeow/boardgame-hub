@@ -1,12 +1,22 @@
+import {asHistoryObject,createMatchHistory,finite,isFiniteNumber} from "../../experience/history";
 import {useEffect,useRef,useState} from "react";
 import {isTicketConnected,type Game,type FinalResult} from "./engine";
 import {routes,names,scores} from "./map";
 export type RailLog={id:number;player:number;text:string};
 type Notice={text:string;kind:"ticket"|"round"};
 type MatchRecord={id:string;date:number;mode:string;won:boolean;score:number;longest:number;completed:number;failed:number;bots:string[]};
-const KEY="bgh-rail-history-v1";
-export function readHistory():MatchRecord[]{try{const data=JSON.parse(localStorage.getItem(KEY)??"[]");return Array.isArray(data)?data:[]}catch{return []}}
-export function recordRailMatch(id:string,mode:string,result:FinalResult,bots:string[]){try{const list=readHistory();if(list.some(x=>x.id===id))return;localStorage.setItem(KEY,JSON.stringify([{id,date:Date.now(),mode,won:result.rank===1,score:result.total,longest:result.longest.length,completed:result.completedCount,failed:result.failedCount,bots},...list].slice(0,100)))}catch{/* storage unavailable */}}
+const history=createMatchHistory<MatchRecord>("rail","bgh-rail-history-v1",value=>{
+ const row=asHistoryObject(value);
+ if(!row||typeof row.id!=="string"||!isFiniteNumber(row.score)||typeof row.won!=="boolean")return null;
+ const bots=Array.isArray(row.bots)?row.bots.filter((bot):bot is string=>typeof bot==="string"):[];
+ return {id:row.id,date:finite(row.date),mode:row.mode==="Online"?"Online":"Local",won:row.won,score:row.score,
+   longest:finite(row.longest),completed:finite(row.completed),failed:finite(row.failed),bots};
+});
+export const readHistory=history.read;
+export function recordRailMatch(id:string,mode:string,result:FinalResult,bots:string[]){
+ history.record({id,date:Date.now(),mode,won:result.rank===1,score:result.total,longest:result.longest.length,
+   completed:result.completedCount,failed:result.failedCount,bots});
+}
 export function useRailPolish(game:Game,match:string,seat:number,playing:boolean,drawEvent:{id:number;player:number;index:number|null;card:string|null}|null|undefined){
  const [placed,setPlaced]=useState<number[]>([]),[notice,setNotice]=useState<Notice|null>(null),[log,setLog]=useState<RailLog[]>([]);
  const previous=useRef<{match:string;game:Game;drawId:number;completed:number[]} | null>(null),seq=useRef(0),placeTimer=useRef<number|undefined>(undefined),noticeTimer=useRef<number|undefined>(undefined);

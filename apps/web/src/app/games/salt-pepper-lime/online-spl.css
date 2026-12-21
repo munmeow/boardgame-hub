@@ -1,8 +1,17 @@
-/* Shared lobby layout, SPL accent colors only. */
-.spl-online .bgh-eyebrow,.spl-online .bgh-room-top h2{color:#e8c97a}
-.spl-online .bgh-room-card{background:#192722;border-color:#405148}
-.spl-online .bgh-room-card input,.spl-online .bgh-room-card select{background:#14251f;border-color:#53675a;color:#f4e8c5}
-.spl-online .bgh-room-card button:not(.bgh-kick-button){background:#90773d;border-color:#a68a48;color:#fff}
-.spl-online .bgh-room-member{background:#14251f}
-.spl-online .bgh-room-card hr{border-color:#405148}
-.spl-online .bgh-room-card :is(button,input,select):focus-visible{outline-color:#e8c97a}
+/* Shared lobby layout; preserve SPL's palette and distinct Kick button. */
+.bgh-rooms.spl-online {
+  --lobby-accent: #e8c97a;
+  --lobby-card: #192722;
+  --lobby-card-border: #405148;
+  --lobby-field: #14251f;
+  --lobby-field-border: #53675a;
+  --lobby-member: #14251f;
+  --lobby-rule: #405148;
+}
+.spl-online .bgh-eyebrow { color: var(--lobby-accent); }
+.spl-online .bgh-room-card :is(input, select) { color: #f4e8c5; }
+.spl-online .bgh-room-card button:not(.bgh-kick-button) {
+  --lobby-button: #90773d;
+  --lobby-button-border: #a68a48;
+  color: #fff;
+}

@@ -1,13 +1,11 @@
+import {systemClock, validatePlayerName} from './room-lifecycle.mjs';
 import { randomBytes, randomInt } from 'node:crypto';
 import { getMovementPath, calculateMovement } from '@boardgame-hub/abyss-relay/engine/movement';
 import { setupGame, applyAction } from '@boardgame-hub/abyss-relay';
 
 const fail = (message) => { throw new Error(message); };
 const codeOf = (value) => typeof value === 'string' ? value.trim().toUpperCase() : '';
-const nameOf = (value) => {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > 24) fail('Nickname must be 1–24 characters');
-  return value.trim();
-};
+const nameOf = value => validatePlayerName(value, 'Nickname must be 1–24 characters');
 const hideBundle = (bundle) => bundle && ({ id: bundle.id, treasures: bundle.treasures.map(({id, level}) => ({id, level})) });
 export function publicState(state) {
   if (!state) return null;
@@ -29,7 +27,8 @@ function cleanAction(input) {
 }
 export class Rooms {
   rooms = new Map();
-  constructor({maxRooms=200, expiryMs=30*60_000, matchExpiryMs=7*24*60*60_000, animationLocks=false, store=null, turnMs=0}={}) {
+  constructor({maxRooms=200, expiryMs=30*60_000, matchExpiryMs=7*24*60*60_000, animationLocks=false, store=null, turnMs=0, now=systemClock}={}) {
+    this.now = now;
     this.maxRooms = maxRooms;
     this.expiryMs = expiryMs;
     this.matchExpiryMs = matchExpiryMs;
@@ -67,11 +66,11 @@ export class Rooms {
   get(code) { const room=this.rooms.get(codeOf(code)); if(!room) fail('Room not found'); return room; }
   member(room, socketId) { const member=room.members.find(m=>m.socketId===socketId); if(!member) fail('Not a room member'); return member; }
   host(room, socketId) {const member=this.member(room,socketId); if(member.id!==room.hostId) fail('Host only'); return member;}
-  touch(room) {room.updatedAt=Date.now(); room.version++;}
-  view(room) {return {code:room.code, hostId:room.hostId, version:room.version, members:room.members.map(({id,name,ready,socketId,playerId,isBot,difficulty})=>({id,name,ready,connected:!!socketId||!!isBot,playerId,isBot:!!isBot,difficulty})), state:publicState(room.state), visibility:room.visibility||'private', turnDeadline:room.turnDeadline??null, takeoverPlayerId:room.takeoverPlayerId??null, log:room.log??[], previousTreasureCounts:room.previousTreasureCounts||{}, animation:room.animation||null, availableAt:room.availableAt||0, serverNow:Date.now(), botError:room.botFailure?.version===room.version&&room.botFailure.attempts>=2?"Bot calculation failed twice. Return to lobby to restart the match.":null};}
+  touch(room) {room.updatedAt=this.now(); room.version++;}
+  view(room) {return {code:room.code, hostId:room.hostId, version:room.version, members:room.members.map(({id,name,ready,socketId,playerId,isBot,difficulty})=>({id,name,ready,connected:!!socketId||!!isBot,playerId,isBot:!!isBot,difficulty})), state:publicState(room.state), visibility:room.visibility||'private', turnDeadline:room.turnDeadline??null, takeoverPlayerId:room.takeoverPlayerId??null, log:room.log??[], previousTreasureCounts:room.previousTreasureCounts||{}, animation:room.animation||null, availableAt:room.availableAt||0, serverNow:this.now(), botError:room.botFailure?.version===room.version&&room.botFailure.attempts>=2?"Bot calculation failed twice. Return to lobby to restart the match.":null};}
   add(room, socketId, name) { const member={id:randomBytes(12).toString('hex'),token:randomBytes(32).toString('hex'),name:nameOf(name),socketId,ready:false,playerId:null}; room.members.push(member); this.touch(room); return member; }
   ensureFree(socketId) {for(const room of this.rooms.values()) if(room.members.some(m=>m.socketId===socketId)) fail('Already in a room');}
-  create(socketId,name,visibility='private') {this.ensureFree(socketId); nameOf(name); if(this.rooms.size>=this.maxRooms) fail('Room limit reached'); let code; do {code=randomBytes(4).toString('hex').slice(0,6).toUpperCase();} while(this.rooms.has(code)); const room={code,hostId:null,members:[],state:null,version:0,updatedAt:Date.now(),visibility:visibility==='public'?'public':'private'}; const member=this.add(room,socketId,name); room.hostId=member.id; this.rooms.set(code,room); return {room,member};}
+  create(socketId,name,visibility='private') {this.ensureFree(socketId); nameOf(name); if(this.rooms.size>=this.maxRooms) fail('Room limit reached'); let code; do {code=randomBytes(4).toString('hex').slice(0,6).toUpperCase();} while(this.rooms.has(code)); const room={code,hostId:null,members:[],state:null,version:0,updatedAt:this.now(),visibility:visibility==='public'?'public':'private'}; const member=this.add(room,socketId,name); room.hostId=member.id; this.rooms.set(code,room); return {room,member};}
   publicRooms() {
     return Array.from(this.rooms.values())
       .filter(room => room.visibility === 'public' && !room.state && room.members.length < 6 && room.members.some(member => member.socketId))
@@ -114,7 +113,7 @@ export class Rooms {
       (before.turnStage !== 'breathe' && state.turnStage === 'breathe');
     if (newTurn) {
       if (before) room.takeoverPlayerId = null;
-      room.turnDeadline = Math.max(Date.now(), room.availableAt || 0) + this.turnMs;
+      room.turnDeadline = Math.max(this.now(), room.availableAt || 0) + this.turnMs;
     }
     const playerId = state.players[state.currentPlayerIndex].id;
     if (room.members.find(member => member.playerId === playerId)?.isBot || room.takeoverPlayerId === playerId) {
@@ -122,7 +121,7 @@ export class Rooms {
     }
   }
 
-  takeOver(room, now = Date.now()) {
+  takeOver(room, now = this.now()) {
     const current = room.state?.players[room.state.currentPlayerIndex];
     if (!current || room.state.phase !== 'playing' || room.turnDeadline == null || now < room.turnDeadline ||
         !room.members.some(member => member.socketId)) return null;
@@ -140,9 +139,9 @@ export class Rooms {
   }
 
   start(socketId,code) {const room=this.get(code); this.host(room,socketId); if(room.state||room.members.length<2||room.members.some(m=>!m.ready||(!m.socketId&&!m.isBot))) fail('Need 2–6 connected, ready players'); room.animation=null;room.availableAt=0;room.previousTreasureCounts={};room.history=[];room.state=setupGame(room.members.map(m=>m.name),()=>randomInt(0,2**32)/2**32); room.members.forEach((m,i)=>m.playerId=room.state.players[i].id); room.log=[]; this.updateTurnClock(room); this.touch(room); return room;}
-  act(socketId,code,version,input,duration) {const room=this.get(code), member=this.member(room,socketId); if(!room.state || version!==room.version) fail('Stale or missing game state'); const state=room.state; if(input?.type==='NEXT_ROUND') {this.host(room,socketId); if(state.phase!=='round-ended') fail('Dive not ended');} else {if(state.phase!=='playing'||state.players[state.currentPlayerIndex].id!==member.playerId) fail('Not your turn'); if (room.takeoverPlayerId === member.playerId || (room.turnDeadline != null && Date.now() >= room.turnDeadline)) fail('Time expired. A bot will finish this turn');} const action=cleanAction(input); return this.commit(room,action,duration);}
+  act(socketId,code,version,input,duration) {const room=this.get(code), member=this.member(room,socketId); if(!room.state || version!==room.version) fail('Stale or missing game state'); const state=room.state; if(input?.type==='NEXT_ROUND') {this.host(room,socketId); if(state.phase!=='round-ended') fail('Dive not ended');} else {if(state.phase!=='playing'||state.players[state.currentPlayerIndex].id!==member.playerId) fail('Not your turn'); if (room.takeoverPlayerId === member.playerId || (room.turnDeadline != null && this.now() >= room.turnDeadline)) fail('Time expired. A bot will finish this turn');} const action=cleanAction(input); return this.commit(room,action,duration);}
   commit(room,action,duration=900) {
-    if(this.animationLocks && Date.now()<(room.availableAt||0)) fail('Animation in progress');
+    if(this.animationLocks && this.now()<(room.availableAt||0)) fail('Animation in progress');
     const before=room.state, next=applyAction(before,action);
     const player=before.players[before.currentPlayerIndex];
     let animation=null, delay=0;
@@ -158,7 +157,7 @@ export class Rooms {
     const automated = room.takeoverPlayerId === player.id ||
       room.members.some(member => member.isBot && member.playerId === player.id);
     room.state=next;this.touch(room);
-    room.availableAt=this.animationLocks?Date.now()+delay:0;
+    room.availableAt=this.animationLocks?this.now()+delay:0;
     room.animation=animation?{...animation,version:room.version,before:publicState(before),until:room.availableAt}:null;
     if (this.animationLocks && room.turnDeadline != null) room.turnDeadline += delay;
     this.updateTurnClock(room, before);
@@ -175,7 +174,7 @@ export class Rooms {
     return this.commit(room,action);
   }
   disconnect(socketId) {const changed=[]; for(const room of this.rooms.values()){const member=room.members.find(m=>m.socketId===socketId); if(!member) continue; member.socketId=null; if(!room.state) member.ready=false; if(room.hostId===member.id){const next=room.members.find(m=>m.socketId); if(next) room.hostId=next.id;} if (!room.members.some(m => m.socketId)) room.turnDeadline = null; this.touch(room); changed.push(room);} return changed;}
-  sweep(now=Date.now()) {
+  sweep(now=this.now()) {
     for (const [code, room] of this.rooms) {
       const expiry = room.state ? this.matchExpiryMs : this.expiryMs;
       if (room.members.some(member => member.socketId) || now - room.updatedAt <= expiry) continue;

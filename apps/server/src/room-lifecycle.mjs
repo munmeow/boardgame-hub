@@ -1,0 +1,154 @@
+import {DatabaseSync} from 'node:sqlite';
+import {mkdirSync} from 'node:fs';
+import {dirname} from 'node:path';
+import {randomBytes} from 'node:crypto';
+
+export const systemClock = () => Date.now();
+export const normalizeRoomCode = code => String(code).trim().toUpperCase();
+export function validatePlayerName(name, message = 'Name must be 1–24 characters') {
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 24) throw Error(message);
+  return name.trim();
+}
+export function validateRoomVisibility(visibility) {
+  if (visibility !== 'private' && visibility !== 'public') throw Error('Invalid visibility');
+}
+const allowedTables = new Set(['rooms','rail_rooms','mosaic_rooms']);
+
+// Share prepared statements, not snapshot formats: the existing tables are unchanged.
+export class RoomSnapshots {
+  constructor(path, table, {busyTimeout = false, synchronousFull = false} = {}) {
+    if (!allowedTables.has(table)) throw Error('Unknown room snapshot table');
+    if (path !== ':memory:') mkdirSync(dirname(path), {recursive:true});
+    this.db = new DatabaseSync(path);
+    if (busyTimeout) this.db.exec('PRAGMA busy_timeout = 5000');
+    this.db.exec('PRAGMA journal_mode = WAL');
+    if (synchronousFull) this.db.exec('PRAGMA synchronous = FULL');
+    this.db.exec(`CREATE TABLE IF NOT EXISTS ${table} (code TEXT PRIMARY KEY, snapshot TEXT NOT NULL)`);
+    this.read = this.db.prepare(`SELECT snapshot FROM ${table}`);
+    this.upsert = this.db.prepare(`INSERT INTO ${table} (code, snapshot) VALUES (?, ?) ON CONFLICT(code) DO UPDATE SET snapshot = excluded.snapshot`);
+    this.remove = this.db.prepare(`DELETE FROM ${table} WHERE code = ?`);
+  }
+  load() { return this.read.all().map(({snapshot}) => JSON.parse(snapshot)); }
+  save(room) { this.upsert.run(room.code, JSON.stringify(room)); }
+  delete(code) { this.remove.run(code); }
+  close() { this.db.close(); }
+}
+
+const seatToken = () => randomBytes(32).toString('hex');
+
+export class PersistentSeatRooms {
+  rooms = new Map();
+  constructor(path, {table, capacity, difficulties, graceMs, now}) {
+    Object.assign(this, {capacity, difficulties, graceMs, now: now ?? systemClock});
+    if (!path) return;
+    this.snapshots = new RoomSnapshots(path, table);
+    for (const room of this.snapshots.load()) {
+      for (const member of room.members) {
+        member.socket = null;
+        if (!member.bot && !member.left) member.disconnectedAt ??= this.now();
+        if (!room.game) member.ready = !!member.bot;
+      }
+      this.rooms.set(room.code, room);
+    }
+  }
+  save(room) {
+    this.snapshots?.save({...room, members:room.members.map(member=>({...member,socket:null}))});
+  }
+  delete(code) { this.rooms.delete(code); this.snapshots?.delete(code); }
+  close() { this.snapshots?.close(); }
+  listPublic() {
+    return [...this.rooms.values()]
+      .filter(room=>room.visibility==='public'&&!room.game&&room.members.length<this.capacity&&room.members.some(member=>!member.bot&&member.socket))
+      .map(room=>({code:room.code,seats:room.members.length}));
+  }
+  get(code) {
+    const room=this.rooms.get(normalizeRoomCode(code));
+    if(!room) throw Error('Room not found');
+    return room;
+  }
+  member(room,socket) {
+    const member=room.members.find(m=>!m.bot&&m.socket===socket);
+    if(!member) throw Error('Not a room member');
+    return member;
+  }
+  touch(room) {
+    room.revision++;
+    room.touched=this.now();
+    if(this.rooms.has(room.code)) this.save(room);
+  }
+  host(room,member) { if(room.host!==member.id) throw Error('Host only'); }
+  create(name,socket,visibility='private') {
+    validateRoomVisibility(visibility);
+    if(this.rooms.size>=250) throw Error('Room limit');
+    let code;
+    do { code=randomBytes(4).toString('hex').toUpperCase(); } while(this.rooms.has(code));
+    const r={code,visibility,members:[],game:null,revision:0,match:0,touched:this.now()};
+    const m=this.join(r,name,socket);
+    r.host=m.id;
+    this.rooms.set(code,r);
+    this.save(r);
+    return {r,m};
+  }
+  join(room,name,socket) {
+    if(room.game||room.members.length>=this.capacity) throw Error('Room full or started');
+    const playerName=validatePlayerName(name);
+    if(room.members.some(m=>m.socket===socket)) throw Error('Already joined');
+    const m={id:seatToken(),token:seatToken(),name:playerName,socket,bot:false,ready:false,disconnectedAt:null};
+    room.members.push(m);
+    this.touch(room);
+    return m;
+  }
+  takeover(m,now=this.now()) { return !m.bot&&!m.socket&&(!!m.left||(m.disconnectedAt!=null&&now-m.disconnectedAt>=this.graceMs)); }
+  transfer(room,now=this.now()) {
+    const host=room.members.find(m=>m.id===room.host);
+    if(host&&!this.takeover(host,now)) return false;
+    const next=room.members.find(m=>!m.bot&&!m.left&&m.socket);
+    if(!next||next.id===room.host) return false;
+    room.host=next.id;
+    return true;
+  }
+  expire(room,now=this.now()) {
+    let changed=this.transfer(room,now);
+    for(const member of room.members) {
+      const takeover=this.takeover(member,now);
+      if(!!member.takeover!==takeover) { member.takeover=takeover; changed=true; }
+    }
+    if(changed) this.touch(room);
+    return changed;
+  }
+  resume(room,token,socket) {
+    const m=typeof token==='string'&&room.members.find(m=>!m.bot&&!m.left&&m.token===token);
+    if(!m) throw Error('Invalid session');
+    this.expire(room);
+    const previous=m.socket;
+    m.socket=socket; m.disconnectedAt=null; m.takeover=false;
+    this.transfer(room); this.touch(room);
+    return {m,previous};
+  }
+  disconnect(room,member,leave=false,now=this.now()) {
+    member.socket=null; member.disconnectedAt=now;
+    if(leave) {
+      member.left=true; member.token=null;
+      if(!room.game) room.members=room.members.filter(x=>x!==member);
+    }
+    this.expire(room,now); this.touch(room);
+  }
+  ready(room,member,ready) {
+    if(room.game) throw Error('Match started');
+    member.ready=ready===true;
+    this.touch(room);
+  }
+  addBot(room,member,level) {
+    this.host(room,member);
+    if(room.game||room.members.length>=this.capacity||!this.difficulties.includes(level)) throw Error('Cannot add bot');
+    room.members.push({id:seatToken(),name:level+' Bot',bot:true,level,ready:true});
+    this.touch(room);
+  }
+  assertStartable(room,member) {
+    this.host(room,member);
+    if(room.game||room.members.length<2||room.members.some(m=>!m.bot&&(!m.socket||(!m.ready&&m.id!==room.host)))) throw Error('Waiting for players');
+  }
+  graceDeadlines(room) {
+    return room.members.filter(m=>!m.bot&&!m.left&&!m.socket&&!m.takeover&&m.disconnectedAt!=null).map(m=>m.disconnectedAt+this.graceMs);
+  }
+}

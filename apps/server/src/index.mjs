@@ -4,11 +4,12 @@ import {registerSpl} from "./spl-rooms.mjs";
 import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
-import { Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { RoomStore } from './room-store.mjs';
 import { Rooms } from './rooms.mjs';
 import { fallbackBotAction, normalizeBotAction } from './bot-action.mjs';
+import { gameBotWorkers } from './bots/worker-pool.mjs';
+import { createRoomBotJobs } from './bots/room-bot-jobs.mjs';
 const origins=(process.env.WEB_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map(s=>s.trim()).filter(Boolean);
 const app=express();
 app.get('/health',(_req,res)=>res.json({ok:true,service:'boardgame-hub-server'}));
@@ -26,9 +27,9 @@ rooms.sweep();
 const jobs=new Map();
 const clocks = new Map();
 const isAutomated = (room, member) => member.isBot || room.takeoverPlayerId === member.playerId;
-let workers=0;
+const botJobs=createRoomBotJobs(gameBotWorkers);
 function schedule(room){
-  if(jobs.has(room.code)||room.state?.phase!=='playing'||!room.members.some(m=>m.socketId))return;
+  if(jobs.has(room.code)||botJobs.hasCurrent(room.code)||room.state?.phase!=='playing'||!room.members.some(m=>m.socketId))return;
   const bot=room.members.find(m=>isAutomated(room,m)&&m.playerId===room.state.players[room.state.currentPlayerIndex].id);
   if(!bot)return;
   const timer=setTimeout(()=>{
@@ -47,7 +48,6 @@ function schedule(room){
       publish(room);
       return;
     }
-    if(workers>=2){schedule(room);return;}
     const started=Date.now();
     const timeoutMs=current.difficulty==='expert'?60000:15000;
     const failed=(error)=>{
@@ -56,40 +56,28 @@ function schedule(room){
       room.botFailure={version,attempts};
       console.error('Bot decision failed', {room:room.code,difficulty:current.difficulty,stage:room.state.turnStage,attempts,elapsedMs:Date.now()-started,error:String(error)});
     };
-    let worker;
-    try {
-      worker=new Worker(new URL('./bot-worker.mjs',import.meta.url),{workerData:{state:room.state,history:room.history||[],difficulty:current.difficulty}});
-    } catch(error){failed(error);publish(room);return;}
-    workers++;jobs.set(room.code,worker);
-    let done=false;
-    const finish=(message,error)=>{
-      if(done)return;
-      done=true;clearTimeout(timeout);workers--;jobs.delete(room.code);void worker.terminate();
-      if(rooms.rooms.get(room.code)!==room)return;
-      if(room.version===version&&room.state?.phase==='playing'){
-        try {
-          if(error)throw error;
-          if(message?.ok===false)throw new Error(message.error||'Worker failed');
-          const normalized=normalizeBotAction(message,room.state);
-          if(!normalized)throw new Error('Invalid bot action: '+JSON.stringify(message));
-          const player=room.state.players[room.state.currentPlayerIndex];
-          if(process.env.BOT_TRACE==='1' || normalized.type==='DECLARE_DIRECTION') {
-            console.info('[Bot decision]', JSON.stringify({room:room.code,version,difficulty:current.difficulty,round:room.state.round,stage:room.state.turnStage,oxygen:room.state.oxygen,lastTurn:room.state.lastTurn,position:player.diver.position,cargo:player.cargo.length,action:normalized,elapsedMs:Date.now()-started}));
-          }
-          rooms.persist(room.code, () => rooms.botAct(room,version,normalized));
-          room.botFailure=null;
-        } catch(error){failed(error);}
-      }
+    const isCurrent=()=>rooms.rooms.get(room.code)===room&&room.version===version&&room.state?.phase==='playing'&&
+      room.members.some(m=>m.socketId)&&room.members.includes(current)&&isAutomated(room,current)&&
+      room.state.players[room.state.currentPlayerIndex].id===current.playerId;
+    const finish=(error,action)=>{
+      if(!isCurrent())return;
+      if(error?.code==='queue-full'||error?.code==='queue-timeout'){schedule(room);return;}
+      try {
+        if(error)throw error;
+        const normalized=normalizeBotAction(action,room.state);
+        if(!normalized)throw new Error('Invalid bot action');
+        const player=room.state.players[room.state.currentPlayerIndex];
+        if(process.env.BOT_TRACE==='1' || normalized.type==='DECLARE_DIRECTION') {
+          console.info('[Bot decision]', JSON.stringify({room:room.code,version,difficulty:current.difficulty,round:room.state.round,stage:room.state.turnStage,oxygen:room.state.oxygen,lastTurn:room.state.lastTurn,position:player.diver.position,cargo:player.cargo.length,action:normalized,elapsedMs:Date.now()-started}));
+        }
+        rooms.persist(room.code, () => rooms.botAct(room,version,normalized));
+        room.botFailure=null;
+      } catch(error){failed(error);}
       publish(room);
     };
-    const timeout=setTimeout(()=>finish(null,new Error(`Worker timeout after ${timeoutMs}ms`)),timeoutMs);
-    // Node --watch can emit internal watch:import messages before the result.
-    worker.on('message',message=>{
-      if(message?.kind !== 'bot:result') return;
-      finish(message);
-    });
-    worker.once('error',error=>finish(null,error));
-    worker.once('exit',code=>finish(null,new Error(`Worker exited before returning an action (${code})`)));
+    try {
+      botJobs.start(room.code,'abyss',{state:room.state,history:room.history||[],difficulty:current.difficulty},isCurrent,finish,{timeoutMs});
+    } catch(error){finish(error);}
   },Math.max(700,(room.availableAt||0)-Date.now()+100));
   jobs.set(room.code,timer);
 }
