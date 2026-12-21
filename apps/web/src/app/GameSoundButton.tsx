@@ -1,3 +1,4 @@
+import { playTone } from "./experience/audio";
 import { useEffect, useRef, useState } from "react";
 import { playGameSound, type SoundCue } from "./gameSound";
 
@@ -35,16 +36,12 @@ export default function GameSoundButton() {
       lastPlayed = start;
       TONES[cue].forEach((frequency, index) => {
         const time = start + index * (cue === "victory" ? 0.12 : 0.06);
-        const note = context.createOscillator();
-        const volume = context.createGain();
-        note.type = cue === "roll" ? "triangle" : "sine";
-        note.frequency.value = frequency;
-        volume.gain.setValueAtTime(0.0001, time);
-        volume.gain.exponentialRampToValueAtTime(0.055, time + 0.02);
-        volume.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
-        note.connect(volume).connect(context.destination);
-        note.start(time);
-        note.stop(time + 0.22);
+        playTone(context, time, {
+          wave: cue === "roll" ? "triangle" : "sine",
+          frequency,
+          duration: 0.22,
+          points: [[0, 0.0001], [0.02, 0.055], [0.22, 0.0001]],
+        });
       });
     };
     window.addEventListener("pointerdown", unlock, { once: true });
