@@ -1,3 +1,5 @@
+import Billionaire from "./games/billionaire/Billionaire";
+import "./billionaire-entry.css";
 import {GAMES,resolveGameRoute,type GameId} from "@boardgame-hub/game-core";
 import Mosaic from "./games/mosaic/Mosaic";
 import RailAndTicket from "./games/vietnam-rail/VietnamRail";
@@ -212,7 +214,9 @@ const gameCovers:Record<GameId,ReactNode>={
                   <svg className="bgh-rail-mark" viewBox="0 0 120 52" fill="none"><path d="M8 43H112" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/><g fill="currentColor"><rect x="10" y="15" width="28" height="20" rx="3"/><rect x="46" y="15" width="28" height="20" rx="3"/><rect x="82" y="8" width="28" height="27" rx="3"/>{[17,31,53,67,89,103].map(x=><circle key={x} cx={x} cy="39" r="4"/>)}</g><path d="M38 30H46M74 30H82" stroke="currentColor" strokeWidth="3"/><rect x="88" y="13" width="15" height="9" rx="2" fill="#302619"/></svg>
                   <span className="bgh-cover-label">RAIL AND TICKET</span>
                 </div>,
-"mosaic": <div className="bgh-cover bgh-cover--mosaic"><div className="mo-cover-grid" aria-hidden="true">{["#24649a","#d6a731","#b74737","#54b7b2","#293b43","#24649a","#d6a731","#b74737","#54b7b2"].map((c,i)=><i key={i} style={{background:c}}/>)}</div><span className="bgh-cover-label">MOSAIC</span></div>
+"mosaic": <div className="bgh-cover bgh-cover--mosaic"><div className="mo-cover-grid" aria-hidden="true">{["#24649a","#d6a731","#b74737","#54b7b2","#293b43","#24649a","#d6a731","#b74737","#54b7b2"].map((c,i)=><i key={i} style={{background:c}}/>)}</div><span className="bgh-cover-label">MOSAIC</span></div>,
+"billionaire": <div className="bgh-cover bgh-cover--billionaire" aria-hidden="true"><svg viewBox="0 0 146 58" className="bgh-billionaire-skyline" fill="none"><path d="M3 51H143M17 51V31L33 22L49 31V51M52 51V21L74 7L96 21V51M99 51V32L114 24L131 32V51M64 22V43M74 16V43M84 22V43M26 35V44M38 33V44M108 35V44M119 34V44" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><span className="bgh-cover-label">BILLIONAIRE · CLASSIC</span></div>
+
 };
 export default function App() {
   const [route, setRoute] = useState(() => window.location.hash);
@@ -243,7 +247,7 @@ export default function App() {
         {hubTools && <div className="bgh-game-tools"><GameSoundButton /><FullscreenButton /></div>}
         {hubTools && <a className="bgh-back" href="#/">Game library</a>}
       </header>
-      {gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
+      {gameId==="billionaire" ? <Billionaire/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
         <SpicyAid />
       ) : playtest ? (
         <CardPlaytest />
@@ -264,8 +268,8 @@ export default function App() {
                   <h3>{game.name}</h3>
                   <p>{game.description}</p>
                   <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>Local &amp; bots</span></div>
-                  <a className="bgh-primary" href={game.localRoute}>Play local</a>
-                  <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>
+                  <a className="bgh-primary" href={game.localRoute}>{game.id==="billionaire"?"Chơi thử Classic":"Play local"}</a>
+                  {"onlineRoute" in game && <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>}
                   {game.id==="abyss-relay"?<QuickStart/>:game.id==="salt-pepper-lime"?<SPLQuickStart/>:game.id==="rail-and-ticket"?<RailQuickStart/>:null}
                 </div>
               </article>)}

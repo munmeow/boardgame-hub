@@ -1,0 +1,15 @@
+.bgh-cover--billionaire {
+  background: radial-gradient(ellipse at 50% 45%, #244f46, #0d302e 54%, #091d24);
+  color: #f6d99c;
+  position: relative;
+}
+.bgh-cover--billionaire::before {
+  content: "";
+  position: absolute;
+  inset: 14% 12%;
+  border: 1px solid #f6d99c55;
+  border-radius: 28% 28% 0 0;
+  transform: skewY(-4deg);
+}
+.bgh-cover--billionaire .bgh-cover-label { color: #ffdfa1; letter-spacing: .15em; }
+.bgh-billionaire-skyline { position: absolute; color: #ffdfa1; width: 46%; height: 53%; inset: 18% auto auto 27%; }

@@ -34,3 +34,7 @@ bash scripts/qa/framework-gate.sh simulations
 ```
 
 Game-rule changes belong in their game engines. Do not treat a Preview build or local fixture run as a production multiplayer verification.
+
+### Billionaire Classic
+
+Xem [ghi chú bản chơi thử Billionaire](docs/billionaire.md).

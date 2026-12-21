@@ -1,0 +1,163 @@
+.billionaire {
+  --bn-surface: #14251f;
+  --bn-panel: #10201a;
+  --bn-rule: #335346;
+  --bn-ink: #f4f8eb;
+  --bn-muted: #adbfaf;
+  --bn-accent: #b9ed80;
+  box-sizing: border-box;
+  max-width: 1400px;
+  min-height: 90vh;
+  margin: 0 auto;
+  padding: clamp(16px,3.3vw,48px);
+  color: var(--bn-ink);
+  background: radial-gradient(ellipse at 82% 3%,#263721,transparent 48%),#0b1814;
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.billionaire *, .billionaire *::before, .billionaire *::after { box-sizing: border-box; }
+.billionaire h1,.billionaire h2,.billionaire h3,.billionaire p { margin: 0; }
+.billionaire button,.billionaire input,.billionaire select { font: inherit; }
+.billionaire button { cursor: pointer; }
+.billionaire button:disabled { cursor: not-allowed; opacity: .55; }
+.billionaire :is(button,input,select,summary):focus-visible { outline: 2px solid #ddffa9; outline-offset: 3px; }
+.billionaire .bn-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: clamp(22px,4vw,50px); }
+.billionaire .bn-heading h1 { margin: 4px 0 6px; font-size: clamp(2.7rem,7.4vw,7rem); line-height: .92; letter-spacing: -.09em; font-weight: 850; }
+.billionaire .bn-heading h1 span { color: var(--bn-accent); }
+.billionaire .bn-heading p,.billionaire .bn-setup p,.billionaire .bn-save { color: var(--bn-muted); }
+.billionaire .bn-kicker,.billionaire .bn-edition,.billionaire .bn-section-head>span { color: var(--bn-accent); font-size: .67rem; font-weight: 750; letter-spacing: .11em; text-transform: uppercase; }
+.billionaire .bn-edition { display: inline-block; padding: 5px 8px; border: 1px solid #52715b; border-radius: 5px; text-align: center; }
+.billionaire .bn-heading-right { display: grid; justify-items: end; gap: 10px; flex: none; }
+.billionaire .bn-layout { display: grid; grid-template-columns: minmax(0,1.95fr) minmax(270px,1fr); gap: clamp(12px,2vw,26px); align-items: start; }
+.billionaire .bn-panel,.billionaire .bn-map-panel,.billionaire .bn-confirm {
+  min-width: 0; border: 1px solid var(--bn-rule); border-radius: 14px; background: var(--bn-panel); padding: clamp(12px,1.65vw,24px);
+}
+.billionaire .bn-panel h2 { font-size: clamp(1.15rem,2.3vw,1.65rem); letter-spacing: -.035em; line-height: 1.14; }
+.billionaire .bn-side { display: grid; gap: 12px; min-width: 0; }
+.billionaire .bn-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.billionaire .bn-section-head h2 { font-size: clamp(.95rem,1.7vw,1.3rem); line-height: 1.2; }
+.billionaire .bn-section-head>span { text-align: right; letter-spacing: .06em; }
+.billionaire .bn-board {
+  display: grid; grid-template-columns: repeat(15,minmax(0,1fr)); grid-template-rows: repeat(7,minmax(0,1fr));
+  gap: 2px; width: 100%; aspect-ratio: 1.64; padding: 3px; isolation: isolate; position: relative;
+  background: #091610; border: 1px solid var(--bn-rule); border-radius: 15px;
+}
+.billionaire .bn-tile {
+  --bn-corner: 4px;
+  position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: start; justify-content: start; gap: 4px;
+  padding: 3px 2px; border: 0; border-top: 3px solid var(--bn-district); border-bottom: 2px solid var(--bn-owner);
+  border-radius: var(--bn-corner); background: #244137; color: #e8f7e9; text-align: left;
+}
+.billionaire .bn-tile[aria-current=true] { background: #d6efa3; color: #132318; z-index: 2; outline: 2px solid #efffc5; outline-offset: -1px; }
+.billionaire .bn-tile:is(:hover,:focus-visible):not([aria-current=true]) { background: #375b46; z-index: 2; }
+.billionaire .bn-tile[data-kind=start] { background: #1d644b; border-top-color: #a9efae; }
+.billionaire .bn-tile[data-kind=goToJail],.billionaire .bn-tile[data-kind=tax] { border-top-color: #ea947c; }
+.billionaire .bn-tile[data-kind=community],.billionaire .bn-tile[data-kind=event] { border-top-color: #b3a9eb; }
+.billionaire .bn-tile[aria-current=true][data-kind=start] { background: #d6efa3; }
+.billionaire .bn-tile-top { display: flex; justify-content: space-between; width: 100%; line-height: 1; font-size: clamp(.48rem,.8vw,.68rem); font-weight: 760; white-space: nowrap; }
+.billionaire .bn-tile-name { font-size: clamp(.48rem,.69vw,.64rem); line-height: 1.13; font-weight: 670; overflow-wrap: anywhere; }
+.billionaire .bn-pins { display: flex; flex-wrap: wrap; position: absolute; z-index: 1; left: 1px; bottom: 1px; gap: 1px; max-width: calc(100% - 2px); }
+.billionaire .bn-pins i,.billionaire .bn-token { font-style: normal; font-weight: 850; line-height: 1; background: var(--bn-token); color: #142018; display: inline-grid; place-items: center; border-radius: 50%; }
+.billionaire .bn-pins i { width: 10px; height: 10px; font-size: .48rem; box-shadow: 0 0 0 1px #0d1610; }
+.billionaire .bn-token { width: 25px; height: 25px; font-size: .8rem; flex: none; }
+.billionaire .bn-city {
+  z-index: 0; grid-row: 2 / 7; grid-column: 2 / 15; position: relative; isolation: isolate; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; min-width: 0; padding: 8px; border-radius: 22% 22% 12% 12% / 44% 44% 22% 22%; text-align: center; overflow: hidden;
+  background: linear-gradient(155deg,#284539 5%, #152b25 54%,#14241b 90%); border: 1px solid #3e6451;
+}
+.billionaire .bn-city>span:not([class]),.billionaire .bn-city small { font-size: clamp(.45rem,1.1vw,.73rem); letter-spacing: .19em; font-weight: 750; color: #c7dfc4; }
+.billionaire .bn-city strong { font-weight: 900; font-size: clamp(1rem,4.3vw,4.4rem); line-height: 1; letter-spacing: -.035em; margin: 6px 0; color: #e4f2d6; }
+.billionaire .bn-city-line { position: absolute; z-index: -1; inset: 8% 7%; border: 1px dashed #7ea78d51; border-radius: 100%; transform: rotate(9deg); }
+.billionaire .bn-city-line-b { inset: 15% 11%; transform: rotate(-9deg); }
+.billionaire .bn-city-skyline { display: flex; align-items: end; justify-content: stretch; gap: 6%; position: absolute; inset: 40% 4% 0; z-index: -1; opacity: .43; }
+.billionaire .bn-city-skyline i { display: block; flex: 1; height: var(--h); border: 1px solid #93bb95; border-bottom: 0; background: repeating-linear-gradient(to bottom,#3f6a58 0 3px,#2c5146 3px 8px); }
+.billionaire .bn-tile-detail { display: flex; align-items: start; gap: 8px; justify-content: space-between; margin: 10px 0 0; padding: 11px; background: #1b3027; border: 1px solid #3b594b; border-radius: 8px; }
+.billionaire .bn-tile-detail h3 { margin-top: 3px; font-size: clamp(.88rem,2vw,1.13rem); line-height: 1.15; overflow-wrap: anywhere; }
+.billionaire .bn-detail-values { display:flex; flex-wrap: wrap; gap: 5px 10px; align-items: end; justify-content: end; text-align: right; color: var(--bn-muted); font-size: .73rem; }
+.billionaire .bn-detail-values b { color: var(--bn-ink); }
+.billionaire .bn-rules { margin-top: 13px; color: var(--bn-muted); }
+.billionaire .bn-rules summary,.billionaire .bn-history summary { color: var(--bn-ink); font-weight: 750; cursor: pointer; }
+.billionaire .bn-rules p { margin-top: 8px; font-size: .87rem; line-height: 1.42; }
+.billionaire .bn-setup,.billionaire .bn-turn { display: grid; gap: 11px; }
+.billionaire .bn-setup p { font-size: .86rem; line-height: 1.42; }
+.billionaire .bn-seats { display: grid; gap: 7px; }
+.billionaire .bn-seat { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.billionaire :is(.bn-seat,.bn-trade-editor) :is(input:not([type=checkbox]),select) {
+  min-width: 0; border: 1px solid #516d5b; border-radius: 6px; padding: 7px; color: var(--bn-ink); background: #1d3329;
+  color-scheme: dark;
+}
+.billionaire .bn-seat input { flex: 1 1 20px; width: 0; }
+.billionaire .bn-remove { background: transparent; border: 0; color: #ffc4a9; padding: 2px 6px; line-height: 1; font-size: 1.35rem; }
+.billionaire :is(.bn-primary,.bn-secondary,.bn-link) { border: 1px solid #567263; padding: 9px 12px; border-radius: 8px; font-weight: 750; color: var(--bn-ink); text-align: center; line-height: 1.25; }
+.billionaire .bn-primary { color: #101e11; background: #b9ed80; border-color: #b9ed80; }
+.billionaire .bn-primary:not(:disabled):hover { background: #d6ffad; }
+.billionaire .bn-secondary { background: var(--bn-surface); }
+.billionaire .bn-secondary:not(:disabled):hover,.billionaire .bn-link:not(:disabled):hover { background: #2c4b3a; }
+.billionaire .bn-link { background: transparent; justify-self: start; font-size: .86rem; }
+.billionaire .bn-turn-name { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.billionaire .bn-turn-name h2,.billionaire .bn-roster-name { overflow-wrap: anywhere; min-width: 0; }
+.billionaire .bn-position { display: flex; justify-content: space-between; gap: 8px; color: var(--bn-muted); }
+.billionaire .bn-position span { color: var(--bn-ink); font-weight: 800; white-space: nowrap; }
+.billionaire .bn-dice { display: flex; align-items: center; gap: 5px; }
+.billionaire .bn-dice span { line-height: 1; font-size: 2rem; color: #dcf6bd; }
+.billionaire .bn-dice b { margin-left: 7px; font-size: .84rem; }
+.billionaire .bn-actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,130px),1fr)); gap: 6px; max-height: 19rem; overflow: auto; padding: 3px; }
+.billionaire .bn-actions button { font-size: .86rem; min-height: 39px; overflow-wrap: anywhere; }
+.billionaire .bn-situation { border: 1px solid var(--bn-rule); padding: 9px 11px; border-radius: 7px; display: grid; gap: 3px; background: #223a2d; color: var(--bn-muted); font-size: .85rem; }
+.billionaire .bn-situation b { color: var(--bn-ink); }
+.billionaire .bn-fast { display: flex; gap: 6px; align-items: center; width: fit-content; color: var(--bn-muted); font-size: .84rem; }
+.billionaire input[type=checkbox] { accent-color: var(--bn-accent); }
+.billionaire .bn-roster-item { border-top: 1px solid var(--bn-rule); }
+.billionaire .bn-roster-item summary { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 8px 0; }
+.billionaire .bn-roster-item summary::-webkit-details-marker { display: none; }
+.billionaire .bn-roster-item summary::after { content: '+'; color: var(--bn-muted); }
+.billionaire .bn-roster-item[open] summary::after { content: '−'; }
+.billionaire .bn-roster-name { display: grid; flex: 1; font-weight: 700; }
+.billionaire .bn-roster-name small,.billionaire .bn-roster-item p { color: var(--bn-muted); font-size: .73rem; }
+.billionaire .bn-roster-item b { white-space: nowrap; font-size: .88rem; }
+.billionaire .bn-roster-item p,.billionaire .bn-owned { margin: 0 0 8px 32px; }
+.billionaire .bn-owned { display: flex; flex-wrap: wrap; gap: 4px; }
+.billionaire .bn-owned button { padding: 3px 6px; color: #daebe2; background: #22382e; border: 1px solid var(--bn-rule); border-radius: 4px; font-size: .74rem; }
+.billionaire .bn-history ol { padding-left: 1.4rem; margin: 8px 0 0; max-height: 220px; overflow: auto; color: var(--bn-muted); font-size: .82rem; }
+.billionaire .bn-history li { margin-bottom: 3px; }
+.billionaire .bn-save { font-size: .75rem; padding: 0 4px; }
+.billionaire .bn-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.billionaire .bn-confirm>div { flex: 1 1 200px; }
+.billionaire .bn-confirm p { color: var(--bn-muted); font-size: .85rem; margin-top: 4px; }
+.billionaire .bn-error { color: #ffc6b5; background: #40281f; border: 1px solid #865546; padding: 8px; border-radius: 6px; }
+.billionaire .bn-trade-editor { padding-top: 11px; border-top: 1px solid var(--bn-rule); display: grid; gap: 8px; }
+.billionaire .bn-trade-editor .bn-section-head { margin: 0; }
+.billionaire .bn-trade-editor label { display: flex; align-items: center; gap: 5px; font-size: .83rem; }
+.billionaire .bn-trade-editor input[type=number] { width: 5rem; }
+.billionaire .bn-trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.billionaire .bn-trade-grid>div { min-width: 0; }
+.billionaire .bn-trade-grid>div>label { flex-wrap: wrap; }
+.billionaire .bn-trade-list { display: grid; min-height: 28px; max-height: 124px; overflow: auto; padding: 5px 0; color: var(--bn-muted); font-size: .77rem; }
+@media (max-width: 850px) {
+  .billionaire .bn-layout { grid-template-columns: minmax(0,1fr) minmax(245px,.78fr); gap: 9px; }
+  .billionaire .bn-tile-name { display: none; }
+  .billionaire .bn-tile { padding: 2px 1px; border-top-width: 2px; border-bottom-width: 1px; }
+}
+@media (max-width: 660px) {
+  .billionaire { padding: 14px 10px 24px; }
+  .billionaire .bn-heading { margin-bottom: 15px; align-items: start; }
+  .billionaire .bn-heading h1 { font-size: clamp(2.4rem,10vw,3.7rem); }
+  .billionaire .bn-heading p { font-size: .8rem; }
+  .billionaire .bn-kicker,.billionaire .bn-edition { font-size: .6rem; }
+  .billionaire .bn-heading-right { justify-items: end; gap: 4px; max-width: 104px; }
+  .billionaire .bn-layout { display: flex; flex-direction: column; gap: 10px; }
+  .billionaire .bn-side { display: contents; }
+  .billionaire .bn-layout > *, .billionaire .bn-side > * { width: 100%; }
+  .billionaire .bn-turn,.billionaire .bn-setup { order: -1; }
+  .billionaire .bn-board { border-radius: 8px; }
+  .billionaire .bn-side .bn-actions { max-height: 11rem; }
+  .billionaire .bn-map-panel { flex: none; padding: 9px; }
+}
+@media (max-width: 350px) {
+  .billionaire .bn-board { gap: 1px; padding: 2px; }
+  .billionaire .bn-section-head>span { font-size: .59rem; }
+}
+
+.billionaire .bn-bid { grid-column: 1 / -1; display: flex; align-items: end; gap: 8px; min-width: 0; }
+.billionaire .bn-bid label { display: grid; flex: 1; min-width: 0; gap: 3px; font-size: .82rem; color: var(--bn-muted); }
+.billionaire .bn-bid input { width: 100%; min-width: 0; padding: 8px; border: 1px solid #516d5b; border-radius: 6px; background: #1d3329; color: var(--bn-ink); color-scheme: dark; }
