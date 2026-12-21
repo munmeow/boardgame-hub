@@ -1,0 +1,66 @@
+name: Framework V2 Preview checks
+
+on:
+  push:
+    branches: [framework-refactor]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: framework-v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    if: github.ref == 'refs/heads/framework-refactor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: {node-version: '24', cache: 'npm'}
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/qa/framework-gate.sh fast
+
+  simulations:
+    if: github.ref == 'refs/heads/framework-refactor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: {node-version: '24', cache: 'npm'}
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/qa/framework-gate.sh simulations
+
+  browser:
+    if: github.ref == 'refs/heads/framework-refactor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: 55f113df8b49e90f721a82775e2cb6a1027777e8
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: {node-version: '24', cache: 'npm'}
+      - run: npm ci --no-audit --no-fund && npm run build
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: baseline
+      - name: Install Chromium test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/qa-venv"
+          source "$RUNNER_TEMP/qa-venv/bin/activate"
+          python -m pip install playwright==1.57.0 Pillow==12.0.0
+          python -m playwright install --with-deps chromium
+      - name: Compare baseline and Preview rooms
+        run: |
+          source "$RUNNER_TEMP/qa-venv/bin/activate"
+          bash scripts/qa/isolated-lobby-gate.sh "$PWD/baseline/apps/web/dist"
