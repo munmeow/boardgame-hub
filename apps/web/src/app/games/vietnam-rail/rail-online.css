@@ -1,1 +1,13 @@
-.rail-online .bgh-eyebrow,.rail-online .bgh-room-top h2{color:#efcb86}.rail-online .bgh-room-card{background:#28251e;border-color:#574a38}.rail-online .bgh-room-card input,.rail-online .bgh-room-card select{background:#211f1a;border-color:#6a5b47}.rail-online .bgh-room-card button{background:#946b3c;border-color:#756349}.rail-online .bgh-room-member{background:#343027}.rail-online .bgh-room-card hr{border-color:#594d3c}.rail-online .bgh-room-card :is(button,input,select):focus-visible{outline-color:#efcb86}
+/* Rail and Mosaic keep their existing online room palette. */
+.bgh-rooms.rail-online {
+  --lobby-accent: #efcb86;
+  --lobby-card: #28251e;
+  --lobby-card-border: #574a38;
+  --lobby-field: #211f1a;
+  --lobby-field-border: #6a5b47;
+  --lobby-button: #946b3c;
+  --lobby-button-border: #756349;
+  --lobby-member: #343027;
+  --lobby-rule: #594d3c;
+}
+.rail-online .bgh-eyebrow { color: var(--lobby-accent); }

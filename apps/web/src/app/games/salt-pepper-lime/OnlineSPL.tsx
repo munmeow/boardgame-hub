@@ -1,3 +1,4 @@
+import {WaitingRoom} from "../../online/WaitingRoom";
 import {readNickname} from "../../PlayerProfile";
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { io, type Socket } from 'socket.io-client';
@@ -26,7 +27,7 @@ type Reply={ok:boolean;error?:string;room?:Room;rooms?:PublicRoom[];id?:string;t
 const KEY='bgh-spl-online-session';
 export default function OnlineSPL(){
  const [room,setRoom]=useState<Room|null>(null),[id,setId]=useState(''),[name,setName]=useState(readNickname),[code,setCode]=useState(()=>window.location.hash.split('/')[4]||''),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
- const [visibility,setVisibility]=useState<Visibility>('private'),[publicRooms,setPublicRooms]=useState<PublicRoom[]>([]),[notice,setNotice]=useState('');
+ const [visibility,setVisibility]=useState<Visibility>('private'),[publicRooms,setPublicRooms]=useState<PublicRoom[]>([]);
  const [settings,setSettings]=useState(readSettings);
  useEffect(()=>writeSettings(settings),[settings]);
  const socket=useRef<Socket|null>(null),session=useRef<Session|null>(null),pending=useRef(false);
@@ -98,12 +99,13 @@ export default function OnlineSPL(){
  return <main className="bgh-rooms spl-online">
    <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
    {error&&<p className="bgh-room-error" role="alert">{error}</p>}
-   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} onCreate={()=>send('spl:create',{name:name.trim(),visibility})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<section className="bgh-room-card bgh-room-waiting">
-     <div className="bgh-room-top"><div><small>{room.visibility==='public'?'PUBLIC ROOM':'PRIVATE ROOM'}</small><h2>{room.code}</h2></div><button onClick={()=>{const link=new URL(window.location.href);link.hash='/games/salt-pepper-lime/online/'+room.code;void navigator.clipboard.writeText(link.href).then(()=>setNotice('Invite copied')).catch(()=>setNotice('Share room code: '+room.code));}}>Copy invite</button></div>{notice&&<p role="status">{notice}</p>}
-     <h3>Players · {room.members.length}/6</h3>
-     <div className="bgh-room-members">{room.members.map(m=><div className="bgh-room-member" key={m.id}><div><strong>{m.name}{m.id===id?' (you)':''}</strong><small>{m.bot?(m.level??'normal').replace(/^./,c=>c.toUpperCase())+' Bot':m.id===room.host?'Host':'Player'}</small></div><span className={'bgh-member-status bgh-member-status--'+(!m.connected?'offline':m.ready||m.id===room.host?'ready':'waiting')}>{!m.connected?'Offline':m.ready||m.id===room.host?'Ready':'Not ready'}</span>{host&&m.id!==id&&!game&&<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>{if(m.bot||window.confirm('Kick '+m.name+' from the room?'))send('spl:remove',{id:m.id})}}>{m.bot?'Remove':'Kick'}</button>}</div>)}</div>
+   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} onCreate={()=>send('spl:create',{name:name.trim(),visibility})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<WaitingRoom code={room.code} visibility={room.visibility} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={6} hideEmptyNotice players={room.members.map(m=>({
+   id:m.id,name:m.name,self:m.id===id,connected:m.connected,ready:m.ready||m.id===room.host,
+   role:m.bot?(m.level??"normal").replace(/^./,c=>c.toUpperCase())+" Bot":m.id===room.host?"Host":"Player",
+   actions:host&&m.id!==id&&!game&&<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>{if(m.bot||window.confirm("Kick "+m.name+" from the room?"))send("spl:remove",{id:m.id})}}>{m.bot?"Remove":"Kick"}</button>,
+ }))}>
      {game?<p>Synchronizing your seat…</p>:<><div className="bgh-room-actions">{!host&&<button disabled={lobbyDisabled||!me} onClick={()=>send('spl:ready',{ready:!me?.ready})}>{me?.ready?'Not ready':'Ready'}</button>}<button disabled={lobbyDisabled} onClick={()=>send('spl:leave')}>Leave room</button></div>
      {host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={level} onChange={e=>setLevel(e.target.value as BotLevel)}>{BOT_LEVELS.map(l=><option key={l} value={l}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button disabled={lobbyDisabled||room.members.length>=6} onClick={()=>send('spl:bot',{level})}>Add bot</button></div><button disabled={lobbyDisabled||!canStart} onClick={()=>send('spl:start')}>Start match</button></>}</>}
-   </section>}
+   </WaitingRoom>}
  </main>;
 }

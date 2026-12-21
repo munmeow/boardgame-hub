@@ -9,7 +9,7 @@ Preserve rules, AI difficulty policies, artwork, layouts, public links, invitati
 |---|---|---|
 | 1 | Game registry, shared contracts, deterministic RNG | Four existing routes and invite links resolve; registry unit tests; web build |
 | 2 | Move Rail and Mosaic engines into workspace packages; adapters for all four | Existing engine tests and seeded simulations unchanged; one engine per game |
-| 3 | Shared UI primitives, theme tokens, results and lobby | Visual desktop/mobile comparison; preserve all actions and themes |
+| 3 | [Shared UI primitives, theme tokens, results and lobby](framework-phase3.md) | Visual desktop/mobile comparison; preserve all actions and themes |
 | 4 | Unified room lifecycle, clock, persistence and validation | Rail/Mosaic pilot; 60s boundary, resume, host, private views, restart, concurrency; then Abyss/SPL |
 | 5 | Unified online connection and local/online controller | stale replies, duplicate actions, socket replacement, reconnect and parallel decision windows |
 | 6 | Bounded bot worker pool and deterministic simulation harness | legal actions, CPU limits, stale-job rejection, existing AI strength preserved |

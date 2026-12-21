@@ -1,3 +1,4 @@
+import {WaitingRoom} from "./WaitingRoom";
 import {readNickname} from "../PlayerProfile";
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
@@ -30,11 +31,11 @@ export default function PrivateRooms() {
   const [name,setName] = useState(readNickname);
   const [code,setCode] = useState(() => window.location.hash.split('/')[2] || '');
   const [difficulty,setDifficulty] = useState<Difficulty>('normal');
-  const [notice,setNotice] = useState('');
+
   const [visibility, setVisibility] = useState<'private'|'public'>('private');
   const [publicRooms, setPublicRooms] = useState<PublicRoom[]>([]);
   function clearRoom(message: string) {
-    sessionRef.current=null;saveSession(null);setRoom(null);setMemberId('');setNotice('');setError(message);
+    sessionRef.current=null;saveSession(null);setRoom(null);setMemberId('');setError(message);
   }
   useEffect(() => {
     let alive = true;
@@ -144,7 +145,7 @@ export default function PrivateRooms() {
   const host=room?.hostId===memberId;
   const canStart=!!room && room.members.length>=2 && room.members.every(m=>m.connected&&m.ready);
   const disabled=busy||!connected;
-  async function copyInvite(){if(!room)return;const link=new URL(window.location.href);link.hash=`/rooms/${room.code}`;try{await navigator.clipboard.writeText(link.href);setNotice('Invite copied');}catch{setNotice('Share room code: '+room.code);}}
+
   function gameAction(action: GameAction, duration?: number) {
     if(!room) return;
     const safeAction=action.type==='ROLL_DICE'?{type:'ROLL_DICE'}:action;
@@ -153,8 +154,12 @@ export default function PrivateRooms() {
   if(room?.state) return <OnlineGame room={room} memberId={memberId} connected={connected} busy={busy} error={error} onAction={gameAction} onRestart={()=>{if(host && window.confirm('Return everyone to the lobby?'))void send('room:reset',{code:room.code});}} onRematch={()=>{if(host)void send('room:rematch',{code:room.code});}} />;
   return <main className="bgh-rooms"><header className="bgh-room-heading"><p className="bgh-eyebrow">ABYSS RELAY · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
     {error && <p role="alert" className="bgh-room-error">{error}</p>}
-    {!room ? <RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={6} connected={connected} disabled={disabled} rooms={publicRooms} onCreate={()=>void send('room:create',{name:name.trim(),visibility})} onJoin={roomCode=>void send('room:join',{code:roomCode,name:name.trim()})}/> : <section className="bgh-room-card bgh-room-waiting"><div className="bgh-room-top"><div><small>{room.visibility === 'public' ? 'PUBLIC ROOM' : 'PRIVATE ROOM'}</small><h2>{room.code}</h2></div><button onClick={()=>void copyInvite()}>Copy invite</button></div><p role="status">{notice}</p><h3>Players · {room.members.length}/6</h3><div className="bgh-room-members">{room.members.map(m=><div className="bgh-room-member" key={m.id}><div><strong>{m.name}{m.id===memberId?' (you)':''}</strong><small>{m.isBot?(m.difficulty ? BOT_LABELS[m.difficulty] : 'Bot'):m.id===room.hostId?'Host':'Player'}</small></div><span className={`bgh-member-status bgh-member-status--${!m.connected?'offline':m.ready?'ready':'waiting'}`}>{!m.connected?'Offline':m.ready?'Ready':'Not ready'}</span>{host&&m.isBot&&!room.state&&<button disabled={disabled} onClick={()=>void send('room:bot:remove',{code:room.code,id:m.id})}>Remove</button>}{host&&!m.isBot&&m.id!==memberId&&!room.state&&<button className="bgh-kick-button" disabled={disabled} onClick={()=>{if(window.confirm(`Kick ${m.name} from the room?`))void send('room:kick',{code:room.code,id:m.id});}}>Kick</button>}</div>)}</div>
+    {!room ? <RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={6} connected={connected} disabled={disabled} rooms={publicRooms} onCreate={()=>void send('room:create',{name:name.trim(),visibility})} onJoin={roomCode=>void send('room:join',{code:roomCode,name:name.trim()})}/> : <WaitingRoom code={room.code} visibility={room.visibility} invitePath={"/rooms/"+room.code} maxSeats={6} players={room.members.map(m=>({
+   id:m.id,name:m.name,self:m.id===memberId,connected:m.connected,ready:m.ready,
+   role:m.isBot?(m.difficulty?BOT_LABELS[m.difficulty]:"Bot"):m.id===room.hostId?"Host":"Player",
+   actions:<>{host&&m.isBot&&!room.state&&<button disabled={disabled} onClick={()=>void send("room:bot:remove",{code:room.code,id:m.id})}>Remove</button>}{host&&!m.isBot&&m.id!==memberId&&!room.state&&<button className="bgh-kick-button" disabled={disabled} onClick={()=>{if(window.confirm(`Kick ${m.name} from the room?`))void send("room:kick",{code:room.code,id:m.id});}}>Kick</button>}</>,
+ }))}>
     {<> <div className="bgh-room-actions"><button disabled={disabled||!me} onClick={()=>void send('room:ready',{code:room.code,ready:!me?.ready})}>{me?.ready?'Not ready':'Ready'}</button><button disabled={disabled} onClick={()=>void send('room:leave',{code:room.code})}>Leave room</button></div>{host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)}><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="expert">Expert (assisted dice)</option></select><button disabled={disabled||room.members.length>=6} onClick={()=>void send('room:bot:add',{code:room.code,difficulty})}>Add bot</button></div><button disabled={disabled||!canStart} onClick={()=>void send('room:start',{code:room.code})}>Start match</button></>}</>}
-    </section>}
+    </WaitingRoom>}
   </main>;
 }
