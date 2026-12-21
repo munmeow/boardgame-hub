@@ -10,12 +10,12 @@ Preserve rules, AI difficulty policies, artwork, layouts, public links, invitati
 | 1 | Game registry, shared contracts, deterministic RNG | Four existing routes and invite links resolve; registry unit tests; web build |
 | 2 | Move Rail and Mosaic engines into workspace packages; adapters for all four | Existing engine tests and seeded simulations unchanged; one engine per game |
 | 3 | [Shared UI primitives, theme tokens, results and lobby](framework-phase3.md) | Visual desktop/mobile comparison; preserve all actions and themes |
-| 4 | Unified room lifecycle, clock, persistence and validation | Rail/Mosaic pilot; 60s boundary, resume, host, private views, restart, concurrency; then Abyss/SPL |
-| 5 | Unified online connection and local/online controller | stale replies, duplicate actions, socket replacement, reconnect and parallel decision windows |
-| 6 | Bounded bot worker pool and deterministic simulation harness | legal actions, CPU limits, stale-job rejection, existing AI strength preserved |
-| 7 | Animation timeline, audio, stats | timing parity, skip, reduced motion, reconnect; migrate legacy browser history safely |
-| 8 | Cross-game regression and CI | clean npm ci; typecheck; all game engine and socket tests; browser smoke; simulations; preview deploy |
-| 9 | Game scaffold CLI and developer guide | generated example game builds and passes framework contract tests |
+| 4 | [Unified room lifecycle, clock, persistence and validation](framework-phase4.md) | Rail/Mosaic pilot; 60s boundary, resume, host, private views, restart, concurrency; then Abyss/SPL |
+| 5 | [Unified online connection and local/online controller](framework-phase5.md) | stale replies, duplicate actions, socket replacement, reconnect and parallel decision windows |
+| 6 | [Bounded bot worker pool and deterministic simulation harness](framework-phase6.md) | legal actions, CPU limits, stale-job rejection, existing AI strength preserved |
+| 7 | [Animation timeline, audio, stats](framework-phase7.md) | timing parity, skip, reduced motion, reconnect; migrate legacy browser history safely |
+| 8 | [Cross-game regression and release gates](framework-release.md) | clean npm ci; typecheck; all game engine and socket tests; browser smoke; simulations; preview deploy |
+| 9 | [Game scaffold CLI and developer guide](framework-developer.md) | generated example game builds and passes framework contract tests |
 
 ## Phase 1
 - Shared contracts in packages/game-core; no React or Node runtime dependency.
