@@ -1,0 +1,29 @@
+# Add a game to Boardgame Hub Framework V2
+
+Use Node 22.13 or newer, as required by the repository. Start from a clean feature branch, not `main`.
+
+```bash
+node scripts/scaffold-game.mjs dice-starter "Dice Starter"
+npm install
+npm run build -w @boardgame-hub/game-core
+npm test -w @boardgame-hub/dice-starter
+node --test scripts/scaffold-game.test.mjs
+```
+
+The scaffold creates one private workspace inside `packages/<game-id>`. It validates the ID and display name and refuses to overwrite an existing directory, file, or symlink. It does not change the registry, frontend, online routes, or deployment. Review and commit the generated directory and updated lockfile if keeping the game.
+
+## Replace the sample rules
+
+The starter is a playable engine contract example, not a published game: two players take turns rolling, and after two rolls each the greater total wins. Replace `src/index.ts` and extend its tests. Keep the engine pure: inject the supplied random source, return new state for changes, validate actions and actor IDs, and derive score/rank from authoritative state. Use `decision` to preserve sequential, simultaneous or automatic phases. Implement `advance` for an automatic phase; never wait for a fake player action.
+
+Treat `viewFor` as a projection, not a copy of server state. Explicitly list visible fields and keep secret decks, hands, session references, and future RNG data out of other players’ views. Test at least malformed and off-turn actions, fixed-seed repeatability, ties, round transitions, and both secrecy and end-game conditions. A bot should consume the same player-safe view and pass the same legal-action check as a human.
+
+## Register the game explicitly
+
+1. Add the game definition to `packages/game-core/src/registry.ts`; keep IDs and old links stable. Update registry tests for the new routes. Do not advertise online or local launch buttons until that mode works.
+2. Add an engine adapter and workspace dependency to `packages/game-adapters` if framework controllers need it. For a legacy engine, wrap it behind the same `GameEngine` contract instead of dropping its original rules or rendering.
+3. Add the gameplay route, artwork and mapping in `apps/web/src/app/App.tsx`; check the hub card in both size classes. Wire match state and results to shared UI where appropriate.
+4. For online play, register a namespaced server handler in `apps/server/src/index.mjs` using the existing room lifecycle and protocol conventions; keep the server authoritative. Test two isolated clients, private views, reconnect, and room expiry before advertising online.
+5. Run the framework, adapter, engine, browser and web build checks on a Preview branch. Do not choose a production backend for new-game QA.
+
+See the [Framework V2 roadmap](framework-roadmap.md) for the release gates.
