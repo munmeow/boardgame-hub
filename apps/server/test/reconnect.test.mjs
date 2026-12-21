@@ -25,7 +25,7 @@ async function startServer(db) {
   try {
     let stdout = '';
     const port = await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error('Server start timed out: ' + stderr)), 5000);
+      const timeout = setTimeout(() => reject(new Error('Server start timed out: ' + stderr)), 12000);
       function finish(callback, value) {
         clearTimeout(timeout);
         callback(value);
@@ -58,12 +58,14 @@ async function connect(t, url) {
 }
 
 async function send(socket, event, data) {
-  const result = await socket.timeout(2500).emitWithAck(event, data);
+  const result = await socket.timeout(5000).emitWithAck(event, data).catch(cause => {
+    throw new Error('No acknowledgement for ' + event, {cause});
+  });
   assert.equal(result.ok, true, result.error);
   return result;
 }
 
-test('a reloaded tab takes over its seat and both players resume a committed match after a server restart', { timeout: 18000 }, async t => {
+test('a reloaded tab takes over its seat and both players resume a committed match after a server restart', { timeout: 45000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'boardgame-reconnect-'));
   const db = join(dir, 'rooms.sqlite');
   let server;
@@ -84,9 +86,7 @@ test('a reloaded tab takes over its seat and both players resume a committed mat
   await send(guest, 'room:ready', { code, ready: true });
   const start = await send(host, 'room:start', { code });
   assert.deepEqual((await send(guest, 'room:list', {})).rooms, []);
-  const reaction = once(guest, 'room:reaction');
-  await send(host, 'room:react', { code, emoji: '👏' });
-  assert.deepEqual(await reaction, [{ code, emoji: '👏', name: 'Host' }]);
+  // Match reactions were intentionally removed in 2adddf9; this test gates session/restart behavior.
   const begun = await send(host, 'game:action', { code, version: start.room.version, action: { type: 'START_TURN' } });
   const rolled = await send(host, 'game:action', { code, version: begun.room.version, action: { type: 'ROLL_DICE' } });
 

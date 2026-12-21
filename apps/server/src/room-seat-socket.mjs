@@ -1,0 +1,54 @@
+// Shared transport for the two games with the established code/match/revision protocol.
+export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
+  ns.on('connection', socket=>{
+    let count=0, windowStart=store.now();
+    const handle=(event,fn)=>socket.on(key+':'+event,(data,ack)=>{
+      if(typeof ack!=='function') return;
+      const now=store.now();
+      if(now-windowStart>10_000){count=0;windowStart=now;}
+      if(++count>60){ack({ok:false,error:'Too many requests'});return;}
+      try {
+        if(!data||typeof data!=='object'||Array.isArray(data)) throw Error('Invalid request');
+        ack({ok:true,...fn(data)});
+      } catch(error) { ack({ok:false,error:error.message}); }
+    });
+    const enter=(r,m)=>{
+      store.expire(r); onEnter(r);
+      publish(r);
+      return {room:store.view(r,m),id:m.id,token:m.token};
+    };
+    const current=d=>{const r=store.get(d.code);return [r,store.member(r,socket.id)];};
+    const ensureFree=()=>{
+      if([...store.rooms.values()].some(r=>r.members.some(m=>m.socket===socket.id))) throw Error('Leave current room first');
+    };
+    handle('create',d=>{ensureFree();const {r,m}=store.create(d.name,socket.id,d.visibility);return enter(r,m);});
+    handle('list',()=>({rooms:store.listPublic()}));
+    handle('join',d=>{ensureFree();const r=store.get(d.code);return enter(r,store.join(r,d.name,socket.id));});
+    handle('resume',d=>{
+      ensureFree();
+      const r=store.get(d.code),{m,previous}=store.resume(r,d.token,socket.id);
+      if(previous&&previous!==socket.id) {
+        const old=ns.sockets.get(previous);
+        old?.emit(key+':replaced'); old?.disconnect(true);
+      }
+      return enter(r,m);
+    });
+    const handlers={
+      ready:(r,m,d)=>store.ready(r,m,d.ready),bot:(r,m,d)=>store.addBot(r,m,d.level),
+      remove:(r,m,d)=>store.remove(r,m,d.id),start:(r,m)=>store.start(r,m),
+      rematch:(r,m)=>store.rematch(r,m),action:(r,m,d)=>store.act(r,m,d.revision,d.action,d.match),
+    };
+    for(const [event,fn] of Object.entries(handlers)) handle(event,d=>{
+      const [r,m]=current(d);
+      fn(r,m,d); publish(r);
+      return {room:store.view(r,m)};
+    });
+    handle('leave',d=>{const [r,m]=current(d);store.disconnect(r,m,true);publish(r); return {};});
+    socket.on('disconnect',()=>{
+      for(const r of store.rooms.values()) {
+        const m=r.members.find(m=>m.socket===socket.id);
+        if(m){store.disconnect(r,m);publish(r);}
+      }
+    });
+  });
+}
