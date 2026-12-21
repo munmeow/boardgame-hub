@@ -1,3 +1,4 @@
+import {createConnectionEpoch} from "../../online/connectionEpoch";
 import {WaitingRoom} from "../../online/WaitingRoom";
 import {readNickname} from "../../PlayerProfile";
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -25,15 +26,76 @@ type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|n
 type Session={code:string;id:string;token:string};
 type Reply={ok:boolean;error?:string;room?:Room;rooms?:PublicRoom[];id?:string;token?:string};
 const KEY='bgh-spl-online-session';
+function newerSPLRoom(old:Room|null,next:Room){
+ if(old?.code===next.code&&(old.matchId>next.matchId||(old.matchId===next.matchId&&old.revision>next.revision)))return old;
+ const now=Date.now();
+ return {...next,deadline:now+next.deadline-next.serverNow,availableAt:now+Math.max(0,next.availableAt-next.serverNow)};
+}
 export default function OnlineSPL(){
  const [room,setRoom]=useState<Room|null>(null),[id,setId]=useState(''),[name,setName]=useState(readNickname),[code,setCode]=useState(()=>window.location.hash.split('/')[4]||''),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
  const [visibility,setVisibility]=useState<Visibility>('private'),[publicRooms,setPublicRooms]=useState<PublicRoom[]>([]);
  const [settings,setSettings]=useState(readSettings);
  useEffect(()=>writeSettings(settings),[settings]);
  const socket=useRef<Socket|null>(null),session=useRef<Session|null>(null),pending=useRef(false);
- useEffect(()=>{try{session.current=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{session.current=null}const s=io((import.meta.env.VITE_GAME_SERVER_URL||'http://localhost:3001').replace(/\/$/,'')+'/spl');socket.current=s;
- const update=(r:Room)=>{const adjusted={...r,deadline:Date.now()+r.deadline-r.serverNow,availableAt:Date.now()+Math.max(0,r.availableAt-r.serverNow)};setRoom(old=>old&&old.code===r.code&&old.revision>r.revision?old:adjusted)};
- s.on('spl:state',update);s.on('spl:replaced',()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}setRoom(null);setId('');setError('Session opened on another device');s.disconnect();});s.on('spl:kicked',()=>{session.current=null;sessionStorage.removeItem(KEY);setRoom(null);setId('');setError('Removed by host');s.disconnect().connect()});s.on('connect',()=>{setConnected(true);if(session.current){const old=session.current;s.timeout(8000).emit('spl:resume',old,(err:Error|null,reply:Reply)=>{if(!err&&reply?.ok&&reply.room){setId(old.id);update(reply.room);setError('')}else setError(reply?.error||'Reconnect failed. Leave to join again.');});}});s.on('disconnect',()=>setConnected(false));s.on('connect_error',()=>setError('Cannot connect to game server'));let listing=false;const refresh=()=>{if(!s.connected||session.current||listing||pending.current)return;listing=true;const sid=s.id;s.timeout(8000).emit('spl:list',{},(err:Error|null,reply:Reply)=>{listing=false;if(!err&&s.connected&&s.id===sid&&!session.current&&reply?.ok&&reply.rooms)setPublicRooms(reply.rooms);});};s.on('connect',refresh);const listTimer=window.setInterval(refresh,5000);refresh();const timer=window.setInterval(()=>setClock(Date.now()),40);return()=>{window.clearInterval(listTimer);window.clearInterval(timer);s.disconnect();socket.current=null;};},[]);
+ const epoch=useRef(createConnectionEpoch());
+ useEffect(()=>{
+   try{session.current=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{session.current=null}
+   const s=io((import.meta.env.VITE_GAME_SERVER_URL||'http://localhost:3001').replace(/\/$/,'')+'/spl',{autoConnect:false});
+   socket.current=s;
+   let alive=true,listing=false;
+   const update=(r:Room)=>{
+     if(!alive||session.current?.code!==r.code)return;
+     setRoom(old=>newerSPLRoom(old,r));
+   };
+   const clear=(error:string)=>{
+     epoch.current.rotate();
+     pending.current=false;listing=false;setBusy(false);
+     session.current=null;
+     try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}
+     setRoom(null);setId('');setError(error);
+   };
+   const refresh=()=>{
+     if(!alive||!s.connected||session.current||listing||pending.current)return;
+     listing=true;
+     const current=epoch.current.capture();
+     s.timeout(8000).emit('spl:list',{},(err:Error|null,reply:Reply)=>{
+       if(!alive||!current())return;
+       listing=false;
+       if(!err&&s.connected&&!session.current&&!pending.current&&reply?.ok&&reply.rooms)setPublicRooms(reply.rooms);
+     });
+   };
+   s.on('spl:state',update);
+   s.on('spl:replaced',()=>{if(alive){clear('Session opened on another device');s.disconnect();}});
+   s.on('spl:kicked',()=>{if(alive){clear('Removed by host');s.disconnect().connect()}});
+   s.on('connect',()=>{
+     epoch.current.rotate();
+     listing=false;
+     const saved=session.current;
+     if(!saved){setConnected(true);refresh();return;}
+     setConnected(false);
+     const current=epoch.current.capture();
+     s.timeout(8000).emit('spl:resume',saved,(err:Error|null,reply:Reply)=>{
+       if(!alive||!current()||session.current!==saved)return;
+       if(!err&&reply?.ok&&reply.room?.code===saved.code){setId(saved.id);update(reply.room);setError('')}
+       else if(reply?.error==='Invalid session'||reply?.error==='Room not found'){clear(reply.error);refresh();}
+       else setError(reply?.error||'Reconnect failed. Leave to join again.');
+       setConnected(true);
+     });
+   });
+   s.on('disconnect',()=>{
+     epoch.current.rotate();
+     listing=false;pending.current=false;
+     if(alive){setConnected(false);setBusy(false);setPublicRooms([]);}
+   });
+   s.on('connect_error',()=>{if(alive)setError('Cannot connect to game server')});
+   const listTimer=window.setInterval(refresh,5000);
+   const timer=window.setInterval(()=>setClock(Date.now()),40);
+   s.connect();
+   return()=>{
+     alive=false;epoch.current.rotate();pending.current=false;
+     window.clearInterval(listTimer);window.clearInterval(timer);s.disconnect();socket.current=null;
+   };
+ },[]);
  const live=room?.game,locked=!!room&&clock<room.availableAt;
  const timeline=room?.timeline;
  const elapsed=timeline&&room?clock-room.availableAt+(timeline.endAt-timeline.startAt):Infinity;
@@ -60,7 +122,31 @@ export default function OnlineSPL(){
  },[timeline?.version,step?.offset,room?.code,room?.matchId,id]);
  useEffect(()=>{setSelected('');setClaimIndex(0)},[live?.version,room?.matchId]);
 
- function send(event:string,data:object={}){const s=socket.current;if(!s?.connected||pending.current)return;pending.current=true;setBusy(true);setError('');s.timeout(8000).emit(event,data,(err:Error|null,r:Reply)=>{pending.current=false;setBusy(false);if(err||!r?.ok){setError(r?.error||'Request timed out');return}if(r.room&&r.id&&r.token){session.current={code:r.room.code,id:r.id,token:r.token};try{sessionStorage.setItem(KEY,JSON.stringify(session.current))}catch{/* unavailable */}setId(r.id);setRoom(old=>old&&old.code===r.room!.code&&old.revision>r.room!.revision?old:{...r.room!,deadline:Date.now()+r.room!.deadline-r.room!.serverNow,availableAt:Date.now()+Math.max(0,r.room!.availableAt-r.room!.serverNow)})}if(event==='spl:leave'){session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}setRoom(null);setId('')}})}
+ function send(event:string,data:object={}){
+   const s=socket.current;
+   if(!s?.connected||!connected||pending.current)return;
+   const current=epoch.current.capture();
+   const saved=session.current;
+   pending.current=true;setBusy(true);setError('');
+   let done=false;
+   s.timeout(8000).emit(event,data,(err:Error|null,r:Reply)=>{
+     if(done||!current()||socket.current!==s||session.current!==saved)return;
+     done=true;pending.current=false;setBusy(false);
+     if(err||!r?.ok){setError(r?.error||'Request timed out');return}
+     if(r.room&&r.id&&r.token){
+       const next=r.room;
+       session.current={code:next.code,id:r.id,token:r.token};
+       try{sessionStorage.setItem(KEY,JSON.stringify(session.current))}catch{/* unavailable */}
+       setId(r.id);
+       setRoom(old=>newerSPLRoom(old,next));
+     }else if(event==='spl:leave'){
+       epoch.current.rotate();
+       session.current=null;
+       try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}
+       setRoom(null);setId('');
+     }
+   });
+ }
  function act(action:Action){if(live&&own&&!locked)send('spl:act',{version:live.version,matchId:room?.matchId,action})}
  const claims=legalClaims(game?.topClaim??undefined),claim=claims[claimIndex]??claims[0];const disabled=!connected||busy||locked||revealStage!==4;
  const label=(pid:string)=>room?.members.find(m=>m.id===pid)?.name??pid;
@@ -99,7 +185,7 @@ export default function OnlineSPL(){
  return <main className="bgh-rooms spl-online">
    <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
    {error&&<p className="bgh-room-error" role="alert">{error}</p>}
-   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} onCreate={()=>send('spl:create',{name:name.trim(),visibility})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<WaitingRoom code={room.code} visibility={room.visibility} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={6} hideEmptyNotice players={room.members.map(m=>({
+   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} onCreate={()=>send('spl:create',{name:name.trim(),visibility})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{epoch.current.rotate();pending.current=false;setBusy(false);session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<WaitingRoom code={room.code} visibility={room.visibility} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={6} hideEmptyNotice players={room.members.map(m=>({
    id:m.id,name:m.name,self:m.id===id,connected:m.connected,ready:m.ready||m.id===room.host,
    role:m.bot?(m.level??"normal").replace(/^./,c=>c.toUpperCase())+" Bot":m.id===room.host?"Host":"Player",
    actions:host&&m.id!==id&&!game&&<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>{if(m.bot||window.confirm("Kick "+m.name+" from the room?"))send("spl:remove",{id:m.id})}}>{m.bot?"Remove":"Kick"}</button>,

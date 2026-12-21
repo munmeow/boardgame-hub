@@ -1,3 +1,4 @@
+import {dispatchMatchAction} from "../../online/matchController";
 import {MatchResults,ResultsActions} from "../../ui/MatchResults";
 import {readNickname} from "../../PlayerProfile";
 import {useRailPolish,recordRailMatch,useAnimatedScores} from "./RailPolish";
@@ -144,7 +145,7 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  const canClaim=!hidden&&selected!==null&&chosenColor!==undefined&&paymentPreview!==null;
 
  function restart(n:number){if(online){net.request("rematch");return}setRoundId(n=>n+1);setLocalDraw(null);setFlips([]);setBotNotice("");setShowResults(true);setTrailPlayer(null);if(timer.current!==null)clearTimeout(timer.current);busy.current=false;setFlight(null);setKeep([]);setTicketHover(null);setCount(n);setGame(setup(n));setSelected(null);setPayment(null)}
- function perform(action:BotAction,next:()=>typeof game){if(online){net.action(action);setKeep([]);setSelected(null);setPayment(null);return}apply(next())}
+ function perform(action:BotAction,next:()=>typeof game){dispatchMatchAction<BotAction>(online?{mode:"online",send:net.action}:{mode:"local",apply:()=>apply(next())},action);if(online){setKeep([]);setSelected(null);setPayment(null)}}
  function apply(next:typeof game){if(next===game)return;if(next.ended)setShowResults(true);setKeep([]);setTicketHover(null);setGame(next);if(next.active!==active||next.ended){setSelected(null);setPayment(null)}}
  function drawAnimated(index:number|null){
  if(busy.current||hidden||!canDraw(game,index))return;
