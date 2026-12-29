@@ -78,9 +78,9 @@
 /* Original gemstone sprite: real mineral colors and characteristic cuts. */
 .ad-onyx{--ad-accent:#b4bac4;--gem-light:#80858c;--gem-dark:#151820}
 .ad-gem{background-image:url("./gem-icons.webp");background-size:300% 200%;background-repeat:no-repeat;background-color:transparent;border-radius:0;clip-path:none}
-.ad-diamond .ad-gem{background-position:0% 0%;clip-path:circle(41% at 50% 50%)}
-.ad-ruby .ad-gem{background-position:50% 0%;clip-path:ellipse(33% 43% at 50% 50%)}
-.ad-sapphire .ad-gem{background-position:100% 0%;clip-path:inset(10% 10% 10% 10% round 21%)}
-.ad-emerald .ad-gem{background-position:0% 100%;clip-path:polygon(22% 13%,78% 13%,91% 25%,91% 74%,78% 87%,22% 87%,9% 74%,9% 25%)}
-.ad-onyx .ad-gem{background-position:50% 100%;clip-path:ellipse(34% 44% at 50% 50%)}
-.ad-gold .ad-gem{background-position:100% 100%;clip-path:circle(42% at 50% 50%)}
+.ad-gem[data-gem="diamond"]{background-position:0% 0%;clip-path:circle(41% at 50% 50%)}
+.ad-gem[data-gem="ruby"]{background-position:50% 0%;clip-path:ellipse(33% 43% at 50% 50%)}
+.ad-gem[data-gem="sapphire"]{background-position:100% 0%;clip-path:inset(10% 10% 10% 10% round 21%)}
+.ad-gem[data-gem="emerald"]{background-position:0% 100%;clip-path:polygon(22% 13%,78% 13%,91% 25%,91% 74%,78% 87%,22% 87%,9% 74%,9% 25%)}
+.ad-gem[data-gem="onyx"]{background-position:50% 100%;clip-path:ellipse(34% 44% at 50% 50%)}
+.ad-gem[data-gem="gold"]{background-position:100% 100%;clip-path:circle(42% at 50% 50%)}
