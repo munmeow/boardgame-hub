@@ -67,11 +67,6 @@
 @media(max-width:520px){.ad-art{aspect-ratio:1.8;min-height:48px}.ad-card-name{font-size:12px}.ad-card-top strong{font-size:16px}}
 
 /* Deck reservation controls: the back never exposes the top card. */
-.ad-shell .ad-deck{display:flex;align-items:center;gap:8px;text-align:left;padding:5px 9px;border-color:#9d835c;background:#29223a;font-size:12px;line-height:1.2;min-height:44px}
-.ad-deck small{display:block;font-size:10px;line-height:1.3;color:#e8c98a}
-.ad-deck-back{display:grid;place-items:center;flex-shrink:0;width:25px;height:33px;border-radius:5px;border:1px solid #d0b27b;color:#e8c98a;background:repeating-linear-gradient(45deg,#384e48 0 5px,#2e413e 5px 10px);box-shadow:inset 0 0 0 2px #29223a}
-.ad-deck-2 .ad-deck-back{background:repeating-linear-gradient(45deg,#5f486e 0 5px,#493956 5px 10px)}
-.ad-deck-3 .ad-deck-back{background:repeating-linear-gradient(45deg,#835338 0 5px,#69432d 5px 10px)}
 .ad-tier{flex-wrap:wrap;gap:6px}
 
 /* Independent gemstone images: each icon uses its own source, never inherited sprite coordinates. */
@@ -86,34 +81,77 @@
 
 .ad-shell .ad-structure:hover:not(:disabled){background:#fff5e5;color:#36252a;border-color:#e8be74}
 
-/* Minimal portrait cards: a continuous tinted face, flat gemstone silhouette, and resource icons. */
-.ad-shell .ad-structure{--ad-tint-strength:32%;--ad-card-face:linear-gradient(155deg,color-mix(in srgb,var(--ad-accent) var(--ad-tint-strength),#faf5e8),#f3e9d7);position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;aspect-ratio:5 / 7;min-height:228px;width:100%;padding:8px;gap:8px;overflow:hidden;background-color:#f3e9d7;background-image:var(--ad-card-face);color:#392d22;border:2px solid #b99a6b;border-radius:10px;text-shadow:none}
+/* Portrait market: deck back plus four face-up cards, vertical cost column and minimalist location scenes. */
+.ad-market-cards{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
+.ad-shell .ad-structure,.ad-shell .ad-deck{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;aspect-ratio:5 / 7;min-height:228px;width:100%;padding:8px;gap:6px;overflow:hidden;border:2px solid #b99a6b;border-radius:10px;text-shadow:none}
+.ad-shell .ad-structure{--ad-tint-strength:32%;--ad-card-face:linear-gradient(155deg,color-mix(in srgb,var(--ad-accent) var(--ad-tint-strength),#faf5e8),#f3e9d7);background-color:#f3e9d7;background-image:var(--ad-card-face);color:#392d22}
 .ad-shell .ad-structure[data-tier="2"]{--ad-tint-strength:48%}
 .ad-shell .ad-structure[data-tier="3"]{--ad-tint-strength:65%}
 .ad-shell .ad-structure:hover:not(:disabled),.ad-shell .ad-structure:focus-visible{background-color:#f3e9d7;background-image:var(--ad-card-face);color:#392d22;border-color:#e0ac5d;box-shadow:0 0 0 2px #e0ac5d66}
 .ad-shell .ad-structure.ad-affordable{background-color:#f3e9d7;background-image:var(--ad-card-face);border-color:#488646;box-shadow:0 0 0 2px #7fc27888}
-.ad-structure>.ad-art{position:relative;flex:1 1 0;min-height:48px;aspect-ratio:auto;width:100%;height:auto;display:flex;justify-content:center;align-items:center;overflow:visible;box-shadow:none;background:none;border:0;pointer-events:none}
-.ad-art.ad-diamond{--jewel-light:#fff;--jewel-mid:#c6dbe8;--jewel-dark:#7796b0;--jewel-shape:polygon(22% 12%,78% 12%,98% 38%,50% 94%,2% 38%)}
-.ad-art.ad-ruby{--jewel-light:#ff8291;--jewel-mid:#d83a53;--jewel-dark:#881735;--jewel-shape:ellipse(44% 48% at 50% 50%)}
-.ad-art.ad-sapphire{--jewel-light:#82b6ff;--jewel-mid:#3e75cf;--jewel-dark:#1f438a;--jewel-shape:polygon(23% 7%,77% 7%,94% 24%,94% 76%,77% 93%,23% 93%,6% 76%,6% 24%)}
-.ad-art.ad-emerald{--jewel-light:#80e5b3;--jewel-mid:#29aa70;--jewel-dark:#146345;--jewel-shape:polygon(25% 5%,75% 5%,90% 20%,90% 80%,75% 95%,25% 95%,10% 80%,10% 20%)}
-.ad-art.ad-onyx{--jewel-light:#8b919c;--jewel-mid:#454b55;--jewel-dark:#1c222b;--jewel-shape:ellipse(38% 48% at 50% 50%)}
-.ad-art .ad-jewel{position:relative;display:block;width:min(68%,100px);height:auto;max-height:100%;aspect-ratio:1;clip-path:var(--jewel-shape);background:conic-gradient(from 30deg,var(--jewel-light) 0deg 70deg,var(--jewel-mid) 70deg 150deg,var(--jewel-dark) 150deg 235deg,var(--jewel-mid) 235deg 300deg,var(--jewel-light) 300deg);filter:none}
-.ad-art .ad-jewel::before{content:"";position:absolute;inset:0;background:var(--jewel-light);clip-path:polygon(0 0,100% 0,78% 34%,25% 34%);opacity:.75}
-.ad-art .ad-jewel::after{content:"";position:absolute;inset:0;background:var(--jewel-mid);clip-path:polygon(25% 34%,78% 34%,69% 65%,50% 88%,31% 65%);opacity:.9}
-.ad-structure .ad-card-top{min-height:32px;gap:5px;align-items:center;flex-shrink:0}
+.ad-shell .ad-deck{--deck-base:#274943;--deck-mid:#426b5f;--deck-ink:#e6d4a6;justify-content:center;align-items:center;background-color:var(--deck-base);background-image:repeating-linear-gradient(45deg,transparent 0 15px,#ffffff08 15px 16px),repeating-linear-gradient(-45deg,transparent 0 15px,#ffffff08 15px 16px),radial-gradient(ellipse at center,var(--deck-mid),var(--deck-base) 75%);color:var(--deck-ink);text-align:center;border-color:#b99a6b;font-size:13px}
+.ad-shell .ad-deck-2{--deck-base:#4a3a60;--deck-mid:#76618b}
+.ad-shell .ad-deck-3{--deck-base:#63432e;--deck-mid:#9b7750}
+.ad-shell .ad-deck::before{content:"";position:absolute;inset:8px;border:1px solid #d6bd846e;border-radius:5px;pointer-events:none}
+.ad-shell .ad-deck::after{content:"";position:absolute;top:50%;left:50%;width:59%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #d6bd846e;pointer-events:none}
+.ad-shell .ad-deck:hover:not(:disabled),.ad-shell .ad-deck:focus-visible{background-color:var(--deck-base);background-image:repeating-linear-gradient(45deg,transparent 0 15px,#ffffff12 15px 16px),repeating-linear-gradient(-45deg,transparent 0 15px,#ffffff12 15px 16px),radial-gradient(ellipse at center,var(--deck-mid),var(--deck-base) 75%);border-color:#f3d794}
+.ad-deck-level{position:relative;z-index:1;font-family:Georgia,serif;font-size:clamp(40px,5vw,64px);font-weight:700;line-height:1;color:var(--deck-ink)}
+.ad-shell .ad-deck-info{position:absolute;left:12px;right:12px;bottom:17px;z-index:1;color:#f5ebd4;font-size:11px;line-height:1.4}
+.ad-deck-info span{display:block;color:#f6d38e}
+.ad-structure .ad-card-top{position:relative;z-index:2;min-height:32px;gap:5px;align-items:center;flex-shrink:0}
 .ad-structure .ad-card-top .ad-vp{color:#392d22;font-size:18px;line-height:1.2;white-space:nowrap;font-weight:800}
 .ad-structure .ad-card-top .ad-energy{margin-left:auto;padding:3px 5px;background:#211a18f5;border-color:var(--ad-accent);border-radius:7px}
 .ad-structure .ad-card-top .ad-gem{width:27px;height:27px}
-.ad-card-footer{display:flex;flex-direction:column;flex-shrink:0;gap:4px;padding:0 2px 2px}
-.ad-structure .ad-cost{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-items:center}
-.ad-structure .ad-cost .ad-energy{min-width:0;justify-content:center;gap:3px;padding:2px 4px;background:#20191cf5;color:#fff7e6;border:1px solid var(--ad-accent);border-radius:6px;font-size:14px;line-height:1;font-variant-numeric:tabular-nums}
+.ad-structure>.ad-art{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;display:block;overflow:hidden;box-shadow:none;background:none;border:0;border-radius:7px;pointer-events:none;z-index:-1}
+.ad-art{--scene-ink:color-mix(in srgb,var(--gem-dark) 80%,#493f37);--scene-mid:color-mix(in srgb,var(--ad-accent) 70%,#94826e);--scene-light:color-mix(in srgb,var(--ad-accent) 48%,#f2e5d0);--scene-paper:#f0e3c9}
+.ad-art .ad-scene{position:absolute;inset:19% -4% 0 18%;display:block;filter:none;overflow:hidden}
+.ad-art .ad-scene i{display:block;position:absolute;border:0;border-radius:0;opacity:1;transform:none;width:auto;height:auto;box-shadow:none}
+.ad-art .ad-scene-sun{width:30%!important;aspect-ratio:1;top:5%;right:12%;border-radius:50%!important;background:var(--scene-light)}
+.ad-art .ad-scene-backdrop{inset:23% 0 0 0;background:var(--scene-light);clip-path:polygon(0 69%,27% 23%,49% 50%,76% 3%,100% 38%,100% 100%,0 100%)}
+.ad-art .ad-scene-ground{inset:74% 0 0;background:var(--scene-mid);clip-path:polygon(0 28%,100% 0,100% 100%,0 100%)}
+.ad-art .ad-scene-building{background:var(--scene-mid)}
+.ad-art .ad-scene-roof,.ad-art .ad-scene-opening,.ad-art .ad-scene-foreground{background:var(--scene-ink)}
+.ad-art .ad-scene-accent{background:var(--scene-paper)}
+/* Tier 1: mountain shaft, quarry and mine cart. */
+.ad-scene-1 .ad-scene-building{inset:27% -3% 12% 4%;clip-path:polygon(0 100%,15% 50%,41% 4%,66% 37%,78% 23%,100% 82%,100% 100%)}
+.ad-scene-1 .ad-scene-roof{inset:40% 19% 15% 31%;clip-path:polygon(0 100%,0 34%,20% 0,80% 0,100% 34%,100% 100%)}
+.ad-scene-1 .ad-scene-opening{inset:48% 25% 16% 37%;background:color-mix(in srgb,var(--scene-ink) 85%,#120e0d);border-radius:40% 40% 0 0!important}
+.ad-scene-1 .ad-scene-foreground{inset:80% 9% 0 17%;clip-path:polygon(46% 0,65% 0,99% 100%,80% 100%,58% 10%,40% 100%,17% 100%)}
+.ad-scene-1 .ad-scene-accent{inset:64% 8% 16% 66%;clip-path:polygon(0 0,100% 0,86% 64%,70% 64%,70% 100%,52% 100%,52% 64%,27% 64%,27% 100%,10% 100%,10% 64%);background:var(--scene-ink)}
+.ad-scene-1.ad-scene-v1 .ad-scene-building,.ad-scene-1.ad-scene-v5 .ad-scene-building{clip-path:polygon(0 100%,0 40%,28% 40%,28% 18%,55% 18%,55% 0,100% 0,100% 100%)}
+.ad-scene-1.ad-scene-v2 .ad-scene-backdrop,.ad-scene-1.ad-scene-v6 .ad-scene-backdrop{transform:scaleX(-1)}
+.ad-scene-1.ad-scene-v3 .ad-scene-roof,.ad-scene-1.ad-scene-v7 .ad-scene-roof{clip-path:polygon(0 100%,0 25%,50% 0,100% 25%,100% 100%)}
+.ad-scene-1.ad-scene-v4 .ad-scene-sun,.ad-scene-1.ad-scene-v7 .ad-scene-sun{right:43%}
+/* Tier 2: cutting workshop, foundry, appraisal shop. */
+.ad-scene-2 .ad-scene-building{inset:46% 5% 15% 10%;background:var(--scene-mid)}
+.ad-scene-2 .ad-scene-roof{inset:28% 0 49% 5%;clip-path:polygon(0 100%,15% 28%,59% 0,100% 100%)}
+.ad-scene-2 .ad-scene-opening{inset:58% 30% 14% 49%;border-radius:30% 30% 0 0!important}
+.ad-scene-2 .ad-scene-foreground{inset:56% 64% 29% 16%;border:3px solid var(--scene-ink)!important;background:var(--scene-paper)}
+.ad-scene-2 .ad-scene-accent{inset:20% 13% 51% 76%;background:var(--scene-ink);clip-path:polygon(0 0,100% 0,100% 100%,0 80%)}
+.ad-scene-2.ad-scene-v1 .ad-scene-roof,.ad-scene-2.ad-scene-v4 .ad-scene-roof{clip-path:polygon(0 100%,0 30%,36% 0,36% 36%,69% 0,69% 36%,100% 0,100% 100%)}
+.ad-scene-2.ad-scene-v2 .ad-scene-accent,.ad-scene-2.ad-scene-v5 .ad-scene-accent{inset:45% 0 44% 5%;background:repeating-linear-gradient(90deg,var(--scene-paper) 0 12%,var(--scene-ink) 12% 24%);clip-path:polygon(7% 0,93% 0,100% 100%,0 100%)}
+.ad-scene-2.ad-scene-v3 .ad-scene-opening{inset:58% 58% 14% 21%}
+.ad-scene-2.ad-scene-v3 .ad-scene-foreground{inset:56% 13% 29% 65%}
+/* Tier 3: trading hall, guild pavilion and exchange. */
+.ad-scene-3 .ad-scene-building{inset:44% 2% 16% 4%;background:var(--scene-mid)}
+.ad-scene-3 .ad-scene-roof{inset:23% -4% 54% 0;clip-path:polygon(0 100%,50% 0,100% 100%)}
+.ad-scene-3 .ad-scene-opening{inset:47% 13% 16% 15%;background:repeating-linear-gradient(90deg,var(--scene-ink) 0 16%,var(--scene-light) 16% 31%)}
+.ad-scene-3 .ad-scene-foreground{inset:84% -2% 5% 0;clip-path:polygon(0 36%,100% 36%,100% 100%,0 100%);background:var(--scene-ink)}
+.ad-scene-3 .ad-scene-accent{inset:10% 38% 75% 49%;background:var(--scene-ink);clip-path:polygon(0 0,100% 0,75% 36%,0 36%,0 100%,20% 100%,20% 28%,0 28%)}
+.ad-scene-3.ad-scene-v1 .ad-scene-roof{clip-path:polygon(0 100%,8% 30%,26% 30%,26% 10%,75% 10%,75% 30%,92% 30%,100% 100%)}
+.ad-scene-3.ad-scene-v2 .ad-scene-opening{background:repeating-linear-gradient(90deg,var(--scene-ink) 0 12%,var(--scene-light) 12% 21%)}
+.ad-scene-3.ad-scene-v3 .ad-scene-roof{background:repeating-linear-gradient(90deg,var(--scene-ink) 0 14%,var(--scene-mid) 14% 28%);clip-path:polygon(0 100%,13% 0,87% 0,100% 100%)}
+.ad-card-footer{position:relative;z-index:2;margin-top:auto;align-self:flex-start;display:flex;flex-direction:column;flex-shrink:0;padding:0;max-width:100%}
+.ad-structure .ad-cost{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex-wrap:nowrap}
+.ad-structure .ad-cost .ad-energy{min-width:0;justify-content:space-between;gap:5px;padding:2px 5px;background:#20191cf5;color:#fff7e6;border:1px solid var(--ad-accent);border-radius:6px;font-size:14px;line-height:1;font-variant-numeric:tabular-nums}
 .ad-structure .ad-cost .ad-gem{width:24px;height:24px;max-width:none}
-.ad-detail-art{min-height:110px;aspect-ratio:2.2;background:linear-gradient(155deg,color-mix(in srgb,var(--ad-accent) 45%,#faf5e8),#f3e9d7);box-shadow:none;border:1px solid #b99a6b}
-.ad-detail-art .ad-jewel{width:90px}
+.ad-detail-art{position:relative;min-height:140px;aspect-ratio:2.2;background:linear-gradient(155deg,color-mix(in srgb,var(--ad-accent) 45%,#faf5e8),#f3e9d7);box-shadow:none;border:1px solid #b99a6b}
+.ad-detail-art .ad-scene{inset:6% 12% 0}
 .ad-payment .ad-gem{width:24px;height:24px}
-@media(max-width:520px){.ad-shell .ad-structure{min-height:222px;padding:6px;gap:5px}.ad-card-footer{padding:0 1px 1px}.ad-structure .ad-card-top .ad-vp{font-size:16px}.ad-structure .ad-card-top .ad-gem{width:25px;height:25px}.ad-structure .ad-cost .ad-gem{width:23px;height:23px}.ad-structure .ad-cost .ad-energy{padding:2px 3px;font-size:13px}}
-@media(max-width:350px){.ad-shell .ad-structure{min-height:215px;padding:5px}.ad-structure .ad-cost .ad-energy{padding:2px;gap:2px}.ad-structure .ad-cost .ad-gem{width:21px;height:21px}}
+@media(max-width:1050px){.ad-board{grid-template-columns:1fr}.ad-market-cards{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:760px){.ad-market-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.ad-shell .ad-structure,.ad-shell .ad-deck{min-height:222px;padding:6px;gap:5px}.ad-structure .ad-card-top .ad-vp{font-size:16px}.ad-structure .ad-card-top .ad-gem{width:25px;height:25px}.ad-structure .ad-cost .ad-gem{width:23px;height:23px}.ad-structure .ad-cost .ad-energy{padding:2px 4px;font-size:13px}}
+@media(max-width:350px){.ad-shell .ad-structure,.ad-shell .ad-deck{min-height:215px;padding:5px}.ad-structure .ad-cost .ad-energy{padding:2px;gap:2px}.ad-structure .ad-cost .ad-gem{width:21px;height:21px}}
 
 /* Shared token limit, including Gold. */
 .ad-shell .ad-token-count{display:block;color:#f2d79f;font-weight:700;font-variant-numeric:tabular-nums;margin:3px 0}

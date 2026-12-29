@@ -26,23 +26,32 @@ def assert_gem_images(page):
 def assert_portrait_cards(page):
     cards = page.locator(".ad-structure").evaluate_all("""els => els.map(card => {
         const r = card.getBoundingClientRect(), art = card.querySelector(".ad-art"), a = art.getBoundingClientRect();
-        const jewel = card.querySelector(".ad-jewel"), j = jewel.getBoundingClientRect();
+        const scene = card.querySelector(".ad-scene"), j = scene.getBoundingClientRect();
         const footer = card.querySelector(".ad-card-footer"), f = footer.getBoundingClientRect();
         const top = card.querySelector(".ad-card-top").getBoundingClientRect();
         return {id:card.dataset.cardId, width:r.width, height:r.height,
             face:getComputedStyle(card).backgroundImage, artImage:getComputedStyle(art).backgroundImage,
-            jewel:getComputedStyle(jewel).clipPath, illustration:j.width>=40 && j.height>=40 && j.left>=a.left && j.right<=a.right && j.top>=top.bottom-1 && j.bottom<=f.top+1,
+            scene:art.classList.contains("ad-scene-"+card.dataset.tier) && scene.querySelectorAll("i").length===8 && j.width>=40 && j.height>=40 && a.width>=r.width-5 && a.height>=r.height-5,
             names:card.querySelectorAll(".ad-card-name,.ad-card-hint").length,
-            footerInside:f.left >= r.left && f.right <= r.right && f.top >= top.bottom && f.bottom <= r.bottom,
-            costs:Array.from(card.querySelectorAll(".ad-cost .ad-gem")).map(g=>({width:g.getBoundingClientRect().width,inside:g.getBoundingClientRect().right<=f.right}))
+            footerInside:f.left >= r.left && f.right <= r.right && f.top >= top.bottom-1 && f.bottom <= r.bottom,
+            costs:Array.from(card.querySelectorAll(".ad-cost .ad-energy")).map(g=>({x:g.getBoundingClientRect().left,y:g.getBoundingClientRect().top,bottom:g.getBoundingClientRect().bottom,width:g.querySelector("img").getBoundingClientRect().width,inside:g.getBoundingClientRect().right<=f.right}))
         };
     })""")
     assert cards
     for c in cards:
         assert c["height"] > c["width"] * 1.18, c
         assert "linear-gradient" in c["face"] and "url(" not in c["face"] and c["artImage"] == "none", c
-        assert c["jewel"] != "none" and c["illustration"] and c["footerInside"] and c["names"] == 0, c
+        assert c["scene"] and c["footerInside"] and c["names"] == 0, c
         assert all(g["width"] >= 21 and g["inside"] for g in c["costs"]), c
+        assert all(abs(g["x"]-c["costs"][0]["x"])<1 for g in c["costs"]), c
+        assert all(b["y"]>=a["bottom"] for a,b in zip(c["costs"],c["costs"][1:])), c
+    decks = page.locator(".ad-market-cards").evaluate_all("""rows => rows.map(row => {
+        const deck=row.querySelector(".ad-deck"), card=row.querySelector(".ad-structure"), d=deck.getBoundingClientRect(), c=card.getBoundingClientRect();
+        return {level:deck.querySelector(".ad-deck-level").textContent,width:d.width,height:d.height,cardWidth:c.width,cardHeight:c.height,first:row.firstElementChild===deck,face:getComputedStyle(deck).backgroundImage};
+    })""")
+    assert [d["level"] for d in decks] == ["1","2","3"], decks
+    for d in decks:
+        assert d["first"] and abs(d["width"]-d["cardWidth"])<2 and abs(d["height"]-d["cardHeight"])<2 and "gradient" in d["face"], d
 
 def assert_card_costs(page):
     actual = page.locator(".ad-market .ad-structure").evaluate_all("""cards => cards.map(card => ({
