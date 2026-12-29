@@ -6,6 +6,7 @@ GEM_NAMES = {"diamond", "ruby", "sapphire", "emerald", "onyx", "gold"}
 CARD_DIR = Path(__file__).resolve().parents[2] / "apps/web/src/app/games/astral-dominion/cards"
 CARDS = {card["name"]: card for tier in (1, 2, 3) for card in json.loads((CARD_DIR / f"tier{tier}.json").read_text())}
 assert len(CARDS) == 90
+CARDS_BY_ID = {card["id"]:card for card in CARDS.values()}
 
 def assert_gem_images(page):
     page.wait_for_function("""() => Array.from(document.querySelectorAll("img.ad-gem")).every(img => img.complete && img.naturalWidth > 0)""")
@@ -25,10 +26,13 @@ def assert_gem_images(page):
 def assert_portrait_cards(page):
     cards = page.locator(".ad-structure").evaluate_all("""els => els.map(card => {
         const r = card.getBoundingClientRect(), art = card.querySelector(".ad-art"), a = art.getBoundingClientRect();
+        const jewel = card.querySelector(".ad-jewel"), j = jewel.getBoundingClientRect();
         const footer = card.querySelector(".ad-card-footer"), f = footer.getBoundingClientRect();
-        const s = getComputedStyle(art), top = card.querySelector(".ad-card-top").getBoundingClientRect();
-        return {name: card.querySelector(".ad-card-name").textContent, width:r.width, height:r.height,
-            artWidth:a.width, artHeight:a.height, image:s.backgroundImage, fit:s.backgroundSize,
+        const top = card.querySelector(".ad-card-top").getBoundingClientRect();
+        return {id:card.dataset.cardId, width:r.width, height:r.height,
+            face:getComputedStyle(card).backgroundImage, artImage:getComputedStyle(art).backgroundImage,
+            jewel:getComputedStyle(jewel).clipPath, illustration:j.width>=40 && j.height>=40 && j.left>=a.left && j.right<=a.right && j.top>=top.bottom-1 && j.bottom<=f.top+1,
+            names:card.querySelectorAll(".ad-card-name,.ad-card-hint").length,
             footerInside:f.left >= r.left && f.right <= r.right && f.top >= top.bottom && f.bottom <= r.bottom,
             costs:Array.from(card.querySelectorAll(".ad-cost .ad-gem")).map(g=>({width:g.getBoundingClientRect().width,inside:g.getBoundingClientRect().right<=f.right}))
         };
@@ -36,22 +40,26 @@ def assert_portrait_cards(page):
     assert cards
     for c in cards:
         assert c["height"] > c["width"] * 1.18, c
-        assert c["artWidth"] >= c["width"]-5 and c["artHeight"] >= c["height"]-5, c
-        assert ".webp" in c["image"] and "cover" in c["fit"] and c["footerInside"], c
+        assert "linear-gradient" in c["face"] and "url(" not in c["face"] and c["artImage"] == "none", c
+        assert c["jewel"] != "none" and c["illustration"] and c["footerInside"] and c["names"] == 0, c
         assert all(g["width"] >= 21 and g["inside"] for g in c["costs"]), c
 
 def assert_card_costs(page):
     actual = page.locator(".ad-market .ad-structure").evaluate_all("""cards => cards.map(card => ({
-        name: card.querySelector(".ad-card-name").textContent,
+        id: card.dataset.cardId,
         bonus: card.querySelector(".ad-card-top img").dataset.gem,
+        vp: card.querySelector(".ad-vp")?.textContent ?? null,
+        text: card.textContent,
         costs: Object.fromEntries(Array.from(card.querySelectorAll(".ad-cost .ad-energy")).map(el => [el.querySelector("img").dataset.gem, Number(el.querySelector("b").textContent)]))
     }))""")
     assert len(actual) == 12
     for card in actual:
-        expected = CARDS[card["name"]]
+        expected = CARDS_BY_ID[card["id"]]
         assert card["bonus"] == expected["bonus"], (card, expected)
+        assert card["vp"] == (f'{expected["points"]} VP' if expected["points"] > 0 else None), (card, expected)
+        assert expected["name"] not in card["text"] and "0 VP" not in card["text"], (card, expected)
         assert card["costs"] == {c: v for c, v in expected["cost"].items() if v > 0}, (card, expected)
-    return {card["name"] for card in actual}
+    return {CARDS_BY_ID[card["id"]]["name"] for card in actual}
 
 def shuffle_draws(size, batch):
     # Force the real engine's Fisher-Yates shuffle to expose the next four
@@ -150,15 +158,6 @@ def audit_all_cards(page):
         assert_gem_images(page)
         seen.update(assert_card_costs(page))
         assert_portrait_cards(page)
-        if batch == 0:
-            loaded = page.locator(".ad-market .ad-art").evaluate_all("""async els => {
-                const urls = [...new Set(els.map(el => getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)?.[1]))];
-                return Promise.all(urls.map(async url => {
-                    const img = new Image(); img.src = url; await img.decode();
-                    return {url, width: img.naturalWidth};
-                }));
-            }""")
-            assert len(loaded) == 3 and all(img["width"] > 0 for img in loaded), loaded
     assert seen == set(CARDS), (len(seen), set(CARDS)-seen)
     print(f"Verified all {len(seen)} development cards at {page.viewport_size}")
 
@@ -206,10 +205,12 @@ with sync_playwright() as p:
         expect(page.get_by_text("Player 2’s turn")).to_be_visible()
         expect(diamond).to_be_enabled()
         page.locator(".ad-market .ad-structure").first.hover()
-        assert page.locator(".ad-market .ad-structure").first.evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(36, 27, 28)"
+        assert page.locator(".ad-market .ad-structure").first.evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(243, 233, 215)"
         assert_portrait_cards(page)
         page.locator(".ad-market .ad-structure").first.click()
         expect(page.locator("dialog")).to_be_visible()
+        expect(page.locator("#ad-detail-title")).to_have_text("Tier 1 development")
+        expect(page.locator("dialog")).not_to_contain_text("0 VP")
         assert_gem_images(page)
         expect(page.get_by_role("button",name="Purchase",exact=True)).to_be_visible()
         page.get_by_role("button",name="Reserve",exact=True).click()
