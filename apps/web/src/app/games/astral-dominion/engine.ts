@@ -26,7 +26,8 @@ export const total = (tokens:Stock) => ENERGIES.reduce((sum,c)=>sum+tokens[c],0)
 // All six token types occupy the same ten-token hand.
 export const remainingCapacity = (tokens:Stock) => Math.max(0,LIMIT-total(tokens));
 export const excessTokens = (tokens:Stock) => Math.max(0,total(tokens)-LIMIT);
-export const canReceiveGold = (s:State) => s.bank.gold>0&&remainingCapacity(s.players[s.turn].tokens)>0;
+// A reservation earns Gold whenever the bank has it; settle() resolves any overflow.
+export const canReceiveGold = (s:State) => s.bank.gold>0;
 export const score = (p:Player) => [...p.built,...p.guardians].reduce((sum,c)=>sum+c.points,0);
 export const bonuses = (p:Player):Cost => {const b=emptyCost(); for(const c of p.built)b[c.bonus]++; return b;};
 // The JSON files are the source of truth for each development card.

@@ -88,13 +88,14 @@ describe("gold and nobles",()=>{
   expect(next.market[0].length).toBe(4);expect(next.market[0].some(c=>c.id===card.id)).toBe(false);
   expect(legal(s,"0",{kind:"transmute",colors:["diamond","ruby"]})).toBe(false);
  });
- it("allows reservation when Gold is depleted or the hand is full",()=>{
+ it("allows reservation when Gold is depleted or accepts Gold and returns a gemstone when full",()=>{
   const s=setup(specs(),seed(18));s.bank.gold=0;s.players[1].tokens.gold=5;
   let next=apply(s,"0",{kind:"seal",id:s.market[0][0].id});
   expect(next.players[0].tokens.gold).toBe(0);expect(next.players[0].sealed.length).toBe(1);
   const r=setup(specs(),seed(19));for(const c of COLORS){r.players[0].tokens[c]=2;r.bank[c]-=2;}
-  next=apply(r,"0",{kind:"seal",id:r.market[0][0].id});expect(next.phase).toBe("action");expect(total(next.players[0].tokens)).toBe(10);
-  expect(next.turn).toBe(1);expect(next.players[0].tokens.gold).toBe(0);expect(next.bank.gold).toBe(5);expect(next.players[0].sealed.length).toBe(1);
+  next=apply(r,"0",{kind:"seal",id:r.market[0][0].id});expect(next.phase).toBe("return");expect(total(next.players[0].tokens)).toBe(11);
+  expect(next.turn).toBe(0);expect(next.players[0].tokens.gold).toBe(1);expect(next.bank.gold).toBe(4);expect(next.players[0].sealed.length).toBe(1);
+  next=apply(next,"0",{kind:"return",color:"ruby"});expect(next.turn).toBe(1);expect(total(next.players[0].tokens)).toBe(10);expect(next.players[0].tokens.gold).toBe(1);
  });
  it("awards the only eligible noble automatically and preserves a choice when several qualify",()=>{
   const make=(multiple:boolean)=>{const s=setup(specs(),seed(20));s.guardians=s.guardians.slice(0,multiple?2:1);
@@ -170,12 +171,13 @@ describe("face-down reservations",()=>{
   expect(available(s).some(a=>a.kind==="seal"||a.kind==="sealDeck")).toBe(false);
   s.players[0].sealed=[];s.phase="return";expect(legal(s,"0",{kind:"sealDeck",tier:3})).toBe(false);
  });
- it("allows reservation with an empty Gold bank or a full hand without gaining Gold",()=>{
+ it("allows reservation with an empty Gold bank or receives Gold and returns a gemstone when full",()=>{
   const s=setup(specs(),seed(63));s.players[1].tokens.gold=5;s.bank.gold=0;
   let n=apply(s,"0",{kind:"sealDeck",tier:1});expect(n.players[0].tokens.gold).toBe(0);expect(n.players[0].sealed.length).toBe(1);
   const r=setup(specs(),seed(64));for(const c of COLORS){r.bank[c]-=2;r.players[0].tokens[c]=2;}
-  n=apply(r,"0",{kind:"sealDeck",tier:2});expect(n.phase).toBe("action");expect(total(n.players[0].tokens)).toBe(10);
-  expect(n.turn).toBe(1);expect(n.bank.gold).toBe(5);expect(n.players[0].tokens.gold).toBe(0);expect(n.players[0].sealed.length).toBe(1);
+  n=apply(r,"0",{kind:"sealDeck",tier:2});expect(n.phase).toBe("return");expect(total(n.players[0].tokens)).toBe(11);
+  expect(n.turn).toBe(0);expect(n.bank.gold).toBe(4);expect(n.players[0].tokens.gold).toBe(1);expect(n.players[0].sealed.length).toBe(1);
+  n=apply(n,"0",{kind:"return",color:"emerald"});expect(n.turn).toBe(1);expect(total(n.players[0].tokens)).toBe(10);expect(n.players[0].tokens.gold).toBe(1);
  });
  it("allows purchasing a previously blind-reserved card",()=>{
   const s=setup(specs(4),seed(65));let n=apply(s,"0",{kind:"sealDeck",tier:1});
@@ -217,17 +219,30 @@ describe("end-of-turn ten-token limit including Gold",()=>{
   n=apply(n,"0",{kind:"return",color:"ruby"});n=apply(n,"0",{kind:"return",color:"diamond"});
   expect(n.players[0].tokens.diamond).toBe(2);expect(total(n.players[0].tokens)).toBe(10);expect(n.turn).toBe(1);
  });
- it("allows both reservation paths at 9 and 10, with Gold only when space remains",()=>{
+ it("allows both reservation paths at 9 and 10, gives Gold and enforces return when needed",()=>{
   for(const type of ["seal","sealDeck"] as const)for(const count of [9,10]){
    const s=setup(specs(4),seed(101)),p=s.players[0];
    p.tokens={diamond:2,ruby:2,sapphire:1,emerald:1,onyx:count-8,gold:2};
    for(const c of ENERGIES)s.bank[c]-=p.tokens[c];
    expect(total(p.tokens)).toBe(count);
    const action=type==="seal"?{kind:"seal" as const,id:s.market[0][0].id}:{kind:"sealDeck" as const,tier:1};
-   const n=apply(s,"0",action);
-   expect(n.players[0].sealed.length).toBe(1);expect(total(n.players[0].tokens)).toBe(10);
-   expect(n.players[0].tokens.gold).toBe(count===9?3:2);
-   expect(n.bank.gold).toBe(count===9?2:3);expect(n.turn).toBe(1);expect(n.phase).toBe("action");
+   let n=apply(s,"0",action);
+   expect(n.players[0].sealed.length).toBe(1);expect(total(n.players[0].tokens)).toBe(count+1);
+   expect(n.players[0].tokens.gold).toBe(3);expect(n.bank.gold).toBe(2);
+   if(count===10){expect(n.phase).toBe("return");expect(n.turn).toBe(0);expect(available(n).every(a=>a.kind==="return")).toBe(true);n=apply(n,"0",{kind:"return",color:"diamond"});}
+   expect(n.turn).toBe(1);expect(n.phase).toBe("action");expect(total(n.players[0].tokens)).toBe(10);expect(n.players[0].tokens.gold).toBe(3);
+  }
+ });
+});
+
+describe("full-hand reservation with an empty Gold bank",()=>{
+ it("still allows both reservation paths without forcing a return if no Gold is available",()=>{
+  for(const kind of ["seal","sealDeck"] as const){
+   const s=setup(specs(4),seed(102)),p=s.players[0];p.tokens={diamond:2,ruby:2,sapphire:2,emerald:2,onyx:2,gold:0};
+   for(const c of ENERGIES)s.bank[c]-=p.tokens[c];
+   s.players[1].tokens.gold=5;s.bank.gold=0;
+   const a=kind==="seal"?{kind:"seal" as const,id:s.market[0][0].id}:{kind:"sealDeck" as const,tier:1};
+   const n=apply(s,"0",a);expect(n.players[0].sealed.length).toBe(1);expect(n.players[0].tokens.gold).toBe(0);expect(total(n.players[0].tokens)).toBe(10);expect(n.turn).toBe(1);expect(n.phase).toBe("action");
   }
  });
 });
