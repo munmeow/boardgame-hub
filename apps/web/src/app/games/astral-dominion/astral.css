@@ -85,3 +85,32 @@
 .ad-gem[data-gem="gold"]{clip-path:circle(42% at 50% 50%)}
 
 .ad-shell .ad-structure:hover:not(:disabled){background:#fff5e5;color:#36252a;border-color:#e8be74}
+
+/* Portrait developments. Full-bleed artwork and fixed, readable information layers. */
+.ad-shell .ad-structure{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;aspect-ratio:5 / 7;min-height:228px;width:100%;padding:8px;gap:8px;overflow:hidden;background:#241b1c;color:#fff7e6;border:2px solid #b99a6b;border-radius:10px;text-shadow:none}
+.ad-shell .ad-structure:hover:not(:disabled),.ad-shell .ad-structure:focus-visible{background:#241b1c;color:#fff7e6;border-color:#f4d49a;box-shadow:0 0 0 2px #f4d49a66}
+.ad-shell .ad-structure.ad-affordable{background:#241b1c;border-color:#88cf87;box-shadow:0 0 0 2px #7fc27888}
+.ad-art-1{--ad-card-art:url("./art/mines.webp")}
+.ad-art-2{--ad-card-art:url("./art/workshops.webp")}
+.ad-art-3{--ad-card-art:url("./art/guilds.webp")}
+.ad-structure>.ad-art,.ad-detail-art{background-image:linear-gradient(180deg,#100b0a70 0%,#150c1010 32%,#150c1030 62%,#100b0ae8 100%),var(--ad-card-art);background-position:center;background-repeat:no-repeat;background-size:cover;box-shadow:none}
+.ad-structure>.ad-art{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;border-radius:7px;z-index:-1;align-items:center;justify-content:center;padding-bottom:26%;gap:4px;pointer-events:none}
+.ad-structure>.ad-art .ad-motif{font-size:25px;color:#ffe5af;text-shadow:0 2px 7px #130c08;display:grid;place-items:center;width:38px;height:38px;background:#211813aa;border:1px solid #e5c59188;border-radius:50%}
+.ad-structure>.ad-art .ad-art-dots i{background:#ffe0aa;opacity:.95;box-shadow:0 1px 4px #000}
+.ad-shell .ad-structure:hover:not(:disabled)>.ad-art{filter:brightness(1.08)}
+.ad-structure .ad-card-top{position:relative;z-index:1;min-height:32px;gap:5px;align-items:center}
+.ad-structure .ad-card-top strong{background:#1d1714e8;border:1px solid #e1c28b99;border-radius:6px;color:#fff4d6;padding:4px 7px;font-size:16px;line-height:1.2;white-space:nowrap;font-weight:800}
+.ad-structure .ad-card-top .ad-energy{padding:3px 5px;background:#211a18f5;border-color:var(--ad-accent);border-radius:7px}
+.ad-structure .ad-card-top .ad-gem{width:27px;height:27px}
+.ad-card-footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;padding:7px 6px;background:linear-gradient(160deg,#211815f5,#100c0bf5);border:1px solid #c6a77688;border-radius:7px}
+.ad-structure .ad-card-name{display:block;color:#fff4df;min-height:0;font-size:13px;line-height:1.15;overflow-wrap:anywhere;font-weight:700}
+.ad-structure .ad-cost{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-items:center}
+.ad-structure .ad-cost .ad-energy{min-width:0;justify-content:center;gap:3px;padding:2px 4px;background:#20191cf5;color:#fff7e6;border:1px solid var(--ad-accent);border-radius:6px;font-size:14px;line-height:1;font-variant-numeric:tabular-nums}
+.ad-structure .ad-cost .ad-gem{width:24px;height:24px;max-width:none}
+.ad-structure .ad-card-hint{margin:0;font-size:10px;line-height:1.2;color:#b9f2b1;font-weight:700;text-align:center}
+.ad-detail-art{min-height:110px;aspect-ratio:2.2;background-position:center 45%;border:1px solid #b99a6b}
+.ad-detail-art .ad-motif{color:#ffe5af;text-shadow:0 2px 9px #000}
+.ad-detail-art .ad-art-dots i{background:#ffe0aa}
+.ad-payment .ad-gem{width:24px;height:24px}
+@media(max-width:520px){.ad-shell .ad-structure{min-height:222px;padding:6px;gap:5px}.ad-card-footer{padding:5px;gap:5px}.ad-structure .ad-card-name{font-size:12px}.ad-structure .ad-card-top strong{font-size:15px;padding:4px 5px}.ad-structure .ad-card-top .ad-gem{width:25px;height:25px}.ad-structure .ad-cost .ad-gem{width:23px;height:23px}.ad-structure .ad-cost .ad-energy{padding:2px 3px;font-size:13px}.ad-structure>.ad-art .ad-motif{width:32px;height:32px;font-size:21px}}
+@media(max-width:350px){.ad-shell .ad-structure{min-height:215px;padding:5px}.ad-card-footer{padding:4px}.ad-structure .ad-cost .ad-energy{padding:2px;gap:2px}.ad-structure .ad-cost .ad-gem{width:21px;height:21px}}

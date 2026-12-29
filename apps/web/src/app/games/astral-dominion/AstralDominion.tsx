@@ -21,11 +21,11 @@ function DevelopmentArt({card,detail=false}:{card:Structure;detail?:boolean}){
  </span>;
 }
 function Card({card,inspect,ready}:{card:Structure;inspect:()=>void;ready:boolean}){
- return <button className={"ad-structure ad-"+card.bonus+(ready?" ad-affordable":"")} onClick={inspect} aria-label={"Inspect "+card.name}>
+ return <button className={"ad-structure ad-"+card.bonus+(ready?" ad-affordable":"")} data-card-id={card.id} onClick={inspect} aria-label={"Inspect "+card.name}>
  <span className="ad-card-top"><strong>{card.points} VP</strong><Gem color={card.bonus}/></span>
  <DevelopmentArt card={card}/>
- <strong className="ad-card-name">{card.name}</strong><span className="ad-cost">{COLORS.filter(c=>card.cost[c]>0).map(c=><Gem key={c} color={c} count={card.cost[c]}/>)}</span>
- <span className="ad-card-hint">{ready?"Available to buy":"View development"}</span>
+ <span className="ad-card-footer"><strong className="ad-card-name">{card.name}</strong><span className="ad-cost">{COLORS.filter(c=>card.cost[c]>0).map(c=><Gem key={c} color={c} count={card.cost[c]}/>)}</span>
+ {ready&&<span className="ad-card-hint">Available to buy</span>}</span>
  </button>;
 }
 function CostDetails({card,player}:{card:Structure;player:Player}){
