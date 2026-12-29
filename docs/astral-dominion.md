@@ -13,3 +13,6 @@ Tests: npm run test:framework; npm exec -w web -- vitest run src/app/games/astra
 
 ## Custom development cards
 The 90 development cards are stored individually in [tier1.json](../apps/web/src/app/games/astral-dominion/cards/tier1.json), [tier2.json](../apps/web/src/app/games/astral-dominion/cards/tier2.json) and [tier3.json](../apps/web/src/app/games/astral-dominion/cards/tier3.json). The engine validates the JSON and uses it directly. See the [editing guide](../apps/web/src/app/games/astral-dominion/cards/README.md).
+
+### Custom balance pass
+Each bonus color has 8/6/4 cards. Per-color PV distributions: tier 1 has seven 0 PV and one 1 PV; tier 2 has two 1 PV, three 2 PV and one 3 PV; tier 3 has one 3 PV, two 4 PV and one 5 PV. Independently authored, color-rotated costs span 3–6, 6–9 and 11–13 gemstones respectively. This is an initial balance pass, not a verified competitive balance; playtesting is required.

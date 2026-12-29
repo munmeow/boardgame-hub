@@ -6,11 +6,11 @@
     "bonus": "diamond",
     "points": 0,
     "cost": {
-      "diamond": 0,
+      "diamond": 1,
       "ruby": 1,
       "sapphire": 1,
       "emerald": 0,
-      "onyx": 1
+      "onyx": 0
     }
   },
   {
@@ -20,10 +20,10 @@
     "bonus": "diamond",
     "points": 0,
     "cost": {
-      "diamond": 1,
-      "ruby": 0,
+      "diamond": 0,
+      "ruby": 2,
       "sapphire": 1,
-      "emerald": 2,
+      "emerald": 1,
       "onyx": 0
     }
   },
@@ -34,9 +34,9 @@
     "bonus": "diamond",
     "points": 0,
     "cost": {
-      "diamond": 0,
-      "ruby": 2,
-      "sapphire": 1,
+      "diamond": 1,
+      "ruby": 0,
+      "sapphire": 2,
       "emerald": 0,
       "onyx": 1
     }
@@ -50,9 +50,9 @@
     "cost": {
       "diamond": 0,
       "ruby": 1,
-      "sapphire": 0,
-      "emerald": 3,
-      "onyx": 0
+      "sapphire": 3,
+      "emerald": 0,
+      "onyx": 1
     }
   },
   {
@@ -65,7 +65,7 @@
       "diamond": 2,
       "ruby": 0,
       "sapphire": 0,
-      "emerald": 1,
+      "emerald": 0,
       "onyx": 1
     }
   },
@@ -74,7 +74,21 @@
     "name": "Valmont Ore Depot",
     "tier": 1,
     "bonus": "diamond",
-    "points": 1,
+    "points": 0,
+    "cost": {
+      "diamond": 1,
+      "ruby": 1,
+      "sapphire": 0,
+      "emerald": 2,
+      "onyx": 0
+    }
+  },
+  {
+    "id": "S1-0-6",
+    "name": "Valmont Crystal Cavern",
+    "tier": 1,
+    "bonus": "diamond",
+    "points": 0,
     "cost": {
       "diamond": 0,
       "ruby": 0,
@@ -84,8 +98,8 @@
     }
   },
   {
-    "id": "S1-0-6",
-    "name": "Valmont Crystal Cavern",
+    "id": "S1-0-7",
+    "name": "Valmont Trade Outpost",
     "tier": 1,
     "bonus": "diamond",
     "points": 1,
@@ -93,22 +107,8 @@
       "diamond": 1,
       "ruby": 2,
       "sapphire": 0,
-      "emerald": 2,
-      "onyx": 0
-    }
-  },
-  {
-    "id": "S1-0-7",
-    "name": "Valmont Trade Outpost",
-    "tier": 1,
-    "bonus": "diamond",
-    "points": 1,
-    "cost": {
-      "diamond": 0,
-      "ruby": 3,
-      "sapphire": 0,
       "emerald": 0,
-      "onyx": 2
+      "onyx": 3
     }
   },
   {
@@ -118,8 +118,8 @@
     "bonus": "ruby",
     "points": 0,
     "cost": {
-      "diamond": 1,
-      "ruby": 0,
+      "diamond": 0,
+      "ruby": 1,
       "sapphire": 1,
       "emerald": 1,
       "onyx": 0
@@ -133,10 +133,10 @@
     "points": 0,
     "cost": {
       "diamond": 0,
-      "ruby": 1,
-      "sapphire": 0,
+      "ruby": 0,
+      "sapphire": 2,
       "emerald": 1,
-      "onyx": 2
+      "onyx": 1
     }
   },
   {
@@ -147,9 +147,9 @@
     "points": 0,
     "cost": {
       "diamond": 1,
-      "ruby": 0,
-      "sapphire": 2,
-      "emerald": 1,
+      "ruby": 1,
+      "sapphire": 0,
+      "emerald": 2,
       "onyx": 0
     }
   },
@@ -160,11 +160,11 @@
     "bonus": "ruby",
     "points": 0,
     "cost": {
-      "diamond": 0,
+      "diamond": 1,
       "ruby": 0,
       "sapphire": 1,
-      "emerald": 0,
-      "onyx": 3
+      "emerald": 3,
+      "onyx": 0
     }
   },
   {
@@ -178,7 +178,7 @@
       "ruby": 2,
       "sapphire": 0,
       "emerald": 0,
-      "onyx": 1
+      "onyx": 0
     }
   },
   {
@@ -186,7 +186,21 @@
     "name": "Rosetti Ore Depot",
     "tier": 1,
     "bonus": "ruby",
-    "points": 1,
+    "points": 0,
+    "cost": {
+      "diamond": 0,
+      "ruby": 1,
+      "sapphire": 1,
+      "emerald": 0,
+      "onyx": 2
+    }
+  },
+  {
+    "id": "S1-1-6",
+    "name": "Rosetti Crystal Cavern",
+    "tier": 1,
+    "bonus": "ruby",
+    "points": 0,
     "cost": {
       "diamond": 2,
       "ruby": 0,
@@ -196,29 +210,15 @@
     }
   },
   {
-    "id": "S1-1-6",
-    "name": "Rosetti Crystal Cavern",
-    "tier": 1,
-    "bonus": "ruby",
-    "points": 1,
-    "cost": {
-      "diamond": 0,
-      "ruby": 1,
-      "sapphire": 2,
-      "emerald": 0,
-      "onyx": 2
-    }
-  },
-  {
     "id": "S1-1-7",
     "name": "Rosetti Trade Outpost",
     "tier": 1,
     "bonus": "ruby",
     "points": 1,
     "cost": {
-      "diamond": 2,
-      "ruby": 0,
-      "sapphire": 3,
+      "diamond": 3,
+      "ruby": 1,
+      "sapphire": 2,
       "emerald": 0,
       "onyx": 0
     }
@@ -231,8 +231,8 @@
     "points": 0,
     "cost": {
       "diamond": 0,
-      "ruby": 1,
-      "sapphire": 0,
+      "ruby": 0,
+      "sapphire": 1,
       "emerald": 1,
       "onyx": 1
     }
@@ -244,10 +244,10 @@
     "bonus": "sapphire",
     "points": 0,
     "cost": {
-      "diamond": 2,
+      "diamond": 1,
       "ruby": 0,
-      "sapphire": 1,
-      "emerald": 0,
+      "sapphire": 0,
+      "emerald": 2,
       "onyx": 1
     }
   },
@@ -260,9 +260,9 @@
     "cost": {
       "diamond": 0,
       "ruby": 1,
-      "sapphire": 0,
-      "emerald": 2,
-      "onyx": 1
+      "sapphire": 1,
+      "emerald": 0,
+      "onyx": 2
     }
   },
   {
@@ -272,11 +272,11 @@
     "bonus": "sapphire",
     "points": 0,
     "cost": {
-      "diamond": 3,
-      "ruby": 0,
+      "diamond": 0,
+      "ruby": 1,
       "sapphire": 0,
       "emerald": 1,
-      "onyx": 0
+      "onyx": 3
     }
   },
   {
@@ -286,7 +286,7 @@
     "bonus": "sapphire",
     "points": 0,
     "cost": {
-      "diamond": 1,
+      "diamond": 0,
       "ruby": 1,
       "sapphire": 2,
       "emerald": 0,
@@ -298,13 +298,13 @@
     "name": "Bellacqua Ore Depot",
     "tier": 1,
     "bonus": "sapphire",
-    "points": 1,
+    "points": 0,
     "cost": {
-      "diamond": 1,
-      "ruby": 2,
-      "sapphire": 0,
-      "emerald": 0,
-      "onyx": 2
+      "diamond": 2,
+      "ruby": 0,
+      "sapphire": 1,
+      "emerald": 1,
+      "onyx": 0
     }
   },
   {
@@ -312,13 +312,13 @@
     "name": "Bellacqua Crystal Cavern",
     "tier": 1,
     "bonus": "sapphire",
-    "points": 1,
+    "points": 0,
     "cost": {
-      "diamond": 2,
-      "ruby": 0,
-      "sapphire": 1,
-      "emerald": 2,
-      "onyx": 0
+      "diamond": 1,
+      "ruby": 2,
+      "sapphire": 0,
+      "emerald": 0,
+      "onyx": 2
     }
   },
   {
@@ -329,9 +329,9 @@
     "points": 1,
     "cost": {
       "diamond": 0,
-      "ruby": 2,
-      "sapphire": 0,
-      "emerald": 3,
+      "ruby": 3,
+      "sapphire": 1,
+      "emerald": 2,
       "onyx": 0
     }
   },
@@ -344,8 +344,8 @@
     "cost": {
       "diamond": 1,
       "ruby": 0,
-      "sapphire": 1,
-      "emerald": 0,
+      "sapphire": 0,
+      "emerald": 1,
       "onyx": 1
     }
   },
@@ -357,10 +357,10 @@
     "points": 0,
     "cost": {
       "diamond": 1,
-      "ruby": 2,
+      "ruby": 1,
       "sapphire": 0,
-      "emerald": 1,
-      "onyx": 0
+      "emerald": 0,
+      "onyx": 2
     }
   },
   {
@@ -370,11 +370,11 @@
     "bonus": "emerald",
     "points": 0,
     "cost": {
-      "diamond": 1,
+      "diamond": 2,
       "ruby": 0,
       "sapphire": 1,
-      "emerald": 0,
-      "onyx": 2
+      "emerald": 1,
+      "onyx": 0
     }
   },
   {
@@ -384,9 +384,9 @@
     "bonus": "emerald",
     "points": 0,
     "cost": {
-      "diamond": 0,
-      "ruby": 3,
-      "sapphire": 0,
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 1,
       "emerald": 0,
       "onyx": 1
     }
@@ -399,7 +399,7 @@
     "points": 0,
     "cost": {
       "diamond": 0,
-      "ruby": 1,
+      "ruby": 0,
       "sapphire": 1,
       "emerald": 2,
       "onyx": 0
@@ -410,13 +410,13 @@
     "name": "Verdi Ore Depot",
     "tier": 1,
     "bonus": "emerald",
-    "points": 1,
+    "points": 0,
     "cost": {
-      "diamond": 2,
-      "ruby": 1,
-      "sapphire": 2,
-      "emerald": 0,
-      "onyx": 0
+      "diamond": 0,
+      "ruby": 2,
+      "sapphire": 0,
+      "emerald": 1,
+      "onyx": 1
     }
   },
   {
@@ -424,13 +424,13 @@
     "name": "Verdi Crystal Cavern",
     "tier": 1,
     "bonus": "emerald",
-    "points": 1,
+    "points": 0,
     "cost": {
-      "diamond": 0,
-      "ruby": 2,
-      "sapphire": 0,
-      "emerald": 1,
-      "onyx": 2
+      "diamond": 2,
+      "ruby": 1,
+      "sapphire": 2,
+      "emerald": 0,
+      "onyx": 0
     }
   },
   {
@@ -442,9 +442,9 @@
     "cost": {
       "diamond": 0,
       "ruby": 0,
-      "sapphire": 2,
-      "emerald": 0,
-      "onyx": 3
+      "sapphire": 3,
+      "emerald": 1,
+      "onyx": 2
     }
   },
   {
@@ -457,8 +457,8 @@
       "diamond": 1,
       "ruby": 1,
       "sapphire": 0,
-      "emerald": 1,
-      "onyx": 0
+      "emerald": 0,
+      "onyx": 1
     }
   },
   {
@@ -468,11 +468,11 @@
     "bonus": "onyx",
     "points": 0,
     "cost": {
-      "diamond": 0,
+      "diamond": 2,
       "ruby": 1,
-      "sapphire": 2,
+      "sapphire": 1,
       "emerald": 0,
-      "onyx": 1
+      "onyx": 0
     }
   },
   {
@@ -482,11 +482,11 @@
     "bonus": "onyx",
     "points": 0,
     "cost": {
-      "diamond": 2,
-      "ruby": 1,
+      "diamond": 0,
+      "ruby": 2,
       "sapphire": 0,
       "emerald": 1,
-      "onyx": 0
+      "onyx": 1
     }
   },
   {
@@ -497,9 +497,9 @@
     "points": 0,
     "cost": {
       "diamond": 1,
-      "ruby": 0,
-      "sapphire": 3,
-      "emerald": 0,
+      "ruby": 3,
+      "sapphire": 0,
+      "emerald": 1,
       "onyx": 0
     }
   },
@@ -512,7 +512,7 @@
     "cost": {
       "diamond": 0,
       "ruby": 0,
-      "sapphire": 1,
+      "sapphire": 0,
       "emerald": 1,
       "onyx": 2
     }
@@ -522,7 +522,21 @@
     "name": "Noirval Ore Depot",
     "tier": 1,
     "bonus": "onyx",
-    "points": 1,
+    "points": 0,
+    "cost": {
+      "diamond": 1,
+      "ruby": 0,
+      "sapphire": 2,
+      "emerald": 0,
+      "onyx": 1
+    }
+  },
+  {
+    "id": "S1-4-6",
+    "name": "Noirval Crystal Cavern",
+    "tier": 1,
+    "bonus": "onyx",
+    "points": 0,
     "cost": {
       "diamond": 0,
       "ruby": 2,
@@ -532,31 +546,17 @@
     }
   },
   {
-    "id": "S1-4-6",
-    "name": "Noirval Crystal Cavern",
-    "tier": 1,
-    "bonus": "onyx",
-    "points": 1,
-    "cost": {
-      "diamond": 2,
-      "ruby": 0,
-      "sapphire": 2,
-      "emerald": 0,
-      "onyx": 1
-    }
-  },
-  {
     "id": "S1-4-7",
     "name": "Noirval Trade Outpost",
     "tier": 1,
     "bonus": "onyx",
     "points": 1,
     "cost": {
-      "diamond": 3,
+      "diamond": 2,
       "ruby": 0,
       "sapphire": 0,
-      "emerald": 2,
-      "onyx": 0
+      "emerald": 3,
+      "onyx": 1
     }
   }
 ]

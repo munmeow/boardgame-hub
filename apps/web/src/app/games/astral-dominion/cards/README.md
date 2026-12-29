@@ -34,15 +34,15 @@ Ví dụ / Example:
   "bonus": "diamond",
   "points": 0,
   "cost": {
-    "diamond": 0,
+    "diamond": 1,
     "ruby": 1,
     "sapphire": 1,
     "emerald": 0,
-    "onyx": 1
+    "onyx": 0
   }
 }
 ```
 
-Không thêm vàng (`gold`) vào `cost` hoặc `bonus`: vàng vẫn là đá thay thế khi tính thanh toán. Giữ số thẻ 40/30/20 và mã ID duy nhất. Các thẻ ban đầu giữ nguyên thông số của bản demo trước. Thay đổi thông số có thể ảnh hưởng cân bằng; cần thử chơi lại. / Keep deck sizes and IDs; gold is handled by the engine as a wildcard. Balance changes require playtesting.
+Không thêm vàng (`gold`) vào `cost` hoặc `bonus`: vàng vẫn là đá thay thế khi tính thanh toán. Giữ số thẻ 40/30/20 và mã ID duy nhất. Bộ thẻ dùng chi phí thiết kế riêng theo cấp. Mỗi màu có 8/6/4 thẻ; phân bố điểm PV theo cấp là 7/1 thẻ (0/1 PV), 2/3/1 thẻ (1/2/3 PV), 1/2/1 thẻ (3/4/5 PV). Thay đổi thông số có thể ảnh hưởng cân bằng; cần thử chơi lại. / Keep deck sizes and IDs; gold is handled by the engine as a wildcard. Balance changes require playtesting.
 
 Sau khi commit, Preview được build lại; bắt đầu ván mới để sử dụng dữ liệu mới. / Commit and wait for the preview build, then start a new game.
