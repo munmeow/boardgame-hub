@@ -19,13 +19,14 @@ describe("Gemstone Dynasty demo",()=>{
   expect(legal(s,"0",{kind:"gather",colors:["emerald","ruby","diamond"]})).toBe(true);
   expect(()=>apply(s,"0",{kind:"build",id:"missing"})).toThrow();
  });
- it("limits collection to available hand capacity, without changing the original state",()=>{
+ it("collects normally near the limit, then returns excess without changing the original state",()=>{
   const s=setup(specs(),seed(1));for(const c of COLORS){s.bank[c]-=2;s.players[0].tokens[c]=2;}
   s.bank.diamond+=1;s.players[0].tokens.diamond-=1;
   expect(remainingCapacity(s.players[0].tokens)).toBe(1);
-  expect(legal(s,"0",{kind:"gather",colors:["diamond","ruby","sapphire"]})).toBe(false);
-  const n=apply(s,"0",{kind:"gather",colors:["diamond"]});
-  expect(n.turn).toBe(1);expect(total(n.players[0].tokens)).toBe(10);expect(total(s.players[0].tokens)).toBe(9);
+  let n=apply(s,"0",{kind:"gather",colors:["diamond","ruby","sapphire"]});
+  expect(n.turn).toBe(0);expect(n.phase).toBe("return");expect(total(n.players[0].tokens)).toBe(12);expect(total(s.players[0].tokens)).toBe(9);
+  n=apply(n,"0",{kind:"return",color:"diamond"});expect(n.turn).toBe(0);
+  n=apply(n,"0",{kind:"return",color:"ruby"});expect(n.turn).toBe(1);expect(total(n.players[0].tokens)).toBe(10);
  });
  it("preserves cards and resources through simulated actions",()=>{
   for(let n=2;n<=4;n++)for(let k=1;k<=8;k++){
@@ -37,7 +38,8 @@ describe("Gemstone Dynasty demo",()=>{
     for(const color of ENERGIES){expect(s.bank[color]).toBeGreaterThanOrEqual(0);expect(s.bank[color]+s.players.reduce((sum,p)=>sum+p.tokens[color],0)).toBe(s.supply[color]);}
     const all=[...s.market.flat(),...s.decks.flat(),...s.players.flatMap(p=>[...p.sealed,...p.built])];expect(all.length).toBe(90);expect(new Set(all.map(c=>c.id)).size).toBe(90);
     expect(s.players.every(p=>p.sealed.length<=3)).toBe(true);
-    expect(s.players.every(p=>total(p.tokens)<=LIMIT)).toBe(true);expect(s.phase).not.toBe("return");
+    expect(s.players.every((p,i)=>total(p.tokens)<=LIMIT||(s.phase==="return"&&i===s.turn&&total(p.tokens)<=LIMIT+3))).toBe(true);
+    if(s.phase==="return"){expect(total(s.players[s.turn].tokens)).toBeGreaterThan(LIMIT);expect(available(s).every(a=>a.kind==="return")).toBe(true);}
    }
   }
  });
@@ -184,26 +186,36 @@ describe("face-down reservations",()=>{
  });
 });
 
-describe("hard ten-token limit including Gold",()=>{
- it("allows one gemstone when nine tokens include Gold; blocks collection at ten",()=>{
-  const s=setup(specs(4),seed(99)),p=s.players[0];
-  p.tokens={diamond:2,ruby:2,sapphire:1,emerald:1,onyx:1,gold:2};
-  for(const c of ENERGIES)s.bank[c]-=p.tokens[c];
-  expect(remainingCapacity(p.tokens)).toBe(1);
-  const options=selectionOptions(s,"collect");expect(completedOption(options,["ruby"])).toBeDefined();
-  expect(canPick(options,["ruby"],"diamond")).toBe(false);
-  expect(legal(s,"0",{kind:"focus",color:"sapphire"})).toBe(false);
-  const n=apply(s,"0",{kind:"gather",colors:["ruby"]});expect(total(n.players[0].tokens)).toBe(10);expect(n.turn).toBe(1);
-  n.turn=0;expect(available(n).every(a=>a.kind!=="gather"&&a.kind!=="focus")).toBe(true);expect(selectionOptions(n,"collect")).toEqual([]);
+describe("end-of-turn ten-token limit including Gold",()=>{
+ it("allows normal collection at 8, 9 and 10 tokens, locks the turn until all excess is returned",()=>{
+  for(const count of [8,9,10]){
+   const s=setup(specs(4),seed(99)),p=s.players[0];
+   p.tokens={diamond:2,ruby:2,sapphire:1,emerald:1,onyx:count-8,gold:2};
+   for(const c of ENERGIES)s.bank[c]-=p.tokens[c];
+   const options=selectionOptions(s,"collect");
+   expect(completedOption(options,["ruby","diamond","sapphire"])).toBeDefined();
+   let n=apply(s,"0",{kind:"gather",colors:["diamond","ruby","sapphire"]});
+   expect(total(n.players[0].tokens)).toBe(count+3);expect(n.turn).toBe(0);expect(n.phase).toBe("return");
+   expect(available(n).every(a=>a.kind==="return")).toBe(true);
+   expect(legal(n,"0",{kind:"sealDeck",tier:1})).toBe(false);
+   expect(legal(n,"1",{kind:"return",color:"gold"})).toBe(false);
+   const returns=["gold","ruby","diamond"].slice(0,count+3-LIMIT) as ("gold"|"ruby"|"diamond")[];
+   expect(completedOption(selectionOptions(n,"return"),returns)).toBeDefined();
+   for(let i=0;i<returns.length;i++){
+    n=apply(n,"0",{kind:"return",color:returns[i]});
+    if(i<returns.length-1){expect(n.turn).toBe(0);expect(n.phase).toBe("return");}
+   }
+   expect(total(n.players[0].tokens)).toBe(10);expect(n.turn).toBe(1);
+  }
  });
- it("permits two distinct or two matching with eight tokens including Gold",()=>{
+ it("permits two matching gems at ten if at least four are available; can return old or new gems",()=>{
   const s=setup(specs(4),seed(100)),p=s.players[0];
-  p.tokens={diamond:1,ruby:1,sapphire:1,emerald:1,onyx:1,gold:3};
+  p.tokens={diamond:1,ruby:2,sapphire:2,emerald:1,onyx:1,gold:3};
   for(const c of ENERGIES)s.bank[c]-=p.tokens[c];
-  expect(legal(s,"0",{kind:"gather",colors:["diamond","ruby"]})).toBe(true);
-  expect(legal(s,"0",{kind:"gather",colors:["diamond","ruby","onyx"]})).toBe(false);
-  expect(legal(s,"0",{kind:"focus",color:"diamond"})).toBe(true);
-  expect(total(apply(s,"0",{kind:"focus",color:"diamond"}).players[0].tokens)).toBe(10);
+  expect(total(p.tokens)).toBe(10);expect(legal(s,"0",{kind:"focus",color:"diamond"})).toBe(true);
+  let n=apply(s,"0",{kind:"focus",color:"diamond"});expect(total(n.players[0].tokens)).toBe(12);expect(n.phase).toBe("return");
+  n=apply(n,"0",{kind:"return",color:"ruby"});n=apply(n,"0",{kind:"return",color:"diamond"});
+  expect(n.players[0].tokens.diamond).toBe(2);expect(total(n.players[0].tokens)).toBe(10);expect(n.turn).toBe(1);
  });
  it("allows both reservation paths at 9 and 10, with Gold only when space remains",()=>{
   for(const type of ["seal","sealDeck"] as const)for(const count of [9,10]){

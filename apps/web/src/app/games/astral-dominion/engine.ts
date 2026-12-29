@@ -83,14 +83,13 @@ export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=empty
 export function eligible(s:State){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
 export function available(s:State):Action[]{
  const p=s.players[s.turn];if(s.phase==="finished")return [];
- // Recovery for legacy invalid states only.
+ // Overflow is resolved during this turn, before any other action or noble.
  if(s.phase==="return"||excessTokens(p.tokens)>0)return excessTokens(p.tokens)>0?ENERGIES.filter(c=>p.tokens[c]>0).map(color=>({kind:"return",color})):[];
  if(s.phase==="guardian")return eligible(s).map(g=>({kind:"guardian",id:g.id}));
  const actions:Action[]=[];const inBank=COLORS.filter(c=>s.bank[c]>0);
- const capacity=remainingCapacity(p.tokens);
- const n=Math.min(3,inBank.length,capacity);
+ const n=Math.min(3,inBank.length);
  for(let mask=1;mask<(1<<inBank.length);mask++){const colors=inBank.filter((_,i)=>mask&(1<<i));if(colors.length===n)actions.push({kind:"gather",colors});}
- for(const color of COLORS)if(capacity>=2&&s.bank[color]>=4)actions.push({kind:"focus",color});
+ for(const color of COLORS)if(s.bank[color]>=4)actions.push({kind:"focus",color});
  for(const c of s.market.flat()){
   if(p.sealed.length<3)actions.push({kind:"seal",id:c.id});
   if(payment(p,c).affordable)actions.push({kind:"build",id:c.id});
@@ -115,7 +114,7 @@ function removeMarket(s:State,id:string){for(let i=0;i<s.market.length;i++){cons
 export function apply(s:State,actor:string,a:Action):State{
  if(!legal(s,actor,a))throw Error("Illegal action");
  const n=copy(s),p=n.players[n.turn];let message="";
- const take=(c:Energy,count:number)=>{if(count>0&&count>remainingCapacity(p.tokens))throw Error("Token limit exceeded.");n.bank[c]-=count;p.tokens[c]+=count;};
+ const take=(c:Energy,count:number)=>{if(n.bank[c]-count<0||p.tokens[c]+count<0)throw Error("Insufficient tokens.");n.bank[c]-=count;p.tokens[c]+=count;};
  switch(a.kind){
  case "gather":for(const c of a.colors)take(c,1);message="collected gemstones";break;
  case "focus":take(a.color,2);message="collected two matching gemstones";break;
