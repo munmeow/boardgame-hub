@@ -1,0 +1,562 @@
+[
+  {
+    "id": "S1-0-0",
+    "name": "Valmont Quarry",
+    "tier": 1,
+    "bonus": "lunar",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 1,
+      "nebula": 1,
+      "gaia": 0,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-0-1",
+    "name": "Valmont Gem Mine",
+    "tier": 1,
+    "bonus": "lunar",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 0,
+      "nebula": 1,
+      "gaia": 2,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-0-2",
+    "name": "Valmont River Claim",
+    "tier": 1,
+    "bonus": "lunar",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 2,
+      "nebula": 1,
+      "gaia": 0,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-0-3",
+    "name": "Valmont Prospect",
+    "tier": 1,
+    "bonus": "lunar",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 1,
+      "nebula": 0,
+      "gaia": 3,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-0-4",
+    "name": "Valmont Mountain Shaft",
+    "tier": 1,
+    "bonus": "lunar",
+    "points": 0,
+    "cost": {
+      "lunar": 2,
+      "solar": 0,
+      "nebula": 0,
+      "gaia": 1,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-0-5",
+    "name": "Valmont Ore Depot",
+    "tier": 1,
+    "bonus": "lunar",
+    "points": 1,
+    "cost": {
+      "lunar": 0,
+      "solar": 0,
+      "nebula": 2,
+      "gaia": 1,
+      "void": 2
+    }
+  },
+  {
+    "id": "S1-0-6",
+    "name": "Valmont Crystal Cavern",
+    "tier": 1,
+    "bonus": "lunar",
+    "points": 1,
+    "cost": {
+      "lunar": 1,
+      "solar": 2,
+      "nebula": 0,
+      "gaia": 2,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-0-7",
+    "name": "Valmont Trade Outpost",
+    "tier": 1,
+    "bonus": "lunar",
+    "points": 1,
+    "cost": {
+      "lunar": 0,
+      "solar": 3,
+      "nebula": 0,
+      "gaia": 0,
+      "void": 2
+    }
+  },
+  {
+    "id": "S1-1-0",
+    "name": "Rosetti Quarry",
+    "tier": 1,
+    "bonus": "solar",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 0,
+      "nebula": 1,
+      "gaia": 1,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-1-1",
+    "name": "Rosetti Gem Mine",
+    "tier": 1,
+    "bonus": "solar",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 1,
+      "nebula": 0,
+      "gaia": 1,
+      "void": 2
+    }
+  },
+  {
+    "id": "S1-1-2",
+    "name": "Rosetti River Claim",
+    "tier": 1,
+    "bonus": "solar",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 0,
+      "nebula": 2,
+      "gaia": 1,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-1-3",
+    "name": "Rosetti Prospect",
+    "tier": 1,
+    "bonus": "solar",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 0,
+      "nebula": 1,
+      "gaia": 0,
+      "void": 3
+    }
+  },
+  {
+    "id": "S1-1-4",
+    "name": "Rosetti Mountain Shaft",
+    "tier": 1,
+    "bonus": "solar",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 2,
+      "nebula": 0,
+      "gaia": 0,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-1-5",
+    "name": "Rosetti Ore Depot",
+    "tier": 1,
+    "bonus": "solar",
+    "points": 1,
+    "cost": {
+      "lunar": 2,
+      "solar": 0,
+      "nebula": 0,
+      "gaia": 2,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-1-6",
+    "name": "Rosetti Crystal Cavern",
+    "tier": 1,
+    "bonus": "solar",
+    "points": 1,
+    "cost": {
+      "lunar": 0,
+      "solar": 1,
+      "nebula": 2,
+      "gaia": 0,
+      "void": 2
+    }
+  },
+  {
+    "id": "S1-1-7",
+    "name": "Rosetti Trade Outpost",
+    "tier": 1,
+    "bonus": "solar",
+    "points": 1,
+    "cost": {
+      "lunar": 2,
+      "solar": 0,
+      "nebula": 3,
+      "gaia": 0,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-2-0",
+    "name": "Bellacqua Quarry",
+    "tier": 1,
+    "bonus": "nebula",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 1,
+      "nebula": 0,
+      "gaia": 1,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-2-1",
+    "name": "Bellacqua Gem Mine",
+    "tier": 1,
+    "bonus": "nebula",
+    "points": 0,
+    "cost": {
+      "lunar": 2,
+      "solar": 0,
+      "nebula": 1,
+      "gaia": 0,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-2-2",
+    "name": "Bellacqua River Claim",
+    "tier": 1,
+    "bonus": "nebula",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 1,
+      "nebula": 0,
+      "gaia": 2,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-2-3",
+    "name": "Bellacqua Prospect",
+    "tier": 1,
+    "bonus": "nebula",
+    "points": 0,
+    "cost": {
+      "lunar": 3,
+      "solar": 0,
+      "nebula": 0,
+      "gaia": 1,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-2-4",
+    "name": "Bellacqua Mountain Shaft",
+    "tier": 1,
+    "bonus": "nebula",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 1,
+      "nebula": 2,
+      "gaia": 0,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-2-5",
+    "name": "Bellacqua Ore Depot",
+    "tier": 1,
+    "bonus": "nebula",
+    "points": 1,
+    "cost": {
+      "lunar": 1,
+      "solar": 2,
+      "nebula": 0,
+      "gaia": 0,
+      "void": 2
+    }
+  },
+  {
+    "id": "S1-2-6",
+    "name": "Bellacqua Crystal Cavern",
+    "tier": 1,
+    "bonus": "nebula",
+    "points": 1,
+    "cost": {
+      "lunar": 2,
+      "solar": 0,
+      "nebula": 1,
+      "gaia": 2,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-2-7",
+    "name": "Bellacqua Trade Outpost",
+    "tier": 1,
+    "bonus": "nebula",
+    "points": 1,
+    "cost": {
+      "lunar": 0,
+      "solar": 2,
+      "nebula": 0,
+      "gaia": 3,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-3-0",
+    "name": "Verdi Quarry",
+    "tier": 1,
+    "bonus": "gaia",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 0,
+      "nebula": 1,
+      "gaia": 0,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-3-1",
+    "name": "Verdi Gem Mine",
+    "tier": 1,
+    "bonus": "gaia",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 2,
+      "nebula": 0,
+      "gaia": 1,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-3-2",
+    "name": "Verdi River Claim",
+    "tier": 1,
+    "bonus": "gaia",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 0,
+      "nebula": 1,
+      "gaia": 0,
+      "void": 2
+    }
+  },
+  {
+    "id": "S1-3-3",
+    "name": "Verdi Prospect",
+    "tier": 1,
+    "bonus": "gaia",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 3,
+      "nebula": 0,
+      "gaia": 0,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-3-4",
+    "name": "Verdi Mountain Shaft",
+    "tier": 1,
+    "bonus": "gaia",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 1,
+      "nebula": 1,
+      "gaia": 2,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-3-5",
+    "name": "Verdi Ore Depot",
+    "tier": 1,
+    "bonus": "gaia",
+    "points": 1,
+    "cost": {
+      "lunar": 2,
+      "solar": 1,
+      "nebula": 2,
+      "gaia": 0,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-3-6",
+    "name": "Verdi Crystal Cavern",
+    "tier": 1,
+    "bonus": "gaia",
+    "points": 1,
+    "cost": {
+      "lunar": 0,
+      "solar": 2,
+      "nebula": 0,
+      "gaia": 1,
+      "void": 2
+    }
+  },
+  {
+    "id": "S1-3-7",
+    "name": "Verdi Trade Outpost",
+    "tier": 1,
+    "bonus": "gaia",
+    "points": 1,
+    "cost": {
+      "lunar": 0,
+      "solar": 0,
+      "nebula": 2,
+      "gaia": 0,
+      "void": 3
+    }
+  },
+  {
+    "id": "S1-4-0",
+    "name": "Noirval Quarry",
+    "tier": 1,
+    "bonus": "void",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 1,
+      "nebula": 0,
+      "gaia": 1,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-4-1",
+    "name": "Noirval Gem Mine",
+    "tier": 1,
+    "bonus": "void",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 1,
+      "nebula": 2,
+      "gaia": 0,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-4-2",
+    "name": "Noirval River Claim",
+    "tier": 1,
+    "bonus": "void",
+    "points": 0,
+    "cost": {
+      "lunar": 2,
+      "solar": 1,
+      "nebula": 0,
+      "gaia": 1,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-4-3",
+    "name": "Noirval Prospect",
+    "tier": 1,
+    "bonus": "void",
+    "points": 0,
+    "cost": {
+      "lunar": 1,
+      "solar": 0,
+      "nebula": 3,
+      "gaia": 0,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-4-4",
+    "name": "Noirval Mountain Shaft",
+    "tier": 1,
+    "bonus": "void",
+    "points": 0,
+    "cost": {
+      "lunar": 0,
+      "solar": 0,
+      "nebula": 1,
+      "gaia": 1,
+      "void": 2
+    }
+  },
+  {
+    "id": "S1-4-5",
+    "name": "Noirval Ore Depot",
+    "tier": 1,
+    "bonus": "void",
+    "points": 1,
+    "cost": {
+      "lunar": 0,
+      "solar": 2,
+      "nebula": 1,
+      "gaia": 2,
+      "void": 0
+    }
+  },
+  {
+    "id": "S1-4-6",
+    "name": "Noirval Crystal Cavern",
+    "tier": 1,
+    "bonus": "void",
+    "points": 1,
+    "cost": {
+      "lunar": 2,
+      "solar": 0,
+      "nebula": 2,
+      "gaia": 0,
+      "void": 1
+    }
+  },
+  {
+    "id": "S1-4-7",
+    "name": "Noirval Trade Outpost",
+    "tier": 1,
+    "bonus": "void",
+    "points": 1,
+    "cost": {
+      "lunar": 3,
+      "solar": 0,
+      "nebula": 0,
+      "gaia": 2,
+      "void": 0
+    }
+  }
+]

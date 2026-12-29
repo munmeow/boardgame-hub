@@ -1,10 +1,13 @@
 import {describe, expect, it} from "vitest";
-import {apply,astralEngine,available,CATALOG,COLORS,ENERGIES,GUARDIANS,legal,results,score,setup,TARGET,total} from "./engine";
+import tier1 from "./cards/tier1.json";
+import tier2 from "./cards/tier2.json";
+import tier3 from "./cards/tier3.json";
+import {apply,astralEngine,available,CATALOG,COLORS,ENERGIES,GUARDIANS,legal,results,score,setup,TARGET,total,validateTierCards} from "./engine";
 function seed(n:number){return ()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296;};}
 const specs=(n=2)=>Array.from({length:n},(_,i)=>({id:String(i),name:"Player "+i}));
 describe("Gemstone Dynasty demo",()=>{
  it("uses original distinct catalog and deterministic setup",()=>{
-  expect(CATALOG.length).toBe(90);expect(new Set(CATALOG.map(c=>c.id)).size).toBe(90);expect(GUARDIANS.length).toBe(10);expect(TARGET).toBe(15);expect([1,2,3].map(t=>CATALOG.filter(c=>c.tier===t).length)).toEqual([40,30,20]);expect(new Set(CATALOG.map(c=>c.name)).size).toBe(90);for(const color of COLORS)expect([1,2,3].map(t=>CATALOG.filter(c=>c.tier===t&&c.bonus===color).length)).toEqual([8,6,4]);
+  expect(CATALOG.length).toBe(90);expect(new Set(CATALOG.map(c=>c.id)).size).toBe(90);expect(GUARDIANS.length).toBe(10);expect(TARGET).toBe(15);expect([1,2,3].map(t=>CATALOG.filter(c=>c.tier===t).length)).toEqual([40,30,20]);expect(CATALOG).toEqual([...tier1,...tier2,...tier3]);
   const a=setup(specs(),seed(42));expect(a).toEqual(setup(specs(),seed(42)));expect(a.market.map(m=>m.length)).toEqual([4,4,4]);expect(a.bank.lunar).toBe(4);
   expect(astralEngine.viewFor(a,"0")).not.toHaveProperty("decks");
  });
@@ -37,7 +40,7 @@ describe("Gemstone Dynasty demo",()=>{
   }
  });
  it("finishes only at end of round and handles ranked ties",()=>{
-  const s=setup(specs(3),seed(2));s.players[0].built=CATALOG.filter(c=>c.points>=4).slice(0,5);
+  const s=setup(specs(3),seed(2));s.players[0].built=CATALOG.slice(0,5).map(c=>({...c,points:4}));s.guardians=[];
   expect(score(s.players[0])).toBeGreaterThanOrEqual(TARGET);
   let x=apply(s,"0",{kind:"focus",color:"lunar"});
   if(x.phase==="guardian")x=apply(x,"0",available(x)[0]);
@@ -91,10 +94,23 @@ describe("gold and nobles",()=>{
  });
  it("awards the only eligible noble automatically and preserves a choice when several qualify",()=>{
   const make=(multiple:boolean)=>{const s=setup(specs(),seed(20));s.guardians=s.guardians.slice(0,multiple?2:1);
-   s.players[0].built=COLORS.flatMap(c=>CATALOG.filter(x=>x.bonus===c&&x.tier===1&&x.points===0).slice(0,3));return s;};
+   s.players[0].built=CATALOG.slice(0,15).map((c,i)=>({...c,bonus:COLORS[Math.floor(i/3)],points:0}));return s;};
   const s=make(false),next=apply(s,"0",{kind:"focus",color:"lunar"});
   expect(next.players[0].guardians.length).toBe(1);expect(next.turn).toBe(1);
   const m=make(true),choice=apply(m,"0",{kind:"focus",color:"lunar"});expect(choice.phase).toBe("guardian");
   const picked=apply(choice,"0",{kind:"guardian",id:choice.guardians[0].id});expect(picked.players[0].guardians.length).toBe(1);expect(picked.turn).toBe(1);
+ });
+});
+
+describe("editable card data",()=>{
+ it("reads custom cost, points, bonus and name independently for each card",()=>{
+  const cards=structuredClone(tier1);cards[0]={...cards[0],name:"Custom Mine",bonus:"void",points:2,cost:{lunar:1,solar:0,nebula:3,gaia:0,void:2}};
+  const parsed=validateTierCards(cards,1);expect(parsed[0]).toEqual(cards[0]);expect(parsed[1]).toEqual(tier1[1]);
+ });
+ it("rejects incorrect counts, IDs, tiers, bonuses and costs",()=>{
+  const rejects=(patch:Record<string,unknown>)=>expect(()=>validateTierCards([{...tier1[0],...patch},...tier1.slice(1)],1)).toThrow();
+  expect(()=>validateTierCards(tier1.slice(1),1)).toThrow();
+  rejects({id:tier1[1].id});rejects({tier:2});rejects({bonus:"aether"});rejects({points:-1});rejects({points:1.5});rejects({name:""});
+  rejects({cost:{...tier1[0].cost,lunar:-1}});rejects({cost:{lunar:1}});rejects({cost:{...tier1[0].cost,aether:1}});
  });
 });

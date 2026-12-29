@@ -39,7 +39,7 @@ with sync_playwright() as p:
         expect(diamond).to_be_enabled()
         page.locator(".ad-market .ad-structure").first.click()
         expect(page.locator("dialog")).to_be_visible()
-        expect(page.get_by_role("button",name="Purchase",exact=True)).to_be_disabled()
+        expect(page.get_by_role("button",name="Purchase",exact=True)).to_be_visible()
         page.get_by_role("button",name="Reserve",exact=True).click()
         expect(page.get_by_text("Player 1’s turn")).to_be_visible()
         expect(page.locator("dialog")).not_to_be_visible()

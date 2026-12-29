@@ -1,4 +1,7 @@
 import type { GameEngine, PlayerSpec, RNG } from "@boardgame-hub/game-core";
+import tier1 from "./cards/tier1.json" with {type:"json"};
+import tier2 from "./cards/tier2.json" with {type:"json"};
+import tier3 from "./cards/tier3.json" with {type:"json"};
 
 export const COLORS = ["lunar", "solar", "nebula", "gaia", "void"] as const;
 export type Color = typeof COLORS[number];
@@ -21,35 +24,29 @@ const copy = <T>(x:T):T => structuredClone(x);
 export const total = (tokens:Stock) => ENERGIES.reduce((sum,c)=>sum+tokens[c],0);
 export const score = (p:Player) => [...p.built,...p.guardians].reduce((sum,c)=>sum+c.points,0);
 export const bonuses = (p:Player):Cost => {const b=emptyCost(); for(const c of p.built)b[c.bonus]++; return b;};
-const names = [
- ["Quarry","Gem Mine","River Claim","Prospect","Mountain Shaft","Ore Depot","Crystal Cavern","Trade Outpost"],
- ["Lapidary","Goldsmith","Jewelry Atelier","Gem Exchange","Polishing House","Appraisal Office"],
- ["Merchant House","Royal Treasury","Guildhall","Grand Bazaar"]
-];
-const prefixes = ["Valmont","Rosetti","Bellacqua","Verdi","Noirval"];
-// Independently authored, symmetric cost families. Each indexed row is a cost
-// vector relative to its permanent-bonus color; rotating creates five variants.
-const families = [
- [
-  {cost:[0,1,1,0,1],points:0},{cost:[1,0,1,2,0],points:0},
-  {cost:[0,2,1,0,1],points:0},{cost:[0,1,0,3,0],points:0},
-  {cost:[2,0,0,1,1],points:0},{cost:[0,0,2,1,2],points:1},
-  {cost:[1,2,0,2,0],points:1},{cost:[0,3,0,0,2],points:1}
- ],
- [
-  {cost:[0,2,2,1,1],points:1},{cost:[2,0,1,3,0],points:1},
-  {cost:[1,3,0,1,2],points:2},{cost:[0,2,4,0,1],points:2},
-  {cost:[0,0,3,2,3],points:3},{cost:[2,1,0,4,1],points:3}
- ],
- [
-  {cost:[0,4,2,0,3],points:3},{cost:[2,0,4,1,3],points:4},
-  {cost:[0,5,1,4,0],points:5},{cost:[1,3,4,0,3],points:5}
- ]
-];
-export const CATALOG:Structure[] = [1,2,3].flatMap(tier=>COLORS.flatMap((bonus,i)=>families[tier-1].map((family,v)=>{
- const cost=emptyCost();family.cost.forEach((n,j)=>{cost[COLORS[(i+j)%5]]=n;});
- return {id:`S${tier}-${i}-${v}`,name:prefixes[i]+" "+names[tier-1][v],tier,bonus,points:family.points,cost};
-})));
+// The JSON files are the source of truth for each development card.
+// Validate the data early so a malformed custom card cannot corrupt a match.
+export function validateTierCards(data:unknown,tier:number):Structure[]{
+ const variants=[8,6,4][tier-1];
+ if(!variants||!Array.isArray(data)||data.length!==5*variants)throw Error(`Tier ${tier}: expected ${5*variants} cards.`);
+ const validIds=new Set(Array.from({length:5},(_,i)=>Array.from({length:variants},(_,v)=>`S${tier}-${i}-${v}`)).flat());
+ const whole=(n:unknown)=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0;
+ return data.map((raw:unknown,index:number)=>{
+  const fail=(reason:string):never=>{throw Error(`Tier ${tier}, card ${index+1}: ${reason}`);};
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return fail("expected a card object");
+  const c=raw as Record<string,unknown>;
+  if(typeof c.id!=="string"||!validIds.delete(c.id))return fail("invalid or duplicate id; keep original IDs");
+  if(c.tier!==tier)return fail("tier must match its file");
+  if(typeof c.name!=="string"||!c.name.trim())return fail("name must be nonempty");
+  if(typeof c.bonus!=="string"||!COLORS.includes(c.bonus as Color))return fail("invalid bonus color");
+  if(!whole(c.points))return fail("points must be a nonnegative integer");
+  if(!c.cost||typeof c.cost!=="object"||Array.isArray(c.cost))return fail("cost must be an object");
+  const cost=c.cost as Record<string,unknown>;
+  if(Object.keys(cost).length!==COLORS.length||!COLORS.every(color=>whole(cost[color])))return fail("cost must contain five nonnegative integer gem amounts");
+  return {id:c.id,name:c.name,tier,bonus:c.bonus as Color,points:c.points as number,cost:cost as Cost};
+ });
+}
+export const CATALOG:Structure[] = [tier1,tier2,tier3].flatMap((cards,i)=>validateTierCards(cards,i+1));
 export const GUARDIANS:Guardian[] = COLORS.flatMap((_,i)=>[0,1].map(v=>{
  const cost=emptyCost(); cost[COLORS[i]]=3;cost[COLORS[(i+(v===0?1:2))%5]]=3;cost[COLORS[(i+4)%5]]=1;
  return {id:`G${i}-${v}`,name:["Duchess Valmont","Count Rosetti","Marquis Bellacqua","Lady Verdi","Baron Noirval"][i]+(v?" the Elder":" the Younger"),points:3,cost};

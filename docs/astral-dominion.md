@@ -10,3 +10,6 @@ Original Renaissance gem-merchant engine-building game. Two to four people share
 - Minimalist icon-based cards with 18 original motifs and five color variants; individual names and cost vectors. Original deck is not a duplicate of a commercial card set. The 40/30/20 distribution has not undergone full balance benchmarking. No online rooms, bots or saved-match persistence in this release.
 - The pure engine implements GameEngine and is separate from React; workspace and shared controller integration are future work.
 Tests: npm run test:framework; npm exec -w web -- vitest run src/app/games/astral-dominion; scripts/qa/astral-demo.py.
+
+## Custom development cards
+The 90 development cards are stored individually in [tier1.json](../apps/web/src/app/games/astral-dominion/cards/tier1.json), [tier2.json](../apps/web/src/app/games/astral-dominion/cards/tier2.json) and [tier3.json](../apps/web/src/app/games/astral-dominion/cards/tier3.json). The engine validates the JSON and uses it directly. See the [editing guide](../apps/web/src/app/games/astral-dominion/cards/README.md).
