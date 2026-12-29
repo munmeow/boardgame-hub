@@ -1,6 +1,9 @@
 from playwright.sync_api import sync_playwright, expect
 GEM_POSITIONS = {"diamond": "0% 0%", "ruby": "50% 0%", "sapphire": "100% 0%", "emerald": "0% 100%", "onyx": "50% 100%", "gold": "100% 100%"}
 
+def canonical_position(position):
+    return " ".join("0%" if part in ("0", "0px", "0%") else part for part in position.split())
+
 def assert_gem_sprites(page):
     gems = page.locator(".ad-gem").evaluate_all("""els => els.map(el => ({
         color: el.dataset.gem,
@@ -12,7 +15,7 @@ def assert_gem_sprites(page):
     for g in gems:
         assert g["color"] in GEM_POSITIONS, g
         assert "ad-" + g["color"] in g["parent"].split(), g
-        assert g["position"] == GEM_POSITIONS[g["color"]], g
+        assert canonical_position(g["position"]) == GEM_POSITIONS[g["color"]], g
         assert "gem-icons" in g["image"], g
 
 def assert_nested_gem_sprites(page):
@@ -36,7 +39,7 @@ def assert_nested_gem_sprites(page):
     }""", list(GEM_POSITIONS))
     assert len(actual) == 36
     for outer, inner, pos in actual:
-        assert pos == GEM_POSITIONS[inner], (outer, inner, pos)
+        assert canonical_position(pos) == GEM_POSITIONS[inner], (outer, inner, pos)
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
