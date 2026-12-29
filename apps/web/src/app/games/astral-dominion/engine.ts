@@ -6,7 +6,7 @@ export type Energy = Color | "aether";
 export const ENERGIES: readonly Energy[] = [...COLORS, "aether"];
 export const TARGET = 18;
 export const LIMIT = 10;
-export const TIER_NAMES = ["Outposts", "Sanctuaries", "Wonders"];
+export const TIER_NAMES = ["Mines", "Workshops", "Trade Guilds"];
 type Stock = Record<Energy, number>;
 type Cost = Record<Color, number>;
 export type Structure = {id:string; name:string; tier:number; bonus:Color; points:number; cost:Cost};
@@ -21,8 +21,8 @@ const copy = <T>(x:T):T => structuredClone(x);
 export const total = (tokens:Stock) => ENERGIES.reduce((sum,c)=>sum+tokens[c],0);
 export const score = (p:Player) => [...p.built,...p.guardians].reduce((sum,c)=>sum+c.points,0);
 export const bonuses = (p:Player):Cost => {const b=emptyCost(); for(const c of p.built)b[c.bonus]++; return b;};
-const names = [["Beacon","Observatory","Relay","Archive"],["Sanctuary"," Citadel","Spire","Garden"],["Worldgate","Crown","Palace","Nexus"]];
-const prefixes = ["Selene","Helios","Veil","Eden","Umbra"];
+const names = [["Quarry","Gem Mine","River Claim","Prospect"],["Lapidary","Goldsmith","Jewelry Atelier","Gem Exchange"],["Merchant House","Royal Treasury","Guildhall","Grand Bazaar"]];
+const prefixes = ["Valmont","Rosetti","Bellacqua","Verdi","Noirval"];
 // Original, symmetric color-rotated cost families, not a copied card list.
 export const CATALOG:Structure[] = [1,2,3].flatMap(tier=>COLORS.flatMap((bonus, i)=>Array.from({length:4},(_,v)=>{
   const cost=emptyCost();
@@ -34,7 +34,7 @@ export const CATALOG:Structure[] = [1,2,3].flatMap(tier=>COLORS.flatMap((bonus, 
 })));
 export const GUARDIANS:Guardian[] = COLORS.flatMap((_,i)=>[0,1].map(v=>{
  const cost=emptyCost(); cost[COLORS[i]]=3;cost[COLORS[(i+(v===0?1:2))%5]]=3;cost[COLORS[(i+4)%5]]=1;
- return {id:`G${i}-${v}`,name:["The Navigator","The Keeper","The Oracle","The Architect","The Wanderer"][i]+(v?" of Dawn":" of Dusk"),points:3,cost};
+ return {id:`G${i}-${v}`,name:["Duchess Valmont","Count Rosetti","Marquis Bellacqua","Lady Verdi","Baron Noirval"][i]+(v?" the Elder":" the Younger"),points:3,cost};
 }));
 function shuffle<T>(items:T[],rng:RNG):T[]{const a=copy(items);for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
@@ -42,7 +42,7 @@ export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
  const decks=[1,2,3].map(t=>shuffle(CATALOG.filter(c=>c.tier===t),rng));
  const market=decks.map(d=>d.splice(0,4));
  const supply=emptyStock(); for(const c of COLORS)supply[c]=specs.length+2; supply.aether=5;
- return {players:specs.map(p=>({id:p.id,name:p.name,tokens:emptyStock(),built:[],sealed:[],guardians:[]})),bank:copy(supply),supply,market,decks,guardians:shuffle(GUARDIANS,rng).slice(0,specs.length+1),turn:0,round:1,finalRound:false,phase:"action",log:["The observatories are open."]};
+ return {players:specs.map(p=>({id:p.id,name:p.name,tokens:emptyStock(),built:[],sealed:[],guardians:[]})),bank:copy(supply),supply,market,decks,guardians:shuffle(GUARDIANS,rng).slice(0,specs.length+1),turn:0,round:1,finalRound:false,phase:"action",log:["The jewel market is open."]};
 }
 export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=emptyStock();for(const k of COLORS){const need=Math.max(0,c.cost[k]-b[k]);pay[k]=Math.min(need,p.tokens[k]);pay.aether+=need-pay[k];}return {pay,affordable:pay.aether<=p.tokens.aether};}
 export function eligible(s:State){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
@@ -53,7 +53,7 @@ export function available(s:State):Action[]{
  const actions:Action[]=[];const inBank=COLORS.filter(c=>s.bank[c]>0);
  const n=Math.min(3,inBank.length);
  for(let mask=1;mask<(1<<inBank.length);mask++){const colors=inBank.filter((_,i)=>mask&(1<<i));if(colors.length===n)actions.push({kind:"gather",colors});}
- for(const color of COLORS)if(s.bank[color]>=3)actions.push({kind:"focus",color});
+ for(const color of COLORS)if(s.bank[color]>=4)actions.push({kind:"focus",color});
  for(const c of s.market.flat()){
   if(p.sealed.length<3)actions.push({kind:"seal",id:c.id});
   if(payment(p,c).affordable)actions.push({kind:"build",id:c.id});
@@ -80,13 +80,13 @@ export function apply(s:State,actor:string,a:Action):State{
  const n=copy(s),p=n.players[n.turn];let message="";
  const take=(c:Energy,count:number)=>{n.bank[c]-=count;p.tokens[c]+=count;};
  switch(a.kind){
- case "gather":for(const c of a.colors)take(c,1);message="gathered energy";break;
- case "focus":take(a.color,2);message="focused "+a.color;break;
- case "seal":p.sealed.push(removeMarket(n,a.id));message="sealed a structure";break;
- case "transmute":for(const c of a.colors)take(c,-1);take("aether",1);message="transmuted energy into Aether";break;
- case "build":{const i=p.sealed.findIndex(c=>c.id===a.id);const c=i>=0?p.sealed.splice(i,1)[0]:removeMarket(n,a.id);const {pay}=payment(p,c);for(const k of ENERGIES)take(k,-pay[k]);p.built.push(c);message="constructed "+c.name;break;}
- case "return":take(a.color,-1);message="returned "+a.color;break;
- case "guardian":{const i=n.guardians.findIndex(g=>g.id===a.id);const [g]=n.guardians.splice(i,1);p.guardians.push(g);message="welcomed "+g.name;break;}
+ case "gather":for(const c of a.colors)take(c,1);message="collected gemstones";break;
+ case "focus":take(a.color,2);message="collected two matching gemstones";break;
+ case "seal":p.sealed.push(removeMarket(n,a.id));message="reserved a development";break;
+ case "transmute":for(const c of a.colors)take(c,-1);take("aether",1);message="exchanged gemstones for gold";break;
+ case "build":{const i=p.sealed.findIndex(c=>c.id===a.id);const c=i>=0?p.sealed.splice(i,1)[0]:removeMarket(n,a.id);const {pay}=payment(p,c);for(const k of ENERGIES)take(k,-pay[k]);p.built.push(c);message="purchased "+c.name;break;}
+ case "return":take(a.color,-1);message="returned a token";break;
+ case "guardian":{const i=n.guardians.findIndex(g=>g.id===a.id);const [g]=n.guardians.splice(i,1);p.guardians.push(g);message="attracted "+g.name;break;}
  case "pass":message="passed";break;
  }
  n.log=[p.name+" "+message,...n.log].slice(0,20);

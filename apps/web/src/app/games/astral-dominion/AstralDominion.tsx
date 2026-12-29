@@ -1,42 +1,66 @@
-import {useState} from "react";
-import {astralEngine,available,bonuses,COLORS,ENERGIES,eligible,payment,results,score,TARGET,TIER_NAMES,total,type Action,type Energy,type State,type Structure} from "./engine";
+import {useEffect,useRef,useState} from "react";
+import {astralEngine,available,bonuses,COLORS,ENERGIES,eligible,payment,results,score,TARGET,TIER_NAMES,total,LIMIT,type Action,type Energy,type State,type Structure,type Player} from "./engine";
+import {allowedColors,canPick,completedOption,selectionOptions,type SelectionMode} from "./selection";
 import "./astral.css";
 
-const LABEL:Record<Energy,string>={lunar:"Lunar",solar:"Solar",nebula:"Nebula",gaia:"Gaia",void:"Void",aether:"Aether"};
-const MARK:Record<Energy,string>={lunar:"☾",solar:"☀",nebula:"✦",gaia:"❋",void:"◉",aether:"✧"};
-function EnergyMark({color,count}:{color:Energy;count?:number}){return <span className={"ad-energy ad-"+color} title={LABEL[color]}><span aria-hidden="true">{MARK[color]}</span>{count!==undefined&&<b>{count}</b>}<span className="ad-sr">{LABEL[color]}</span></span>;}
-function Card({card,build,seal,discount}:{card:Structure;build?:()=>void;seal?:()=>void;discount?:boolean}){
- return <article className={"ad-structure ad-"+card.bonus}>
- <div className="ad-card-top"><strong>{card.points} AP</strong><EnergyMark color={card.bonus}/></div>
- <div className={"ad-art ad-art-"+card.tier} aria-hidden="true"><i/><span>{MARK[card.bonus]}</span><em/></div>
- <h3>{card.name}</h3><div className="ad-cost">{COLORS.filter(c=>card.cost[c]>0).map(c=><EnergyMark key={c} color={c} count={card.cost[c]}/>)}</div>
- <div className="ad-card-actions"><button disabled={!build} onClick={build}>{discount?"Build · ready":"Build"}</button>{seal!==undefined&&<button onClick={seal}>Seal</button>}</div>
- </article>;
+const LABEL:Record<Energy,string>={lunar:"Diamond",solar:"Ruby",nebula:"Sapphire",gaia:"Emerald",void:"Onyx",aether:"Gold"};
+function Gem({color,count}:{color:Energy;count?:number}){return <span className={"ad-energy ad-"+color} title={LABEL[color]}><i className={"ad-gem "+(color==="aether"?"ad-coin":"")} aria-hidden="true"/>{count!==undefined&&<b>{count}</b>}<span className="ad-sr">{LABEL[color]}</span></span>;}
+function Card({card,inspect,ready}:{card:Structure;inspect:()=>void;ready:boolean}){
+ return <button className={"ad-structure ad-"+card.bonus+(ready?" ad-affordable":"")} onClick={inspect} aria-label={"Inspect "+card.name}>
+ <span className="ad-card-top"><strong>{card.points} VP</strong><Gem color={card.bonus}/></span>
+ <span className={"ad-art ad-art-"+card.tier} aria-hidden="true"/>
+ <strong className="ad-card-name">{card.name}</strong><span className="ad-cost">{COLORS.filter(c=>card.cost[c]>0).map(c=><Gem key={c} color={c} count={card.cost[c]}/>)}</span>
+ <span className="ad-card-hint">{ready?"Available to buy":"View development"}</span>
+ </button>;
+}
+function CostDetails({card,player}:{card:Structure;player:Player}){
+ const discount=bonuses(player),{pay,affordable}=payment(player,card);
+ return <><div className={"ad-art ad-art-"+card.tier+" ad-detail-art"}/><p>Permanent bonus: <Gem color={card.bonus}/> · {card.points} VP</p>
+ <table className="ad-payment"><thead><tr><th>Gem</th><th>Cost</th><th>Discount</th><th>Due</th></tr></thead><tbody>{COLORS.filter(c=>card.cost[c]>0).map(c=><tr key={c}><th><Gem color={c}/>{LABEL[c]}</th><td>{card.cost[c]}</td><td>{Math.min(discount[c],card.cost[c])}</td><td>{Math.max(0,card.cost[c]-discount[c])}</td></tr>)}</tbody></table>
+ <p>Payment: {ENERGIES.filter(c=>pay[c]>0).map(c=><Gem key={c} color={c} count={pay[c]}/>)}{total(pay)===0&&"Free"} · {affordable?"Affordable":"Not enough gemstones or gold"}</p></>;
 }
 export default function AstralDominion(){
  const [count,setCount]=useState(2);
- const [names,setNames]=useState(["Orion","Lyra","Nova","Vega"]);
+ const [names,setNames]=useState(["Player 1","Player 2","Player 3","Player 4"]);
  const [s,setState]=useState<State|null>(null);
  const [error,setError]=useState("");
  const [showRules,setShowRules]=useState(false);
- const start=()=>{setState(astralEngine.setup(names.slice(0,count).map((name,i)=>({id:String(i),name:name.trim()||"Player "+(i+1)})),Math.random));setError("");};
- const dispatch=(a:Action)=>{if(!s)return;try{setState(astralEngine.applyAction(s,s.players[s.turn].id,a,Math.random));setError("");}catch{setError("That action is no longer available.");}};
- const current=s?.players[s.turn];const actions=s?available(s):[];
+ const [mode,setMode]=useState<"collect"|"exchange">("collect");
+ const [picked,setPicked]=useState<Energy[]>([]);
+ const [inspected,setInspected]=useState<Structure|null>(null);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const current=s?.players[s.turn],actions=s?available(s):[];
+ const activeMode:SelectionMode=s?.phase==="return"?"return":mode;
+ const options=s?selectionOptions(s,activeMode):[];
+ const completed=completedOption(options,picked);
+ const reset=()=>{setPicked([]);setMode("collect");setInspected(null);setError("");};
+ const start=()=>{reset();setState(astralEngine.setup(names.slice(0,count).map((name,i)=>({id:String(i),name:name.trim()||"Player "+(i+1)})),Math.random));};
+ const dispatch=(a:Action)=>{if(!s)return;try{setState(astralEngine.applyAction(s,s.players[s.turn].id,a,Math.random));reset();}catch{setError("That action is no longer available.");}};
+ const confirm=()=>{if(!s||!completed)return;if(completed.action){dispatch(completed.action);return;}
+   try{let next=s;const actor=s.players[s.turn].id;for(const color of picked)next=astralEngine.applyAction(next,actor,{kind:"return",color},Math.random);setState(next);reset();}catch{setError("Please select the required number of tokens.");}
+ };
  const find=(kind:"build"|"seal",id:string)=>actions.find(a=>a.kind===kind&&a.id===id);
+ useEffect(()=>{const d=dialog.current;if(!d)return;if(inspected&&!d.open)d.showModal();else if(!inspected&&d.open)d.close();},[inspected]);
+ const buildAction=inspected?find("build",inspected.id):undefined;
+ const reserveAction=inspected?find("seal",inspected.id):undefined;
  return <main className="ad-shell">
- <header className="ad-header"><div><a href="#/">← Game library</a><h1>Astral Dominion</h1><p>Build a celestial realm through energy, construction and alliances.</p></div><button onClick={()=>setShowRules(v=>!v)} aria-expanded={showRules}>How to play</button></header>
- {showRules&&<section className="ad-panel ad-rules"><h2>Rules</h2><ul><li>On each turn choose one action: gather three different available energies (fewer if the bank is depleted), focus two from a supply of at least three, seal a public structure, construct, or transmute two ordinary energy into one Aether.</li><li>Construction provides a permanent energy discount. Aether covers remaining costs. You can seal at most three structures; sealed structures are public.</li><li>Return excess energy until you have at most ten. If your permanent sources meet a Guardian's requirements, select one Guardian.</li><li>Reach {TARGET} AP to trigger the final round; finish the round so everyone has equal turns. Highest points win, then fewest built structures; remaining ties are shared.</li></ul></section>}
- {!s||!current?<section className="ad-setup ad-panel"><div className="ad-hero"><div className="ad-orbit"/><div className="ad-planet"/><span>✦</span></div><h2>Local playtest</h2><p>2–4 explorers share one device. No online connection required.</p><label>Players <select value={count} onChange={e=>setCount(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><div className="ad-names">{names.slice(0,count).map((n,i)=><label key={i}>Player {i+1}<input maxLength={24} value={n} onChange={e=>setNames(old=>old.map((x,j)=>i===j?e.target.value:x))}/></label>)}</div><button className="ad-primary" onClick={start}>Begin expedition</button></section>:<>
- <div className="ad-toolbar"><span>Round {s.round}{s.finalRound?" · Final round":""}</span><strong>{s.phase==="finished"?"Match complete":current.name+"’s turn"}</strong><button onClick={()=>{if(window.confirm("End this local match and return to setup?"))setState(null);}}>New match</button></div>
- <section className="ad-players" aria-label="Players">{s.players.map((p,i)=><article key={p.id} className={"ad-panel "+(i===s.turn?"ad-active":"")}><div className="ad-player-top"><h3>{p.name}</h3><strong>{score(p)} / {TARGET} AP</strong></div><div className="ad-resources">{ENERGIES.map(c=><div key={c}><EnergyMark color={c} count={p.tokens[c]}/>{c!=="aether"&&<small>+{bonuses(p)[c]}</small>}</div>)}</div><small>{p.built.length} built · {p.sealed.length} sealed · {p.guardians.length} guardians</small></article>)}</section>
- {s.phase==="finished"?<section className="ad-panel ad-result"><h2>Final results</h2>{results(s).map(r=><p key={r.playerId}>#{r.rank} {s.players.find(p=>p.id===r.playerId)?.name} — {r.score} AP</p>)}<button className="ad-primary" onClick={start}>Play again</button></section>:<>
- <div className="ad-board"><section className="ad-market"><h2>Celestial structures</h2>{[2,1,0].map(t=><section key={t}><div className="ad-tier"><h3>{TIER_NAMES[t]}</h3><span>{s.decks[t].length} in deck</span></div><div className="ad-cards">{s.market[t].map(card=>{const b=find("build",card.id),a=find("seal",card.id);return <Card key={card.id} card={card} build={b?()=>dispatch(b):undefined} seal={a?()=>dispatch(a):undefined} discount={payment(current,card).affordable}/>;})}</div></section>)}</section>
- <aside className="ad-side"><section className="ad-panel"><h2>Energy bank</h2><div className="ad-bank">{ENERGIES.map(c=><EnergyMark key={c} color={c} count={s.bank[c]}/>)}</div></section>
- <section className="ad-panel"><h2>{s.phase==="return"?"Return excess energy":s.phase==="guardian"?"Choose a Guardian":"Energy actions"}</h2><p aria-live="polite">{s.phase==="return"?`Return ${total(current.tokens)-10} energy before ending your turn.`:s.phase==="guardian"?"Your sources attracted a Guardian.":"Choose one action, or build / seal a structure."}</p>{error&&<p role="alert">{error}</p>}
- <div className="ad-actions">{actions.filter(a=>a.kind!=="build"&&a.kind!=="seal"&&a.kind!=="guardian").map((a,i)=><button key={i} onClick={()=>dispatch(a)}>{a.kind==="gather"||a.kind==="transmute"?<>{a.kind==="gather"?"Gather":"Transmute"} {a.colors.map((c,j)=><EnergyMark key={j} color={c}/>)}</>:a.kind==="focus"||a.kind==="return"?<>{a.kind==="focus"?"Focus ×2":"Return"} <EnergyMark color={a.color}/></>:"Pass"}</button>)}</div></section>
- <section className="ad-panel"><h2>Guardians</h2>{s.guardians.map(g=><div className="ad-guardian" key={g.id}><strong>{g.name} · {g.points} AP</strong><div className="ad-cost">{COLORS.filter(c=>g.cost[c]>0).map(c=><EnergyMark key={c} color={c} count={g.cost[c]}/>)}</div>{s.phase==="guardian"&&eligible(s).some(x=>x.id===g.id)&&<button className="ad-primary" onClick={()=>dispatch({kind:"guardian",id:g.id})}>Welcome</button>}</div>)}</section></aside></div>
- <section className="ad-panel"><h2>Your sealed structures</h2>{current.sealed.length===0?<p>No sealed structures.</p>:<div className="ad-cards ad-sealed">{current.sealed.map(card=>{const a=find("build",card.id);return <Card key={card.id} card={card} build={a?()=>dispatch(a):undefined} discount={payment(current,card).affordable}/>;})}</div>}</section></>}
+ <header className="ad-header"><div><a href="#/">← Game library</a><h1>Gemstone Dynasty</h1><p>Mine, craft and trade your way to a renowned merchant dynasty.</p></div><button onClick={()=>setShowRules(v=>!v)} aria-expanded={showRules}>How to play</button></header>
+ {showRules&&<section className="ad-panel ad-rules"><h2>Rules</h2><ul><li>Collect up to three different gems (fewer if the bank has fewer types), or two matching ones if at least four are in the bank. Choose each token, then confirm.</li><li>Alternatively buy a development, reserve a public development (no gold reward), or exchange two ordinary gemstones for one gold coin. Gold is a wildcard, never directly collected.</li><li>Developments provide permanent gem discounts; you may reserve at most three. Return excess tokens until you have ten or fewer. If your discounts meet a noble's requirements, select one noble.</li><li>Reach {TARGET} VP to trigger the final round. Everyone finishes with equal turns; highest points win, then fewest purchased developments. Remaining ties are shared.</li></ul></section>}
+ {!s||!current?<section className="ad-setup ad-panel"><div className="ad-hero"/><h2>Local playtest</h2><p>2–4 merchants share one device.</p><label>Players <select value={count} onChange={e=>setCount(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><div className="ad-names">{names.slice(0,count).map((n,i)=><label key={i}>Player {i+1}<input maxLength={24} value={n} onChange={e=>setNames(old=>old.map((x,j)=>i===j?e.target.value:x))}/></label>)}</div><button className="ad-primary" onClick={start}>Start game</button></section>:<>
+ <div className="ad-toolbar"><span>Round {s.round}{s.finalRound?" · Final round":""}</span><strong aria-live="polite">{s.phase==="finished"?"Match complete":current.name+"’s turn"}</strong><button onClick={()=>{if(window.confirm("End this local match and return to setup?")){setState(null);reset();}}}>New match</button></div>
+ <section className="ad-players" aria-label="Players">{s.players.map((p,i)=><article key={p.id} className={"ad-panel "+(i===s.turn?"ad-active":"")}><div className="ad-player-top"><h3>{p.name}</h3><strong>{score(p)} / {TARGET} VP</strong></div><div className="ad-resources">{ENERGIES.map(c=><div key={c}><Gem color={c} count={p.tokens[c]}/>{c!=="aether"&&<small title="Permanent discount">+{bonuses(p)[c]}</small>}</div>)}</div><small>{total(p.tokens)} tokens · {p.built.length} purchased · {p.sealed.length} reserved · {p.guardians.length} nobles</small></article>)}</section>
+ {s.phase==="finished"?<section className="ad-panel ad-result"><h2>Final results</h2>{results(s).map(r=><p key={r.playerId}>#{r.rank} {s.players.find(p=>p.id===r.playerId)?.name} — {r.score} VP</p>)}<button className="ad-primary" onClick={start}>Play again</button></section>:<>
+ <div className="ad-board"><section className="ad-market"><h2>Development market</h2>{[2,1,0].map(t=><section key={t}><div className="ad-tier"><h3>Tier {t+1} · {TIER_NAMES[t]}</h3><span>{s.decks[t].length} in deck</span></div><div className="ad-cards">{s.market[t].map(card=><Card key={card.id} card={card} ready={!!find("build",card.id)} inspect={()=>setInspected(card)}/>)}</div></section>)}</section>
+ <aside className="ad-side"><section className="ad-panel ad-bank-panel"><h2>{s.phase==="return"?"Return gemstones":s.phase==="guardian"?"Gem bank":"Gem bank"}</h2>
+ {s.phase==="action"&&<div className="ad-mode"><button aria-pressed={mode==="collect"} onClick={()=>{setMode("collect");setPicked([]);}}>Collect</button><button aria-pressed={mode==="exchange"} disabled={!selectionOptions(s,"exchange").length} onClick={()=>{setMode("exchange");setPicked([]);}}>Exchange for gold</button></div>}
+ <div className="ad-bank">{ENERGIES.map(c=>{const selected=picked.filter(x=>x===c).length;const stock=activeMode==="collect"?s.bank[c]:current.tokens[c];return <button className={"ad-bank-token ad-"+c+(selected?" ad-selected":"")} key={c} disabled={s.phase==="guardian"||!allowedColors(activeMode).includes(c)||!canPick(options,picked,c)} onClick={()=>setPicked(old=>[...old,c])} aria-label={"Select "+LABEL[c]}><i className={"ad-gem "+(c==="aether"?"ad-coin":"")} aria-hidden="true"/><span>{LABEL[c]}</span><b>{stock-selected}</b>{selected>0&&<small>+{selected}</small>}</button>;})}</div>
+ {s.phase!=="guardian"&&<><h3 className="ad-selection-title">{activeMode==="return"?"Tokens to return":activeMode==="exchange"?"Gems to exchange":"Selected gemstones"}</h3><div className="ad-picked">{Array.from({length:activeMode==="return"?total(current.tokens)-LIMIT:activeMode==="exchange"?2:3},(_,i)=>picked[i]?<button key={i} onClick={()=>setPicked(old=>old.filter((_,j)=>i!==j))} aria-label={"Remove "+LABEL[picked[i]]}><Gem color={picked[i]}/></button>:<span className="ad-empty" key={i}>+</span>)}</div><p aria-live="polite">{completed?"Selection is valid. Confirm to finish.":activeMode==="return"?`Select ${total(current.tokens)-LIMIT} excess token(s).`:activeMode==="exchange"?"Select two gemstones from your inventory.":"Select individual gemstones from the bank."}</p><div className="ad-actions"><button disabled={!picked.length} onClick={()=>setPicked([])}>Clear</button><button className="ad-primary" onClick={confirm} disabled={!completed}>Confirm {activeMode==="return"?"return":activeMode==="exchange"?"exchange":"collection"}</button>{actions.some(a=>a.kind==="pass")&&<button onClick={()=>dispatch({kind:"pass"})}>Pass</button>}</div></>}
+ {error&&<p role="alert">{error}</p>}</section>
+ <section className="ad-panel"><h2>Nobles</h2>{s.guardians.map(g=><div className="ad-guardian" key={g.id}><div className="ad-noble-art" aria-hidden="true"/><div><strong>{g.name} · {g.points} VP</strong><div className="ad-cost">{COLORS.filter(c=>g.cost[c]>0).map(c=><span key={c} className={bonuses(current)[c]>=g.cost[c]?"ad-met":"ad-unmet"}><Gem color={c} count={g.cost[c]}/><small>{Math.min(bonuses(current)[c],g.cost[c])}/{g.cost[c]}</small></span>)}</div>{s.phase==="guardian"&&eligible(s).some(x=>x.id===g.id)&&<button className="ad-primary" onClick={()=>dispatch({kind:"guardian",id:g.id})}>Welcome noble</button>}</div></div>)}</section></aside></div>
+ <section className="ad-panel"><h2>Your reserved developments</h2>{current.sealed.length===0?<p>No reserved developments.</p>:<div className="ad-cards ad-sealed">{current.sealed.map(card=><Card key={card.id} card={card} ready={!!find("build",card.id)} inspect={()=>setInspected(card)}/>)}</div>}</section>
+ <section className="ad-panel"><h2>Your purchased developments</h2>{current.built.length?<div className="ad-owned">{current.built.map(c=><span key={c.id}><Gem color={c.bonus}/>{c.name} · {c.points} VP</span>)}</div>:<p>No purchased developments.</p>}</section></>}
  <section className="ad-panel"><h2>Recent events</h2><ol className="ad-log">{s.log.slice(0,6).map((l,i)=><li key={i}>{l}</li>)}</ol></section>
+ <dialog ref={dialog} className="ad-dialog" onCancel={()=>setInspected(null)} onClose={()=>setInspected(null)} aria-labelledby="ad-detail-title">{inspected&&<><header className="ad-header"><h2 id="ad-detail-title">{inspected.name}</h2><button onClick={()=>setInspected(null)}>Close</button></header><CostDetails card={inspected} player={current}/><div className="ad-actions"><button className="ad-primary" disabled={!buildAction} onClick={()=>buildAction&&dispatch(buildAction)}>Purchase</button><button disabled={!reserveAction} onClick={()=>reserveAction&&dispatch(reserveAction)}>Reserve</button></div></>}</dialog>
  </>}
  </main>;
 }

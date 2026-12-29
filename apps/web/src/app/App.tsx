@@ -191,7 +191,7 @@ function RailQuickStart() {
 }
 
 const gameCovers:Record<GameId,ReactNode>={
-"astral-dominion": <div className="bgh-cover ad-hub-cover"><span className="ad-hub-star" aria-hidden="true">✦</span><span className="bgh-cover-label">ASTRAL DOMINION</span></div>,
+"astral-dominion": <div className="bgh-cover ad-hub-cover"><span className="ad-hub-star" aria-hidden="true">◆</span><span className="bgh-cover-label">GEMSTONE DYNASTY</span></div>,
 "abyss-relay": <div className="bgh-cover" aria-hidden="true">
                   <div className="bgh-cover-ring bgh-cover-ring--outer" />
                   <div className="bgh-cover-ring bgh-cover-ring--inner" />
