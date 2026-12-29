@@ -18,8 +18,7 @@
 .ad-emerald{--ad-accent:#65cb99;--gem-light:#8bf5c5;--gem-dark:#12633b}
 .ad-onyx{--ad-accent:#b5a5c3;--gem-light:#8c819b;--gem-dark:#1b1724}
 .ad-gold{--ad-accent:#f2cb75;--gem-light:#fff0b6;--gem-dark:#a56914}
-.ad-gem{display:inline-block;width:18px;height:18px;flex-shrink:0;clip-path:polygon(24% 0,76% 0,100% 38%,50% 100%,0 38%);background:conic-gradient(from 25deg at 50% 37%,var(--gem-light) 0deg,var(--ad-accent) 45deg,var(--gem-dark) 90deg,var(--ad-accent) 120deg,var(--gem-light) 163deg,var(--gem-dark) 220deg,var(--ad-accent) 265deg,var(--gem-light) 305deg,var(--ad-accent));filter:drop-shadow(0 0 1px #fff8ed)}
-.ad-coin{clip-path:circle(48%);border-radius:50%;background:radial-gradient(circle at 36% 27%,#fff4bb,#e8b950 53%,#946016 74%,#e8b950 78%,#ab711b)}
+.ad-gem{display:inline-block;width:18px;height:18px;flex-shrink:0;object-fit:contain;border:0;filter:drop-shadow(0 0 1px #fff8ed)}
 .ad-shell .ad-bank{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ad-shell .ad-bank-token{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:96px;padding:8px 3px 6px;gap:4px;font-size:12px;background:#271d22;border:1px solid #8c6b52;border-radius:12px}
 .ad-bank-token .ad-gem{width:44px;height:44px;filter:drop-shadow(0 0 5px var(--gem-dark))}
@@ -75,12 +74,14 @@
 .ad-deck-3 .ad-deck-back{background:repeating-linear-gradient(45deg,#835338 0 5px,#69432d 5px 10px)}
 .ad-tier{flex-wrap:wrap;gap:6px}
 
-/* Original gemstone sprite: real mineral colors and characteristic cuts. */
+/* Independent gemstone images: each icon uses its own source, never inherited sprite coordinates. */
 .ad-onyx{--ad-accent:#b4bac4;--gem-light:#80858c;--gem-dark:#151820}
-.ad-gem{background-image:url("./gem-icons.webp");background-size:300% 200%;background-repeat:no-repeat;background-color:transparent;border-radius:0;clip-path:none}
-.ad-gem[data-gem="diamond"]{background-position:0% 0%;clip-path:circle(41% at 50% 50%)}
-.ad-gem[data-gem="ruby"]{background-position:50% 0%;clip-path:ellipse(33% 43% at 50% 50%)}
-.ad-gem[data-gem="sapphire"]{background-position:100% 0%;clip-path:inset(10% 10% 10% 10% round 21%)}
-.ad-gem[data-gem="emerald"]{background-position:0% 100%;clip-path:polygon(22% 13%,78% 13%,91% 25%,91% 74%,78% 87%,22% 87%,9% 74%,9% 25%)}
-.ad-gem[data-gem="onyx"]{background-position:50% 100%;clip-path:ellipse(34% 44% at 50% 50%)}
-.ad-gem[data-gem="gold"]{background-position:100% 100%;clip-path:circle(42% at 50% 50%)}
+.ad-gem{background:none;border-radius:0;clip-path:none}
+.ad-gem[data-gem="diamond"]{clip-path:circle(41% at 50% 50%)}
+.ad-gem[data-gem="ruby"]{clip-path:ellipse(33% 43% at 50% 50%)}
+.ad-gem[data-gem="sapphire"]{clip-path:inset(10% 10% 10% 10% round 21%)}
+.ad-gem[data-gem="emerald"]{clip-path:polygon(22% 13%,78% 13%,91% 25%,91% 74%,78% 87%,22% 87%,9% 74%,9% 25%)}
+.ad-gem[data-gem="onyx"]{clip-path:ellipse(34% 44% at 50% 50%)}
+.ad-gem[data-gem="gold"]{clip-path:circle(42% at 50% 50%)}
+
+.ad-shell .ad-structure:hover:not(:disabled){background:#fff5e5;color:#36252a;border-color:#e8be74}
