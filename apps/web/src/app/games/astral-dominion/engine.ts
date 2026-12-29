@@ -1,0 +1,100 @@
+import type { GameEngine, PlayerSpec, RNG } from "@boardgame-hub/game-core";
+
+export const COLORS = ["lunar", "solar", "nebula", "gaia", "void"] as const;
+export type Color = typeof COLORS[number];
+export type Energy = Color | "aether";
+export const ENERGIES: readonly Energy[] = [...COLORS, "aether"];
+export const TARGET = 18;
+export const LIMIT = 10;
+export const TIER_NAMES = ["Outposts", "Sanctuaries", "Wonders"];
+type Stock = Record<Energy, number>;
+type Cost = Record<Color, number>;
+export type Structure = {id:string; name:string; tier:number; bonus:Color; points:number; cost:Cost};
+export type Guardian = {id:string; name:string; points:number; cost:Cost};
+export type Player = {id:string; name:string; tokens:Stock; built:Structure[]; sealed:Structure[]; guardians:Guardian[]};
+export type State = {players:Player[]; bank:Stock; supply:Stock; market:Structure[][]; decks:Structure[][]; guardians:Guardian[]; turn:number; round:number; finalRound:boolean; phase:"action"|"return"|"guardian"|"finished"; log:string[]};
+export type Action = {kind:"gather"; colors:Color[]} | {kind:"focus"; color:Color} | {kind:"seal"; id:string} | {kind:"build"; id:string} | {kind:"transmute"; colors:Color[]} | {kind:"return"; color:Energy} | {kind:"guardian"; id:string} | {kind:"pass"};
+export type View = Omit<State,"decks"> & {deckCounts:number[]};
+const emptyCost = ():Cost => ({lunar:0,solar:0,nebula:0,gaia:0,void:0});
+const emptyStock = ():Stock => ({...emptyCost(),aether:0});
+const copy = <T>(x:T):T => structuredClone(x);
+export const total = (tokens:Stock) => ENERGIES.reduce((sum,c)=>sum+tokens[c],0);
+export const score = (p:Player) => [...p.built,...p.guardians].reduce((sum,c)=>sum+c.points,0);
+export const bonuses = (p:Player):Cost => {const b=emptyCost(); for(const c of p.built)b[c.bonus]++; return b;};
+const names = [["Beacon","Observatory","Relay","Archive"],["Sanctuary"," Citadel","Spire","Garden"],["Worldgate","Crown","Palace","Nexus"]];
+const prefixes = ["Selene","Helios","Veil","Eden","Umbra"];
+// Original, symmetric color-rotated cost families, not a copied card list.
+export const CATALOG:Structure[] = [1,2,3].flatMap(tier=>COLORS.flatMap((bonus, i)=>Array.from({length:4},(_,v)=>{
+  const cost=emptyCost();
+  const patterns = tier===1 ? [[0,1,1,1,0],[1,0,2,0,1],[0,2,0,2,0],[1,1,0,1,2]] :
+    tier===2 ? [[0,3,2,2,0],[2,0,3,0,2],[0,4,0,2,1],[1,2,2,0,3]] :
+    [[0,4,3,3,0],[3,0,4,0,3],[0,5,0,3,3],[2,3,3,0,4]];
+  patterns[v].forEach((n,j)=>{cost[COLORS[(i+j)%5]]=n;});
+  return {id:`S${tier}-${i}-${v}`,name:prefixes[i]+" "+names[tier-1][v].trim(),tier,bonus,points:tier===1?(v===3?1:0):tier===2?2+(v===3?1:0):4+(v===3?1:0),cost};
+})));
+export const GUARDIANS:Guardian[] = COLORS.flatMap((_,i)=>[0,1].map(v=>{
+ const cost=emptyCost(); cost[COLORS[i]]=3;cost[COLORS[(i+(v===0?1:2))%5]]=3;cost[COLORS[(i+4)%5]]=1;
+ return {id:`G${i}-${v}`,name:["The Navigator","The Keeper","The Oracle","The Architect","The Wanderer"][i]+(v?" of Dawn":" of Dusk"),points:3,cost};
+}));
+function shuffle<T>(items:T[],rng:RNG):T[]{const a=copy(items);for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
+ if(specs.length<2||specs.length>4||specs.some(p=>!p.id)||new Set(specs.map(p=>p.id)).size!==specs.length)throw Error("Choose 2–4 unique players.");
+ const decks=[1,2,3].map(t=>shuffle(CATALOG.filter(c=>c.tier===t),rng));
+ const market=decks.map(d=>d.splice(0,4));
+ const supply=emptyStock(); for(const c of COLORS)supply[c]=specs.length+2; supply.aether=5;
+ return {players:specs.map(p=>({id:p.id,name:p.name,tokens:emptyStock(),built:[],sealed:[],guardians:[]})),bank:copy(supply),supply,market,decks,guardians:shuffle(GUARDIANS,rng).slice(0,specs.length+1),turn:0,round:1,finalRound:false,phase:"action",log:["The observatories are open."]};
+}
+export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=emptyStock();for(const k of COLORS){const need=Math.max(0,c.cost[k]-b[k]);pay[k]=Math.min(need,p.tokens[k]);pay.aether+=need-pay[k];}return {pay,affordable:pay.aether<=p.tokens.aether};}
+export function eligible(s:State){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
+export function available(s:State):Action[]{
+ const p=s.players[s.turn];if(s.phase==="finished")return [];
+ if(s.phase==="return")return ENERGIES.filter(c=>p.tokens[c]>0).map(color=>({kind:"return",color}));
+ if(s.phase==="guardian")return eligible(s).map(g=>({kind:"guardian",id:g.id}));
+ const actions:Action[]=[];const inBank=COLORS.filter(c=>s.bank[c]>0);
+ const n=Math.min(3,inBank.length);
+ for(let mask=1;mask<(1<<inBank.length);mask++){const colors=inBank.filter((_,i)=>mask&(1<<i));if(colors.length===n)actions.push({kind:"gather",colors});}
+ for(const color of COLORS)if(s.bank[color]>=3)actions.push({kind:"focus",color});
+ for(const c of s.market.flat()){
+  if(p.sealed.length<3)actions.push({kind:"seal",id:c.id});
+  if(payment(p,c).affordable)actions.push({kind:"build",id:c.id});
+ }
+ for(const c of p.sealed)if(payment(p,c).affordable)actions.push({kind:"build",id:c.id});
+ if(s.bank.aether>0)for(let i=0;i<COLORS.length;i++)for(let j=i;j<COLORS.length;j++){
+  const a=COLORS[i],b=COLORS[j];if(p.tokens[a]>0&&p.tokens[b]>(a===b?1:0))actions.push({kind:"transmute",colors:[a,b]});
+ }
+ if(!actions.length)actions.push({kind:"pass"});return actions;
+}
+export function legal(s:State,actor:string,action:unknown):action is Action{
+ if(actor!==s.players[s.turn].id||!action||typeof action!=="object")return false;
+ const a=action as Action;
+ return available(s).some(x=>x.kind===a.kind&&(
+  (x.kind==="gather"||x.kind==="transmute")&&(a.kind===x.kind)?Array.isArray(a.colors)&&a.colors.every(c=>COLORS.includes(c))&&x.colors.join(",")===[...a.colors].sort((l,r)=>COLORS.indexOf(l)-COLORS.indexOf(r)).join(","):
+  (x.kind==="focus"||x.kind==="return")&&(a.kind===x.kind)?x.color===a.color:
+  (x.kind==="build"||x.kind==="seal"||x.kind==="guardian")&&(a.kind===x.kind)?x.id===a.id:x.kind==="pass"));
+}
+function next(s:State){if(score(s.players[s.turn])>=TARGET)s.finalRound=true;if(s.turn===s.players.length-1){if(s.finalRound){s.phase="finished";return;}s.round++;}s.turn=(s.turn+1)%s.players.length;s.phase="action";}
+function settle(s:State){if(total(s.players[s.turn].tokens)>LIMIT){s.phase="return";return;}if(eligible(s).length){s.phase="guardian";return;}next(s);}
+function removeMarket(s:State,id:string){for(let i=0;i<s.market.length;i++){const j=s.market[i].findIndex(c=>c.id===id);if(j>=0){const [c]=s.market[i].splice(j,1);const replacement=s.decks[i].shift();if(replacement)s.market[i].splice(j,0,replacement);return c;}}throw Error("Structure not available.");}
+export function apply(s:State,actor:string,a:Action):State{
+ if(!legal(s,actor,a))throw Error("Illegal action");
+ const n=copy(s),p=n.players[n.turn];let message="";
+ const take=(c:Energy,count:number)=>{n.bank[c]-=count;p.tokens[c]+=count;};
+ switch(a.kind){
+ case "gather":for(const c of a.colors)take(c,1);message="gathered energy";break;
+ case "focus":take(a.color,2);message="focused "+a.color;break;
+ case "seal":p.sealed.push(removeMarket(n,a.id));message="sealed a structure";break;
+ case "transmute":for(const c of a.colors)take(c,-1);take("aether",1);message="transmuted energy into Aether";break;
+ case "build":{const i=p.sealed.findIndex(c=>c.id===a.id);const c=i>=0?p.sealed.splice(i,1)[0]:removeMarket(n,a.id);const {pay}=payment(p,c);for(const k of ENERGIES)take(k,-pay[k]);p.built.push(c);message="constructed "+c.name;break;}
+ case "return":take(a.color,-1);message="returned "+a.color;break;
+ case "guardian":{const i=n.guardians.findIndex(g=>g.id===a.id);const [g]=n.guardians.splice(i,1);p.guardians.push(g);message="welcomed "+g.name;break;}
+ case "pass":message="passed";break;
+ }
+ n.log=[p.name+" "+message,...n.log].slice(0,20);
+ if(a.kind==="guardian")next(n);else settle(n);
+ return n;
+}
+export function results(s:State){if(s.phase!=="finished")return [];const sorted=[...s.players].sort((a,b)=>score(b)-score(a)||a.built.length-b.built.length);return sorted.map((p,i)=>({playerId:p.id,score:score(p),rank:1+sorted.filter((q,j)=>j<i&&(score(q)>score(p)||q.built.length<p.built.length)).length,details:{structures:p.built.length,guardians:p.guardians.length}}));}
+export const astralEngine:GameEngine<State,Action,View> = {
+ setup,decision:s=>s.phase==="finished"?{kind:"finished",actors:[]}:{kind:"sequential",actors:[s.players[s.turn].id]},
+ isLegalAction:legal,applyAction:apply,viewFor:(s,viewer)=>{if(!s.players.some(p=>p.id===viewer))throw Error("Unknown player");const {decks,...rest}=s;return {...copy(rest),deckCounts:decks.map(d=>d.length)};},results
+};
