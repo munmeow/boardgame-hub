@@ -3,7 +3,7 @@ Original Renaissance gem-merchant engine-building game. Two to four people share
 
 - 90 original development cards in three categories: mines, workshops and guilds. 10 nobles with independent requirements.
 - Select individual gemstones from the bank; undo by clicking a selected token, clear, and confirm. Select up to three different available colors, or two matching colors when the bank starts with at least four. Gold cannot be collected directly.
-- Publicly reserve up to three developments and receive one gold if available; there is no gold exchange action.
+- Reserve up to three developments, either from the visible market or the top of any nonempty tier deck, and receive one gold if available; there is no gold exchange action.
 - Inspect a development to compare base cost, discount, amount due and payment, then buy or reserve.
 - Select surplus tokens individually and confirm returns. A single eligible noble joins automatically; choose among several.
 - 15 victory points trigger the last round; score then fewer purchased developments determine rank.
@@ -19,3 +19,7 @@ Each bonus color has 8/6/4 cards. Per-color PV distributions: tier 1 has seven 0
 
 ## Editable nobles
 The ten noble conditions are stored in [nobles.json](../apps/web/src/app/games/astral-dominion/cards/nobles.json). Each awards 3 PV; thresholds use permanent bonus counts. Existing noble names, IDs, artwork and acquisition rules are unchanged.
+
+Face-down reservations decrease only the chosen deck (not the visible market), share the three-card limit, and keep the card hidden from opponents in engine views. The market is displayed tier 1, tier 2, tier 3.
+
+Original gemstone imagery uses a compact WebP sprite: brilliant diamond, oval ruby, cushion sapphire, step-cut emerald, glossy onyx and gold coin. All gem controls and card costs use the same art.

@@ -66,3 +66,21 @@
 .ad-hero:after{content:"◆";font-size:70px;color:#f1d498;text-shadow:0 5px 18px #4b302c}
 .ad-reserve-note{width:100%;margin-top:5px!important;font-size:12px}
 @media(max-width:520px){.ad-art{aspect-ratio:1.8;min-height:48px}.ad-card-name{font-size:12px}.ad-card-top strong{font-size:16px}}
+
+/* Deck reservation controls: the back never exposes the top card. */
+.ad-shell .ad-deck{display:flex;align-items:center;gap:8px;text-align:left;padding:5px 9px;border-color:#9d835c;background:#29223a;font-size:12px;line-height:1.2;min-height:44px}
+.ad-deck small{display:block;font-size:10px;line-height:1.3;color:#e8c98a}
+.ad-deck-back{display:grid;place-items:center;flex-shrink:0;width:25px;height:33px;border-radius:5px;border:1px solid #d0b27b;color:#e8c98a;background:repeating-linear-gradient(45deg,#384e48 0 5px,#2e413e 5px 10px);box-shadow:inset 0 0 0 2px #29223a}
+.ad-deck-2 .ad-deck-back{background:repeating-linear-gradient(45deg,#5f486e 0 5px,#493956 5px 10px)}
+.ad-deck-3 .ad-deck-back{background:repeating-linear-gradient(45deg,#835338 0 5px,#69432d 5px 10px)}
+.ad-tier{flex-wrap:wrap;gap:6px}
+
+/* Original gemstone sprite: real mineral colors and characteristic cuts. */
+.ad-onyx{--ad-accent:#b4bac4;--gem-light:#80858c;--gem-dark:#151820}
+.ad-gem{background-image:url("./gem-icons.webp");background-size:300% 200%;background-repeat:no-repeat;background-color:transparent;border-radius:0;clip-path:none}
+.ad-diamond .ad-gem{background-position:0% 0%;clip-path:circle(41% at 50% 50%)}
+.ad-ruby .ad-gem{background-position:50% 0%;clip-path:ellipse(33% 43% at 50% 50%)}
+.ad-sapphire .ad-gem{background-position:100% 0%;clip-path:inset(10% 10% 10% 10% round 21%)}
+.ad-emerald .ad-gem{background-position:0% 100%;clip-path:polygon(22% 13%,78% 13%,91% 25%,91% 74%,78% 87%,22% 87%,9% 74%,9% 25%)}
+.ad-onyx .ad-gem{background-position:50% 100%;clip-path:ellipse(34% 44% at 50% 50%)}
+.ad-gold .ad-gem{background-position:100% 100%;clip-path:circle(42% at 50% 50%)}

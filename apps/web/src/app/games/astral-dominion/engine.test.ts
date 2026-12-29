@@ -140,3 +140,45 @@ describe("editable nobles",()=>{
   rejects({cost:{...nobles[0].cost,gold:4}});rejects({cost:{...nobles[0].cost,sapphire:-1}});rejects({cost:{diamond:4}});
  });
 });
+
+describe("face-down reservations",()=>{
+ it("reserves the top card from any tier, keeps the market unchanged and grants gold",()=>{
+  for(const tier of [1,2,3]){
+   const s=setup(specs(),seed(61));const top=s.decks[tier-1][0];
+   const n=apply(s,"0",{kind:"sealDeck",tier});
+   expect(n.players[0].sealed).toEqual([top]);expect(n.market).toEqual(s.market);
+   expect(n.decks[tier-1]).toEqual(s.decks[tier-1].slice(1));
+   expect(n.players[0].tokens.gold).toBe(1);expect(n.bank.gold).toBe(4);expect(n.turn).toBe(1);
+   expect(s.players[0].sealed.length).toBe(0);expect(s.decks[tier-1][0]).toEqual(top);
+   expect(astralEngine.viewFor(n,"0").players[0].sealed).toEqual([top]);
+   expect(astralEngine.viewFor(n,"1").players[0].sealed).toEqual([]);
+   expect(astralEngine.viewFor(n,"1").players[0].sealedCount).toBe(1);
+   expect(astralEngine.viewFor(n,"1")).not.toHaveProperty("decks");
+  }
+ });
+ it("validates deck availability, player, tier, turn phase and reservation cap",()=>{
+  const s=setup(specs(),seed(62));
+  expect(legal(s,"1",{kind:"sealDeck",tier:1})).toBe(false);
+  for(const tier of [0,4,1.5,"1",null])expect(legal(s,"0",{kind:"sealDeck",tier})).toBe(false);
+  s.decks[0]=[];expect(legal(s,"0",{kind:"sealDeck",tier:1})).toBe(false);
+  expect(legal(s,"0",{kind:"sealDeck",tier:2})).toBe(true);
+  s.players[0].sealed=s.decks[1].splice(0,3);
+  expect(legal(s,"0",{kind:"sealDeck",tier:2})).toBe(false);
+  expect(available(s).some(a=>a.kind==="seal"||a.kind==="sealDeck")).toBe(false);
+  s.players[0].sealed=[];s.phase="return";expect(legal(s,"0",{kind:"sealDeck",tier:3})).toBe(false);
+ });
+ it("allows reservation with an empty gold bank and requires returning excess tokens",()=>{
+  const s=setup(specs(),seed(63));s.players[1].tokens.gold=5;s.bank.gold=0;
+  let n=apply(s,"0",{kind:"sealDeck",tier:1});expect(n.players[0].tokens.gold).toBe(0);expect(n.players[0].sealed.length).toBe(1);
+  const r=setup(specs(),seed(64));for(const c of COLORS){r.bank[c]-=2;r.players[0].tokens[c]=2;}
+  n=apply(r,"0",{kind:"sealDeck",tier:2});expect(n.phase).toBe("return");expect(total(n.players[0].tokens)).toBe(11);
+  n=apply(n,"0",{kind:"return",color:"gold"});expect(n.turn).toBe(1);expect(n.bank.gold).toBe(5);
+ });
+ it("allows purchasing a previously blind-reserved card",()=>{
+  const s=setup(specs(4),seed(65));let n=apply(s,"0",{kind:"sealDeck",tier:1});
+  n.turn=0;const card=n.players[0].sealed[0];
+  for(const c of COLORS){n.players[0].tokens[c]=card.cost[c];n.bank[c]-=card.cost[c];}
+  expect(legal(n,"0",{kind:"build",id:card.id})).toBe(true);
+  n=apply(n,"0",{kind:"build",id:card.id});expect(n.players[0].sealed.length).toBe(0);expect(n.players[0].built).toEqual([card]);
+ });
+});

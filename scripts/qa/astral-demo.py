@@ -11,6 +11,11 @@ with sync_playwright() as p:
         expect(page.get_by_role("heading",name="Gemstone Dynasty")).to_be_visible()
         page.get_by_role("button",name="Start game").click()
         expect(page.locator(".ad-market .ad-structure")).to_have_count(12)
+        assert page.locator(".ad-market .ad-tier h3").all_text_contents() == ["Tier 1 · Mines", "Tier 2 · Workshops", "Tier 3 · Trade Guilds"]
+        expect(page.locator(".ad-market .ad-deck")).to_have_count(3)
+        gem_styles = page.locator(".ad-bank-token .ad-gem").evaluate_all("(els) => els.map(el => [getComputedStyle(el).backgroundImage, getComputedStyle(el).backgroundPosition])")
+        assert len(gem_styles) == 6 and len(set(s[1] for s in gem_styles)) == 6, gem_styles
+        assert all("gem-icons" in s[0] for s in gem_styles), gem_styles
         expect(page.locator(".ad-players").get_by_text("0 / 15 VP",exact=True)).to_have_count(2)
         expect(page.get_by_role("button",name="Exchange for gold")).to_have_count(0)
         expect(page.get_by_text("Player 1’s turn")).to_be_visible()
@@ -44,6 +49,14 @@ with sync_playwright() as p:
         expect(page.get_by_text("Player 1’s turn")).to_be_visible()
         expect(page.locator("dialog")).not_to_be_visible()
         expect(page.locator(".ad-players .ad-panel").nth(1).locator(".ad-gold b")).to_have_text("1")
+        deck = page.get_by_role("button", name="Reserve face-down tier 2")
+        expect(deck).to_contain_text("26 in deck")
+        deck.click()
+        expect(page.get_by_text("Player 2’s turn")).to_be_visible()
+        expect(deck).to_contain_text("25 in deck")
+        expect(page.locator(".ad-market .ad-structure")).to_have_count(12)
+        expect(page.locator(".ad-players .ad-panel").nth(0).locator(".ad-gold b")).to_have_text("1")
+        expect(page.locator(".ad-players .ad-panel").nth(0)).to_contain_text("1 reserved")
         assert not errors, errors
         page.goto("http://localhost:4173/#/games/astral-dominion")
         expect(page.get_by_role("heading",name="Gemstone Dynasty")).to_be_visible()
