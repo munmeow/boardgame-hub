@@ -2,7 +2,8 @@ import {describe, expect, it} from "vitest";
 import tier1 from "./cards/tier1.json";
 import tier2 from "./cards/tier2.json";
 import tier3 from "./cards/tier3.json";
-import {apply,astralEngine,available,CATALOG,COLORS,ENERGIES,GUARDIANS,legal,results,score,setup,TARGET,total,validateTierCards} from "./engine";
+import nobles from "./cards/nobles.json";
+import {apply,astralEngine,available,CATALOG,COLORS,ENERGIES,GUARDIANS,legal,results,score,setup,TARGET,total,validateTierCards,validateNobles,eligible} from "./engine";
 function seed(n:number){return ()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296;};}
 const specs=(n=2)=>Array.from({length:n},(_,i)=>({id:String(i),name:"Player "+i}));
 describe("Gemstone Dynasty demo",()=>{
@@ -94,7 +95,7 @@ describe("gold and nobles",()=>{
  });
  it("awards the only eligible noble automatically and preserves a choice when several qualify",()=>{
   const make=(multiple:boolean)=>{const s=setup(specs(),seed(20));s.guardians=s.guardians.slice(0,multiple?2:1);
-   s.players[0].built=CATALOG.slice(0,15).map((c,i)=>({...c,bonus:COLORS[Math.floor(i/3)],points:0}));return s;};
+   s.players[0].built=CATALOG.slice(0,20).map((c,i)=>({...c,bonus:COLORS[Math.floor(i/4)],points:0}));return s;};
   const s=make(false),next=apply(s,"0",{kind:"focus",color:"diamond"});
   expect(next.players[0].guardians.length).toBe(1);expect(next.turn).toBe(1);
   const m=make(true),choice=apply(m,"0",{kind:"focus",color:"diamond"});expect(choice.phase).toBe("guardian");
@@ -112,5 +113,30 @@ describe("editable card data",()=>{
   expect(()=>validateTierCards(tier1.slice(1),1)).toThrow();
   rejects({id:tier1[1].id});rejects({tier:2});rejects({bonus:"gold"});rejects({points:-1});rejects({points:1.5});rejects({name:""});
   rejects({cost:{...tier1[0].cost,diamond:-1}});rejects({cost:{diamond:1}});rejects({cost:{...tier1[0].cost,gold:1}});
+ });
+});
+
+describe("editable nobles",()=>{
+ it("loads ten independently identifiable noble cards from JSON",()=>{
+  expect(GUARDIANS).toEqual(nobles);expect(new Set(GUARDIANS.map(g=>g.id)).size).toBe(10);
+ });
+ it("checks permanent bonuses rather than tokens and grants the configured points",()=>{
+  const s=setup(specs(),seed(21));const noble=GUARDIANS[0];
+  s.guardians=[noble];
+  const p=s.players[0];
+  p.tokens={...noble.cost,gold:0};
+  expect(eligible(s)).toEqual([]);
+  for(const color of COLORS){p.tokens[color]=0;p.built.push(...CATALOG.filter(c=>c.bonus===color).slice(0,noble.cost[color]).map(c=>({...c,points:0})));}
+  expect(eligible(s)).toEqual([noble]);
+  const next=apply(s,"0",{kind:"focus",color:"diamond"});
+  expect(next.players[0].guardians).toEqual([noble]);
+  expect(score(next.players[0])).toBe(noble.points);
+  expect(next.guardians.length).toBe(0);
+ });
+ it("rejects invalid noble configuration",()=>{
+  expect(()=>validateNobles(nobles.slice(1))).toThrow();
+  const rejects=(patch:Record<string,unknown>)=>expect(()=>validateNobles([{...nobles[0],...patch},...nobles.slice(1)])).toThrow();
+  rejects({id:nobles[1].id});rejects({points:-1});rejects({name:""});
+  rejects({cost:{...nobles[0].cost,gold:4}});rejects({cost:{...nobles[0].cost,sapphire:-1}});rejects({cost:{diamond:4}});
  });
 });

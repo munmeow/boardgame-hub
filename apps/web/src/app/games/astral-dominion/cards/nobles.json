@@ -1,0 +1,122 @@
+[
+  {
+    "id": "G0-0",
+    "name": "Duchess Valmont the Younger",
+    "points": 3,
+    "cost": {
+      "diamond": 0,
+      "ruby": 0,
+      "sapphire": 4,
+      "emerald": 4,
+      "onyx": 0
+    }
+  },
+  {
+    "id": "G0-1",
+    "name": "Duchess Valmont the Elder",
+    "points": 3,
+    "cost": {
+      "diamond": 0,
+      "ruby": 4,
+      "sapphire": 0,
+      "emerald": 0,
+      "onyx": 4
+    }
+  },
+  {
+    "id": "G1-0",
+    "name": "Count Rosetti the Younger",
+    "points": 3,
+    "cost": {
+      "diamond": 0,
+      "ruby": 3,
+      "sapphire": 3,
+      "emerald": 3,
+      "onyx": 0
+    }
+  },
+  {
+    "id": "G1-1",
+    "name": "Count Rosetti the Elder",
+    "points": 3,
+    "cost": {
+      "diamond": 3,
+      "ruby": 3,
+      "sapphire": 0,
+      "emerald": 0,
+      "onyx": 3
+    }
+  },
+  {
+    "id": "G2-0",
+    "name": "Marquis Bellacqua the Younger",
+    "points": 3,
+    "cost": {
+      "diamond": 0,
+      "ruby": 3,
+      "sapphire": 0,
+      "emerald": 3,
+      "onyx": 3
+    }
+  },
+  {
+    "id": "G2-1",
+    "name": "Marquis Bellacqua the Elder",
+    "points": 3,
+    "cost": {
+      "diamond": 4,
+      "ruby": 0,
+      "sapphire": 4,
+      "emerald": 0,
+      "onyx": 0
+    }
+  },
+  {
+    "id": "G3-0",
+    "name": "Lady Verdi the Younger",
+    "points": 3,
+    "cost": {
+      "diamond": 0,
+      "ruby": 4,
+      "sapphire": 0,
+      "emerald": 4,
+      "onyx": 0
+    }
+  },
+  {
+    "id": "G3-1",
+    "name": "Lady Verdi the Elder",
+    "points": 3,
+    "cost": {
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 3,
+      "emerald": 3,
+      "onyx": 0
+    }
+  },
+  {
+    "id": "G4-0",
+    "name": "Baron Noirval the Younger",
+    "points": 3,
+    "cost": {
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 3,
+      "emerald": 0,
+      "onyx": 3
+    }
+  },
+  {
+    "id": "G4-1",
+    "name": "Baron Noirval the Elder",
+    "points": 3,
+    "cost": {
+      "diamond": 4,
+      "ruby": 0,
+      "sapphire": 0,
+      "emerald": 0,
+      "onyx": 4
+    }
+  }
+]

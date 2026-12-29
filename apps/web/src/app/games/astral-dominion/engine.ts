@@ -2,6 +2,7 @@ import type { GameEngine, PlayerSpec, RNG } from "@boardgame-hub/game-core";
 import tier1 from "./cards/tier1.json" with {type:"json"};
 import tier2 from "./cards/tier2.json" with {type:"json"};
 import tier3 from "./cards/tier3.json" with {type:"json"};
+import nobles from "./cards/nobles.json" with {type:"json"};
 
 export const COLORS = ["diamond", "ruby", "sapphire", "emerald", "onyx"] as const;
 export type Color = typeof COLORS[number];
@@ -47,10 +48,25 @@ export function validateTierCards(data:unknown,tier:number):Structure[]{
  });
 }
 export const CATALOG:Structure[] = [tier1,tier2,tier3].flatMap((cards,i)=>validateTierCards(cards,i+1));
-export const GUARDIANS:Guardian[] = COLORS.flatMap((_,i)=>[0,1].map(v=>{
- const cost=emptyCost(); cost[COLORS[i]]=3;cost[COLORS[(i+(v===0?1:2))%5]]=3;cost[COLORS[(i+4)%5]]=1;
- return {id:`G${i}-${v}`,name:["Duchess Valmont","Count Rosetti","Marquis Bellacqua","Lady Verdi","Baron Noirval"][i]+(v?" the Elder":" the Younger"),points:3,cost};
-}));
+// Keep the noble requirements editable independently of the development catalog.
+export function validateNobles(data:unknown):Guardian[]{
+ if(!Array.isArray(data)||data.length!==10)throw Error("Nobles: expected 10 cards.");
+ const ids=new Set(Array.from({length:5},(_,i)=>[`G${i}-0`,`G${i}-1`]).flat());
+ const whole=(n:unknown)=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0;
+ return data.map((raw:unknown,index:number)=>{
+  const fail=(reason:string):never=>{throw Error(`Noble ${index+1}: ${reason}`);};
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return fail("expected a noble object");
+  const c=raw as Record<string,unknown>;
+  if(typeof c.id!=="string"||!ids.delete(c.id))return fail("invalid or duplicate id; keep original IDs");
+  if(typeof c.name!=="string"||!c.name.trim())return fail("name must be nonempty");
+  if(!whole(c.points))return fail("points must be a nonnegative integer");
+  if(!c.cost||typeof c.cost!=="object"||Array.isArray(c.cost))return fail("cost must be an object");
+  const cost=c.cost as Record<string,unknown>;
+  if(Object.keys(cost).length!==COLORS.length||!COLORS.every(color=>whole(cost[color])))return fail("cost must contain five nonnegative integer requirements");
+  return {id:c.id,name:c.name,points:c.points as number,cost:cost as Cost};
+ });
+}
+export const GUARDIANS:Guardian[] = validateNobles(nobles);
 function shuffle<T>(items:T[],rng:RNG):T[]{const a=copy(items);for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
  if(specs.length<2||specs.length>4||specs.some(p=>!p.id)||new Set(specs.map(p=>p.id)).size!==specs.length)throw Error("Choose 2–4 unique players.");
