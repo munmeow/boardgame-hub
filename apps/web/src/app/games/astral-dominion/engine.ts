@@ -3,10 +3,10 @@ import tier1 from "./cards/tier1.json" with {type:"json"};
 import tier2 from "./cards/tier2.json" with {type:"json"};
 import tier3 from "./cards/tier3.json" with {type:"json"};
 
-export const COLORS = ["lunar", "solar", "nebula", "gaia", "void"] as const;
+export const COLORS = ["diamond", "ruby", "sapphire", "emerald", "onyx"] as const;
 export type Color = typeof COLORS[number];
-export type Energy = Color | "aether";
-export const ENERGIES: readonly Energy[] = [...COLORS, "aether"];
+export type Energy = Color | "gold";
+export const ENERGIES: readonly Energy[] = [...COLORS, "gold"];
 export const TARGET = 15;
 export const LIMIT = 10;
 export const TIER_NAMES = ["Mines", "Workshops", "Trade Guilds"];
@@ -18,8 +18,8 @@ export type Player = {id:string; name:string; tokens:Stock; built:Structure[]; s
 export type State = {players:Player[]; bank:Stock; supply:Stock; market:Structure[][]; decks:Structure[][]; guardians:Guardian[]; turn:number; round:number; finalRound:boolean; phase:"action"|"return"|"guardian"|"finished"; log:string[]};
 export type Action = {kind:"gather"; colors:Color[]} | {kind:"focus"; color:Color} | {kind:"seal"; id:string} | {kind:"build"; id:string} | {kind:"return"; color:Energy} | {kind:"guardian"; id:string} | {kind:"pass"};
 export type View = Omit<State,"decks"> & {deckCounts:number[]};
-const emptyCost = ():Cost => ({lunar:0,solar:0,nebula:0,gaia:0,void:0});
-const emptyStock = ():Stock => ({...emptyCost(),aether:0});
+const emptyCost = ():Cost => ({diamond:0,ruby:0,sapphire:0,emerald:0,onyx:0});
+const emptyStock = ():Stock => ({...emptyCost(),gold:0});
 const copy = <T>(x:T):T => structuredClone(x);
 export const total = (tokens:Stock) => ENERGIES.reduce((sum,c)=>sum+tokens[c],0);
 export const score = (p:Player) => [...p.built,...p.guardians].reduce((sum,c)=>sum+c.points,0);
@@ -56,10 +56,10 @@ export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
  if(specs.length<2||specs.length>4||specs.some(p=>!p.id)||new Set(specs.map(p=>p.id)).size!==specs.length)throw Error("Choose 2–4 unique players.");
  const decks=[1,2,3].map(t=>shuffle(CATALOG.filter(c=>c.tier===t),rng));
  const market=decks.map(d=>d.splice(0,4));
- const supply=emptyStock(); for(const c of COLORS)supply[c]=specs.length+2; supply.aether=5;
+ const supply=emptyStock(); for(const c of COLORS)supply[c]=specs.length+2; supply.gold=5;
  return {players:specs.map(p=>({id:p.id,name:p.name,tokens:emptyStock(),built:[],sealed:[],guardians:[]})),bank:copy(supply),supply,market,decks,guardians:shuffle(GUARDIANS,rng).slice(0,specs.length+1),turn:0,round:1,finalRound:false,phase:"action",log:["The jewel market is open."]};
 }
-export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=emptyStock();for(const k of COLORS){const need=Math.max(0,c.cost[k]-b[k]);pay[k]=Math.min(need,p.tokens[k]);pay.aether+=need-pay[k];}return {pay,affordable:pay.aether<=p.tokens.aether};}
+export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=emptyStock();for(const k of COLORS){const need=Math.max(0,c.cost[k]-b[k]);pay[k]=Math.min(need,p.tokens[k]);pay.gold+=need-pay[k];}return {pay,affordable:pay.gold<=p.tokens.gold};}
 export function eligible(s:State){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
 export function available(s:State):Action[]{
  const p=s.players[s.turn];if(s.phase==="finished")return [];
@@ -95,7 +95,7 @@ export function apply(s:State,actor:string,a:Action):State{
  switch(a.kind){
  case "gather":for(const c of a.colors)take(c,1);message="collected gemstones";break;
  case "focus":take(a.color,2);message="collected two matching gemstones";break;
- case "seal":p.sealed.push(removeMarket(n,a.id));if(n.bank.aether>0){take("aether",1);message="reserved a development and received gold";}else message="reserved a development";break;
+ case "seal":p.sealed.push(removeMarket(n,a.id));if(n.bank.gold>0){take("gold",1);message="reserved a development and received gold";}else message="reserved a development";break;
  case "build":{const i=p.sealed.findIndex(c=>c.id===a.id);const c=i>=0?p.sealed.splice(i,1)[0]:removeMarket(n,a.id);const {pay}=payment(p,c);for(const k of ENERGIES)take(k,-pay[k]);p.built.push(c);message="purchased "+c.name;break;}
  case "return":take(a.color,-1);message="returned a token";break;
  case "guardian":{const i=n.guardians.findIndex(g=>g.id===a.id);const [g]=n.guardians.splice(i,1);p.guardians.push(g);message="attracted "+g.name;break;}

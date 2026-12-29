@@ -3,420 +3,420 @@
     "id": "S2-0-0",
     "name": "Valmont Lapidary",
     "tier": 2,
-    "bonus": "lunar",
+    "bonus": "diamond",
     "points": 1,
     "cost": {
-      "lunar": 0,
-      "solar": 2,
-      "nebula": 2,
-      "gaia": 1,
-      "void": 1
+      "diamond": 0,
+      "ruby": 2,
+      "sapphire": 2,
+      "emerald": 1,
+      "onyx": 1
     }
   },
   {
     "id": "S2-0-1",
     "name": "Valmont Goldsmith",
     "tier": 2,
-    "bonus": "lunar",
+    "bonus": "diamond",
     "points": 1,
     "cost": {
-      "lunar": 2,
-      "solar": 0,
-      "nebula": 1,
-      "gaia": 3,
-      "void": 0
+      "diamond": 2,
+      "ruby": 0,
+      "sapphire": 1,
+      "emerald": 3,
+      "onyx": 0
     }
   },
   {
     "id": "S2-0-2",
     "name": "Valmont Jewelry Atelier",
     "tier": 2,
-    "bonus": "lunar",
+    "bonus": "diamond",
     "points": 2,
     "cost": {
-      "lunar": 1,
-      "solar": 3,
-      "nebula": 0,
-      "gaia": 1,
-      "void": 2
+      "diamond": 1,
+      "ruby": 3,
+      "sapphire": 0,
+      "emerald": 1,
+      "onyx": 2
     }
   },
   {
     "id": "S2-0-3",
     "name": "Valmont Gem Exchange",
     "tier": 2,
-    "bonus": "lunar",
+    "bonus": "diamond",
     "points": 2,
     "cost": {
-      "lunar": 0,
-      "solar": 2,
-      "nebula": 4,
-      "gaia": 0,
-      "void": 1
+      "diamond": 0,
+      "ruby": 2,
+      "sapphire": 4,
+      "emerald": 0,
+      "onyx": 1
     }
   },
   {
     "id": "S2-0-4",
     "name": "Valmont Polishing House",
     "tier": 2,
-    "bonus": "lunar",
+    "bonus": "diamond",
     "points": 3,
     "cost": {
-      "lunar": 0,
-      "solar": 0,
-      "nebula": 3,
-      "gaia": 2,
-      "void": 3
+      "diamond": 0,
+      "ruby": 0,
+      "sapphire": 3,
+      "emerald": 2,
+      "onyx": 3
     }
   },
   {
     "id": "S2-0-5",
     "name": "Valmont Appraisal Office",
     "tier": 2,
-    "bonus": "lunar",
+    "bonus": "diamond",
     "points": 3,
     "cost": {
-      "lunar": 2,
-      "solar": 1,
-      "nebula": 0,
-      "gaia": 4,
-      "void": 1
+      "diamond": 2,
+      "ruby": 1,
+      "sapphire": 0,
+      "emerald": 4,
+      "onyx": 1
     }
   },
   {
     "id": "S2-1-0",
     "name": "Rosetti Lapidary",
     "tier": 2,
-    "bonus": "solar",
+    "bonus": "ruby",
     "points": 1,
     "cost": {
-      "lunar": 1,
-      "solar": 0,
-      "nebula": 2,
-      "gaia": 2,
-      "void": 1
+      "diamond": 1,
+      "ruby": 0,
+      "sapphire": 2,
+      "emerald": 2,
+      "onyx": 1
     }
   },
   {
     "id": "S2-1-1",
     "name": "Rosetti Goldsmith",
     "tier": 2,
-    "bonus": "solar",
+    "bonus": "ruby",
     "points": 1,
     "cost": {
-      "lunar": 0,
-      "solar": 2,
-      "nebula": 0,
-      "gaia": 1,
-      "void": 3
+      "diamond": 0,
+      "ruby": 2,
+      "sapphire": 0,
+      "emerald": 1,
+      "onyx": 3
     }
   },
   {
     "id": "S2-1-2",
     "name": "Rosetti Jewelry Atelier",
     "tier": 2,
-    "bonus": "solar",
+    "bonus": "ruby",
     "points": 2,
     "cost": {
-      "lunar": 2,
-      "solar": 1,
-      "nebula": 3,
-      "gaia": 0,
-      "void": 1
+      "diamond": 2,
+      "ruby": 1,
+      "sapphire": 3,
+      "emerald": 0,
+      "onyx": 1
     }
   },
   {
     "id": "S2-1-3",
     "name": "Rosetti Gem Exchange",
     "tier": 2,
-    "bonus": "solar",
+    "bonus": "ruby",
     "points": 2,
     "cost": {
-      "lunar": 1,
-      "solar": 0,
-      "nebula": 2,
-      "gaia": 4,
-      "void": 0
+      "diamond": 1,
+      "ruby": 0,
+      "sapphire": 2,
+      "emerald": 4,
+      "onyx": 0
     }
   },
   {
     "id": "S2-1-4",
     "name": "Rosetti Polishing House",
     "tier": 2,
-    "bonus": "solar",
+    "bonus": "ruby",
     "points": 3,
     "cost": {
-      "lunar": 3,
-      "solar": 0,
-      "nebula": 0,
-      "gaia": 3,
-      "void": 2
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 0,
+      "emerald": 3,
+      "onyx": 2
     }
   },
   {
     "id": "S2-1-5",
     "name": "Rosetti Appraisal Office",
     "tier": 2,
-    "bonus": "solar",
+    "bonus": "ruby",
     "points": 3,
     "cost": {
-      "lunar": 1,
-      "solar": 2,
-      "nebula": 1,
-      "gaia": 0,
-      "void": 4
+      "diamond": 1,
+      "ruby": 2,
+      "sapphire": 1,
+      "emerald": 0,
+      "onyx": 4
     }
   },
   {
     "id": "S2-2-0",
     "name": "Bellacqua Lapidary",
     "tier": 2,
-    "bonus": "nebula",
+    "bonus": "sapphire",
     "points": 1,
     "cost": {
-      "lunar": 1,
-      "solar": 1,
-      "nebula": 0,
-      "gaia": 2,
-      "void": 2
+      "diamond": 1,
+      "ruby": 1,
+      "sapphire": 0,
+      "emerald": 2,
+      "onyx": 2
     }
   },
   {
     "id": "S2-2-1",
     "name": "Bellacqua Goldsmith",
     "tier": 2,
-    "bonus": "nebula",
+    "bonus": "sapphire",
     "points": 1,
     "cost": {
-      "lunar": 3,
-      "solar": 0,
-      "nebula": 2,
-      "gaia": 0,
-      "void": 1
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 2,
+      "emerald": 0,
+      "onyx": 1
     }
   },
   {
     "id": "S2-2-2",
     "name": "Bellacqua Jewelry Atelier",
     "tier": 2,
-    "bonus": "nebula",
+    "bonus": "sapphire",
     "points": 2,
     "cost": {
-      "lunar": 1,
-      "solar": 2,
-      "nebula": 1,
-      "gaia": 3,
-      "void": 0
+      "diamond": 1,
+      "ruby": 2,
+      "sapphire": 1,
+      "emerald": 3,
+      "onyx": 0
     }
   },
   {
     "id": "S2-2-3",
     "name": "Bellacqua Gem Exchange",
     "tier": 2,
-    "bonus": "nebula",
+    "bonus": "sapphire",
     "points": 2,
     "cost": {
-      "lunar": 0,
-      "solar": 1,
-      "nebula": 0,
-      "gaia": 2,
-      "void": 4
+      "diamond": 0,
+      "ruby": 1,
+      "sapphire": 0,
+      "emerald": 2,
+      "onyx": 4
     }
   },
   {
     "id": "S2-2-4",
     "name": "Bellacqua Polishing House",
     "tier": 2,
-    "bonus": "nebula",
+    "bonus": "sapphire",
     "points": 3,
     "cost": {
-      "lunar": 2,
-      "solar": 3,
-      "nebula": 0,
-      "gaia": 0,
-      "void": 3
+      "diamond": 2,
+      "ruby": 3,
+      "sapphire": 0,
+      "emerald": 0,
+      "onyx": 3
     }
   },
   {
     "id": "S2-2-5",
     "name": "Bellacqua Appraisal Office",
     "tier": 2,
-    "bonus": "nebula",
+    "bonus": "sapphire",
     "points": 3,
     "cost": {
-      "lunar": 4,
-      "solar": 1,
-      "nebula": 2,
-      "gaia": 1,
-      "void": 0
+      "diamond": 4,
+      "ruby": 1,
+      "sapphire": 2,
+      "emerald": 1,
+      "onyx": 0
     }
   },
   {
     "id": "S2-3-0",
     "name": "Verdi Lapidary",
     "tier": 2,
-    "bonus": "gaia",
+    "bonus": "emerald",
     "points": 1,
     "cost": {
-      "lunar": 2,
-      "solar": 1,
-      "nebula": 1,
-      "gaia": 0,
-      "void": 2
+      "diamond": 2,
+      "ruby": 1,
+      "sapphire": 1,
+      "emerald": 0,
+      "onyx": 2
     }
   },
   {
     "id": "S2-3-1",
     "name": "Verdi Goldsmith",
     "tier": 2,
-    "bonus": "gaia",
+    "bonus": "emerald",
     "points": 1,
     "cost": {
-      "lunar": 1,
-      "solar": 3,
-      "nebula": 0,
-      "gaia": 2,
-      "void": 0
+      "diamond": 1,
+      "ruby": 3,
+      "sapphire": 0,
+      "emerald": 2,
+      "onyx": 0
     }
   },
   {
     "id": "S2-3-2",
     "name": "Verdi Jewelry Atelier",
     "tier": 2,
-    "bonus": "gaia",
+    "bonus": "emerald",
     "points": 2,
     "cost": {
-      "lunar": 0,
-      "solar": 1,
-      "nebula": 2,
-      "gaia": 1,
-      "void": 3
+      "diamond": 0,
+      "ruby": 1,
+      "sapphire": 2,
+      "emerald": 1,
+      "onyx": 3
     }
   },
   {
     "id": "S2-3-3",
     "name": "Verdi Gem Exchange",
     "tier": 2,
-    "bonus": "gaia",
+    "bonus": "emerald",
     "points": 2,
     "cost": {
-      "lunar": 4,
-      "solar": 0,
-      "nebula": 1,
-      "gaia": 0,
-      "void": 2
+      "diamond": 4,
+      "ruby": 0,
+      "sapphire": 1,
+      "emerald": 0,
+      "onyx": 2
     }
   },
   {
     "id": "S2-3-4",
     "name": "Verdi Polishing House",
     "tier": 2,
-    "bonus": "gaia",
+    "bonus": "emerald",
     "points": 3,
     "cost": {
-      "lunar": 3,
-      "solar": 2,
-      "nebula": 3,
-      "gaia": 0,
-      "void": 0
+      "diamond": 3,
+      "ruby": 2,
+      "sapphire": 3,
+      "emerald": 0,
+      "onyx": 0
     }
   },
   {
     "id": "S2-3-5",
     "name": "Verdi Appraisal Office",
     "tier": 2,
-    "bonus": "gaia",
+    "bonus": "emerald",
     "points": 3,
     "cost": {
-      "lunar": 0,
-      "solar": 4,
-      "nebula": 1,
-      "gaia": 2,
-      "void": 1
+      "diamond": 0,
+      "ruby": 4,
+      "sapphire": 1,
+      "emerald": 2,
+      "onyx": 1
     }
   },
   {
     "id": "S2-4-0",
     "name": "Noirval Lapidary",
     "tier": 2,
-    "bonus": "void",
+    "bonus": "onyx",
     "points": 1,
     "cost": {
-      "lunar": 2,
-      "solar": 2,
-      "nebula": 1,
-      "gaia": 1,
-      "void": 0
+      "diamond": 2,
+      "ruby": 2,
+      "sapphire": 1,
+      "emerald": 1,
+      "onyx": 0
     }
   },
   {
     "id": "S2-4-1",
     "name": "Noirval Goldsmith",
     "tier": 2,
-    "bonus": "void",
+    "bonus": "onyx",
     "points": 1,
     "cost": {
-      "lunar": 0,
-      "solar": 1,
-      "nebula": 3,
-      "gaia": 0,
-      "void": 2
+      "diamond": 0,
+      "ruby": 1,
+      "sapphire": 3,
+      "emerald": 0,
+      "onyx": 2
     }
   },
   {
     "id": "S2-4-2",
     "name": "Noirval Jewelry Atelier",
     "tier": 2,
-    "bonus": "void",
+    "bonus": "onyx",
     "points": 2,
     "cost": {
-      "lunar": 3,
-      "solar": 0,
-      "nebula": 1,
-      "gaia": 2,
-      "void": 1
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 1,
+      "emerald": 2,
+      "onyx": 1
     }
   },
   {
     "id": "S2-4-3",
     "name": "Noirval Gem Exchange",
     "tier": 2,
-    "bonus": "void",
+    "bonus": "onyx",
     "points": 2,
     "cost": {
-      "lunar": 2,
-      "solar": 4,
-      "nebula": 0,
-      "gaia": 1,
-      "void": 0
+      "diamond": 2,
+      "ruby": 4,
+      "sapphire": 0,
+      "emerald": 1,
+      "onyx": 0
     }
   },
   {
     "id": "S2-4-4",
     "name": "Noirval Polishing House",
     "tier": 2,
-    "bonus": "void",
+    "bonus": "onyx",
     "points": 3,
     "cost": {
-      "lunar": 0,
-      "solar": 3,
-      "nebula": 2,
-      "gaia": 3,
-      "void": 0
+      "diamond": 0,
+      "ruby": 3,
+      "sapphire": 2,
+      "emerald": 3,
+      "onyx": 0
     }
   },
   {
     "id": "S2-4-5",
     "name": "Noirval Appraisal Office",
     "tier": 2,
-    "bonus": "void",
+    "bonus": "onyx",
     "points": 3,
     "cost": {
-      "lunar": 1,
-      "solar": 0,
-      "nebula": 4,
-      "gaia": 1,
-      "void": 2
+      "diamond": 1,
+      "ruby": 0,
+      "sapphire": 4,
+      "emerald": 1,
+      "onyx": 2
     }
   }
 ]

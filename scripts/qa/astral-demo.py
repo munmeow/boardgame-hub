@@ -43,7 +43,7 @@ with sync_playwright() as p:
         page.get_by_role("button",name="Reserve",exact=True).click()
         expect(page.get_by_text("Player 1’s turn")).to_be_visible()
         expect(page.locator("dialog")).not_to_be_visible()
-        expect(page.locator(".ad-players .ad-panel").nth(1).locator(".ad-aether b")).to_have_text("1")
+        expect(page.locator(".ad-players .ad-panel").nth(1).locator(".ad-gold b")).to_have_text("1")
         assert not errors, errors
         page.goto("http://localhost:4173/#/games/astral-dominion")
         expect(page.get_by_role("heading",name="Gemstone Dynasty")).to_be_visible()
