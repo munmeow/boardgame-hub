@@ -1,9 +1,10 @@
-import {COLORS,ENERGIES,type Action,type Energy,type State,available,total,LIMIT} from "./engine";
+import {COLORS,ENERGIES,type Action,type Energy,type State,available,excessTokens} from "./engine";
 export type SelectionMode = "collect" | "return";
 export function selectionOptions(s:State,mode:SelectionMode):{action?:Action;tokens:Energy[]}[]{
  if(mode==="return"){
    if(s.phase!=="return")return [];
-   const player=s.players[s.turn], n=total(player.tokens)-LIMIT, result:{tokens:Energy[]}[]=[];
+   const player=s.players[s.turn], n=excessTokens(player.tokens), result:{tokens:Energy[]}[]=[];
+   if(n===0)return [];
    const walk=(tokens:Energy[],start:number)=>{if(tokens.length===n){result.push({tokens});return;}
      for(let i=start;i<ENERGIES.length;i++){const c=ENERGIES[i];if(tokens.filter(x=>x===c).length<player.tokens[c])walk([...tokens,c],i);}
    };

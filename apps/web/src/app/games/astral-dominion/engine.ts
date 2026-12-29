@@ -23,6 +23,10 @@ const emptyCost = ():Cost => ({diamond:0,ruby:0,sapphire:0,emerald:0,onyx:0});
 const emptyStock = ():Stock => ({...emptyCost(),gold:0});
 const copy = <T>(x:T):T => structuredClone(x);
 export const total = (tokens:Stock) => ENERGIES.reduce((sum,c)=>sum+tokens[c],0);
+// All six token types occupy the same ten-token hand.
+export const remainingCapacity = (tokens:Stock) => Math.max(0,LIMIT-total(tokens));
+export const excessTokens = (tokens:Stock) => Math.max(0,total(tokens)-LIMIT);
+export const canReceiveGold = (s:State) => s.bank.gold>0&&remainingCapacity(s.players[s.turn].tokens)>0;
 export const score = (p:Player) => [...p.built,...p.guardians].reduce((sum,c)=>sum+c.points,0);
 export const bonuses = (p:Player):Cost => {const b=emptyCost(); for(const c of p.built)b[c.bonus]++; return b;};
 // The JSON files are the source of truth for each development card.
@@ -79,12 +83,14 @@ export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=empty
 export function eligible(s:State){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
 export function available(s:State):Action[]{
  const p=s.players[s.turn];if(s.phase==="finished")return [];
- if(s.phase==="return")return ENERGIES.filter(c=>p.tokens[c]>0).map(color=>({kind:"return",color}));
+ // Recovery for legacy invalid states only.
+ if(s.phase==="return"||excessTokens(p.tokens)>0)return excessTokens(p.tokens)>0?ENERGIES.filter(c=>p.tokens[c]>0).map(color=>({kind:"return",color})):[];
  if(s.phase==="guardian")return eligible(s).map(g=>({kind:"guardian",id:g.id}));
  const actions:Action[]=[];const inBank=COLORS.filter(c=>s.bank[c]>0);
- const n=Math.min(3,inBank.length);
+ const capacity=remainingCapacity(p.tokens);
+ const n=Math.min(3,inBank.length,capacity);
  for(let mask=1;mask<(1<<inBank.length);mask++){const colors=inBank.filter((_,i)=>mask&(1<<i));if(colors.length===n)actions.push({kind:"gather",colors});}
- for(const color of COLORS)if(s.bank[color]>=4)actions.push({kind:"focus",color});
+ for(const color of COLORS)if(capacity>=2&&s.bank[color]>=4)actions.push({kind:"focus",color});
  for(const c of s.market.flat()){
   if(p.sealed.length<3)actions.push({kind:"seal",id:c.id});
   if(payment(p,c).affordable)actions.push({kind:"build",id:c.id});
@@ -103,18 +109,18 @@ export function legal(s:State,actor:string,action:unknown):action is Action{
   x.kind==="sealDeck"&&a.kind==="sealDeck"?x.tier===a.tier:
   (x.kind==="build"||x.kind==="seal"||x.kind==="guardian")&&(a.kind===x.kind)?x.id===a.id:x.kind==="pass"));
 }
-function next(s:State){if(score(s.players[s.turn])>=TARGET)s.finalRound=true;if(s.turn===s.players.length-1){if(s.finalRound){s.phase="finished";return;}s.round++;}s.turn=(s.turn+1)%s.players.length;s.phase="action";}
-function settle(s:State){if(total(s.players[s.turn].tokens)>LIMIT){s.phase="return";return;}const nobles=eligible(s);if(nobles.length>1){s.phase="guardian";return;}if(nobles.length===1){const g=nobles[0];const p=s.players[s.turn];p.guardians.push(g);s.guardians=s.guardians.filter(x=>x.id!==g.id);s.log=[p.name+" attracted "+g.name,...s.log].slice(0,20);}next(s);}
+function next(s:State){if(excessTokens(s.players[s.turn].tokens)>0)throw Error("Token limit exceeded.");if(score(s.players[s.turn])>=TARGET)s.finalRound=true;if(s.turn===s.players.length-1){if(s.finalRound){s.phase="finished";return;}s.round++;}s.turn=(s.turn+1)%s.players.length;s.phase="action";}
+function settle(s:State){if(excessTokens(s.players[s.turn].tokens)>0){s.phase="return";return;}const nobles=eligible(s);if(nobles.length>1){s.phase="guardian";return;}if(nobles.length===1){const g=nobles[0];const p=s.players[s.turn];p.guardians.push(g);s.guardians=s.guardians.filter(x=>x.id!==g.id);s.log=[p.name+" attracted "+g.name,...s.log].slice(0,20);}next(s);}
 function removeMarket(s:State,id:string){for(let i=0;i<s.market.length;i++){const j=s.market[i].findIndex(c=>c.id===id);if(j>=0){const [c]=s.market[i].splice(j,1);const replacement=s.decks[i].shift();if(replacement)s.market[i].splice(j,0,replacement);return c;}}throw Error("Structure not available.");}
 export function apply(s:State,actor:string,a:Action):State{
  if(!legal(s,actor,a))throw Error("Illegal action");
  const n=copy(s),p=n.players[n.turn];let message="";
- const take=(c:Energy,count:number)=>{n.bank[c]-=count;p.tokens[c]+=count;};
+ const take=(c:Energy,count:number)=>{if(count>0&&count>remainingCapacity(p.tokens))throw Error("Token limit exceeded.");n.bank[c]-=count;p.tokens[c]+=count;};
  switch(a.kind){
  case "gather":for(const c of a.colors)take(c,1);message="collected gemstones";break;
  case "focus":take(a.color,2);message="collected two matching gemstones";break;
- case "seal":p.sealed.push(removeMarket(n,a.id));if(n.bank.gold>0){take("gold",1);message="reserved a development and received gold";}else message="reserved a development";break;
- case "sealDeck":{const card=n.decks[a.tier-1].shift();if(!card)throw Error("Deck is empty.");p.sealed.push(card);message="reserved a face-down tier "+a.tier+" development";if(n.bank.gold>0){take("gold",1);message+=" and received gold";}break;}
+ case "seal":p.sealed.push(removeMarket(n,a.id));if(canReceiveGold(n)){take("gold",1);message="reserved a development and received gold";}else message="reserved a development";break;
+ case "sealDeck":{const card=n.decks[a.tier-1].shift();if(!card)throw Error("Deck is empty.");p.sealed.push(card);message="reserved a face-down tier "+a.tier+" development";if(canReceiveGold(n)){take("gold",1);message+=" and received gold";}break;}
  case "build":{const i=p.sealed.findIndex(c=>c.id===a.id);const c=i>=0?p.sealed.splice(i,1)[0]:removeMarket(n,a.id);const {pay}=payment(p,c);for(const k of ENERGIES)take(k,-pay[k]);p.built.push(c);message="purchased "+c.name;break;}
  case "return":take(a.color,-1);message="returned a token";break;
  case "guardian":{const i=n.guardians.findIndex(g=>g.id===a.id);const [g]=n.guardians.splice(i,1);p.guardians.push(g);message="attracted "+g.name;break;}

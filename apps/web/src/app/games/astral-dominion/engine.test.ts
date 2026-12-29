@@ -3,7 +3,7 @@ import tier1 from "./cards/tier1.json";
 import tier2 from "./cards/tier2.json";
 import tier3 from "./cards/tier3.json";
 import nobles from "./cards/nobles.json";
-import {apply,astralEngine,available,CATALOG,COLORS,ENERGIES,GUARDIANS,legal,results,score,setup,TARGET,total,validateTierCards,validateNobles,eligible} from "./engine";
+import {apply,astralEngine,available,CATALOG,COLORS,ENERGIES,GUARDIANS,legal,results,score,setup,TARGET,total,remainingCapacity,LIMIT,validateTierCards,validateNobles,eligible} from "./engine";
 function seed(n:number){return ()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296;};}
 const specs=(n=2)=>Array.from({length:n},(_,i)=>({id:String(i),name:"Player "+i}));
 describe("Gemstone Dynasty demo",()=>{
@@ -19,13 +19,13 @@ describe("Gemstone Dynasty demo",()=>{
   expect(legal(s,"0",{kind:"gather",colors:["emerald","ruby","diamond"]})).toBe(true);
   expect(()=>apply(s,"0",{kind:"build",id:"missing"})).toThrow();
  });
- it("handles overflow and restores bank, without changing original state",()=>{
+ it("limits collection to available hand capacity, without changing the original state",()=>{
   const s=setup(specs(),seed(1));for(const c of COLORS){s.bank[c]-=2;s.players[0].tokens[c]=2;}
   s.bank.diamond+=1;s.players[0].tokens.diamond-=1;
-  const next=apply(s,"0",{kind:"gather",colors:["diamond","ruby","sapphire"]});
-  expect(next.phase).toBe("return");expect(total(next.players[0].tokens)).toBe(12);expect(total(s.players[0].tokens)).toBe(9);
-  const r=apply(apply(next,"0",{kind:"return",color:"ruby"}),"0",{kind:"return",color:"sapphire"});
-  expect(r.turn).toBe(1);expect(total(r.players[0].tokens)).toBe(10);
+  expect(remainingCapacity(s.players[0].tokens)).toBe(1);
+  expect(legal(s,"0",{kind:"gather",colors:["diamond","ruby","sapphire"]})).toBe(false);
+  const n=apply(s,"0",{kind:"gather",colors:["diamond"]});
+  expect(n.turn).toBe(1);expect(total(n.players[0].tokens)).toBe(10);expect(total(s.players[0].tokens)).toBe(9);
  });
  it("preserves cards and resources through simulated actions",()=>{
   for(let n=2;n<=4;n++)for(let k=1;k<=8;k++){
@@ -37,6 +37,7 @@ describe("Gemstone Dynasty demo",()=>{
     for(const color of ENERGIES){expect(s.bank[color]).toBeGreaterThanOrEqual(0);expect(s.bank[color]+s.players.reduce((sum,p)=>sum+p.tokens[color],0)).toBe(s.supply[color]);}
     const all=[...s.market.flat(),...s.decks.flat(),...s.players.flatMap(p=>[...p.sealed,...p.built])];expect(all.length).toBe(90);expect(new Set(all.map(c=>c.id)).size).toBe(90);
     expect(s.players.every(p=>p.sealed.length<=3)).toBe(true);
+    expect(s.players.every(p=>total(p.tokens)<=LIMIT)).toBe(true);expect(s.phase).not.toBe("return");
    }
   }
  });
@@ -85,13 +86,13 @@ describe("gold and nobles",()=>{
   expect(next.market[0].length).toBe(4);expect(next.market[0].some(c=>c.id===card.id)).toBe(false);
   expect(legal(s,"0",{kind:"transmute",colors:["diamond","ruby"]})).toBe(false);
  });
- it("allows reservation when gold is depleted and returns excess gold",()=>{
+ it("allows reservation when Gold is depleted or the hand is full",()=>{
   const s=setup(specs(),seed(18));s.bank.gold=0;s.players[1].tokens.gold=5;
   let next=apply(s,"0",{kind:"seal",id:s.market[0][0].id});
   expect(next.players[0].tokens.gold).toBe(0);expect(next.players[0].sealed.length).toBe(1);
   const r=setup(specs(),seed(19));for(const c of COLORS){r.players[0].tokens[c]=2;r.bank[c]-=2;}
-  next=apply(r,"0",{kind:"seal",id:r.market[0][0].id});expect(next.phase).toBe("return");expect(total(next.players[0].tokens)).toBe(11);
-  next=apply(next,"0",{kind:"return",color:"gold"});expect(next.turn).toBe(1);expect(next.bank.gold).toBe(5);
+  next=apply(r,"0",{kind:"seal",id:r.market[0][0].id});expect(next.phase).toBe("action");expect(total(next.players[0].tokens)).toBe(10);
+  expect(next.turn).toBe(1);expect(next.players[0].tokens.gold).toBe(0);expect(next.bank.gold).toBe(5);expect(next.players[0].sealed.length).toBe(1);
  });
  it("awards the only eligible noble automatically and preserves a choice when several qualify",()=>{
   const make=(multiple:boolean)=>{const s=setup(specs(),seed(20));s.guardians=s.guardians.slice(0,multiple?2:1);
@@ -167,12 +168,12 @@ describe("face-down reservations",()=>{
   expect(available(s).some(a=>a.kind==="seal"||a.kind==="sealDeck")).toBe(false);
   s.players[0].sealed=[];s.phase="return";expect(legal(s,"0",{kind:"sealDeck",tier:3})).toBe(false);
  });
- it("allows reservation with an empty gold bank and requires returning excess tokens",()=>{
+ it("allows reservation with an empty Gold bank or a full hand without gaining Gold",()=>{
   const s=setup(specs(),seed(63));s.players[1].tokens.gold=5;s.bank.gold=0;
   let n=apply(s,"0",{kind:"sealDeck",tier:1});expect(n.players[0].tokens.gold).toBe(0);expect(n.players[0].sealed.length).toBe(1);
   const r=setup(specs(),seed(64));for(const c of COLORS){r.bank[c]-=2;r.players[0].tokens[c]=2;}
-  n=apply(r,"0",{kind:"sealDeck",tier:2});expect(n.phase).toBe("return");expect(total(n.players[0].tokens)).toBe(11);
-  n=apply(n,"0",{kind:"return",color:"gold"});expect(n.turn).toBe(1);expect(n.bank.gold).toBe(5);
+  n=apply(r,"0",{kind:"sealDeck",tier:2});expect(n.phase).toBe("action");expect(total(n.players[0].tokens)).toBe(10);
+  expect(n.turn).toBe(1);expect(n.bank.gold).toBe(5);expect(n.players[0].tokens.gold).toBe(0);expect(n.players[0].sealed.length).toBe(1);
  });
  it("allows purchasing a previously blind-reserved card",()=>{
   const s=setup(specs(4),seed(65));let n=apply(s,"0",{kind:"sealDeck",tier:1});
@@ -180,5 +181,41 @@ describe("face-down reservations",()=>{
   for(const c of COLORS){n.players[0].tokens[c]=card.cost[c];n.bank[c]-=card.cost[c];}
   expect(legal(n,"0",{kind:"build",id:card.id})).toBe(true);
   n=apply(n,"0",{kind:"build",id:card.id});expect(n.players[0].sealed.length).toBe(0);expect(n.players[0].built).toEqual([card]);
+ });
+});
+
+describe("hard ten-token limit including Gold",()=>{
+ it("allows one gemstone when nine tokens include Gold; blocks collection at ten",()=>{
+  const s=setup(specs(4),seed(99)),p=s.players[0];
+  p.tokens={diamond:2,ruby:2,sapphire:1,emerald:1,onyx:1,gold:2};
+  for(const c of ENERGIES)s.bank[c]-=p.tokens[c];
+  expect(remainingCapacity(p.tokens)).toBe(1);
+  const options=selectionOptions(s,"collect");expect(completedOption(options,["ruby"])).toBeDefined();
+  expect(canPick(options,["ruby"],"diamond")).toBe(false);
+  expect(legal(s,"0",{kind:"focus",color:"sapphire"})).toBe(false);
+  const n=apply(s,"0",{kind:"gather",colors:["ruby"]});expect(total(n.players[0].tokens)).toBe(10);expect(n.turn).toBe(1);
+  n.turn=0;expect(available(n).every(a=>a.kind!=="gather"&&a.kind!=="focus")).toBe(true);expect(selectionOptions(n,"collect")).toEqual([]);
+ });
+ it("permits two distinct or two matching with eight tokens including Gold",()=>{
+  const s=setup(specs(4),seed(100)),p=s.players[0];
+  p.tokens={diamond:1,ruby:1,sapphire:1,emerald:1,onyx:1,gold:3};
+  for(const c of ENERGIES)s.bank[c]-=p.tokens[c];
+  expect(legal(s,"0",{kind:"gather",colors:["diamond","ruby"]})).toBe(true);
+  expect(legal(s,"0",{kind:"gather",colors:["diamond","ruby","onyx"]})).toBe(false);
+  expect(legal(s,"0",{kind:"focus",color:"diamond"})).toBe(true);
+  expect(total(apply(s,"0",{kind:"focus",color:"diamond"}).players[0].tokens)).toBe(10);
+ });
+ it("allows both reservation paths at 9 and 10, with Gold only when space remains",()=>{
+  for(const type of ["seal","sealDeck"] as const)for(const count of [9,10]){
+   const s=setup(specs(4),seed(101)),p=s.players[0];
+   p.tokens={diamond:2,ruby:2,sapphire:1,emerald:1,onyx:count-8,gold:2};
+   for(const c of ENERGIES)s.bank[c]-=p.tokens[c];
+   expect(total(p.tokens)).toBe(count);
+   const action=type==="seal"?{kind:"seal" as const,id:s.market[0][0].id}:{kind:"sealDeck" as const,tier:1};
+   const n=apply(s,"0",action);
+   expect(n.players[0].sealed.length).toBe(1);expect(total(n.players[0].tokens)).toBe(10);
+   expect(n.players[0].tokens.gold).toBe(count===9?3:2);
+   expect(n.bank.gold).toBe(count===9?2:3);expect(n.turn).toBe(1);expect(n.phase).toBe("action");
+  }
  });
 });

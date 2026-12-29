@@ -114,3 +114,8 @@
 .ad-payment .ad-gem{width:24px;height:24px}
 @media(max-width:520px){.ad-shell .ad-structure{min-height:222px;padding:6px;gap:5px}.ad-card-footer{padding:5px;gap:5px}.ad-structure .ad-card-name{font-size:12px}.ad-structure .ad-card-top strong{font-size:15px;padding:4px 5px}.ad-structure .ad-card-top .ad-gem{width:25px;height:25px}.ad-structure .ad-cost .ad-gem{width:23px;height:23px}.ad-structure .ad-cost .ad-energy{padding:2px 3px;font-size:13px}.ad-structure>.ad-art .ad-motif{width:32px;height:32px;font-size:21px}}
 @media(max-width:350px){.ad-shell .ad-structure{min-height:215px;padding:5px}.ad-card-footer{padding:4px}.ad-structure .ad-cost .ad-energy{padding:2px;gap:2px}.ad-structure .ad-cost .ad-gem{width:21px;height:21px}}
+
+
+/* Shared token limit, including Gold. */
+.ad-shell .ad-token-count{display:block;color:#f2d79f;font-weight:700;font-variant-numeric:tabular-nums;margin:3px 0}
+.ad-shell .ad-hand-limit{margin:0 0 10px;font-size:12px;color:#f2d79f}

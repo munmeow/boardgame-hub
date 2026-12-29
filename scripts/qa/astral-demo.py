@@ -67,6 +67,43 @@ def shuffle_draws(size, batch):
     assert live == target
     return draws
 
+def audit_token_limit(page):
+    page.goto("http://localhost:4173/#/games/astral-dominion")
+    page.reload()
+    page.get_by_role("button", name="Start game").click()
+    player = page.locator(".ad-players .ad-panel").first
+    def collect(colors):
+        for color in colors:
+            page.get_by_role("button", name="Select "+color, exact=True).click()
+        page.get_by_role("button", name="Confirm collection").click()
+    def seal():
+        page.get_by_role("button", name="Reserve face-down tier 2").click()
+    for colors in (["Diamond","Ruby","Sapphire"], ["Diamond","Ruby","Sapphire"], ["Emerald","Onyx","Sapphire"]):
+        collect(colors)
+        seal()
+    seal()
+    expect(player.locator(".ad-token-count")).to_have_text("10 / 10 tokens (incl. Gold)")
+    collect(["Diamond","Ruby","Emerald"])
+    expect(page.get_by_text("Player 1’s turn")).to_be_visible()
+    expect(page.locator(".ad-hand-limit")).to_contain_text("Hand full")
+    for color in ["Diamond","Ruby","Sapphire","Emerald","Onyx","Gold"]:
+        expect(page.get_by_role("button", name="Select "+color, exact=True)).to_be_disabled()
+    expect(page.get_by_role("button", name="Reserve face-down tier 2")).to_contain_text("No gold (hand full)")
+    seal()
+    expect(page.get_by_text("Player 2’s turn")).to_be_visible()
+    expect(player.locator(".ad-token-count")).to_have_text("10 / 10 tokens (incl. Gold)")
+    expect(player.locator(".ad-gold b")).to_have_text("1")
+    expect(player).to_contain_text("2 reserved")
+    collect(["Diamond","Ruby","Onyx"])
+    page.locator(".ad-market .ad-structure").first.click()
+    expect(page.locator("dialog")).to_contain_text("reserve without receiving Gold.")
+    page.get_by_role("button", name="Reserve", exact=True).click()
+    expect(page.get_by_text("Player 2’s turn")).to_be_visible()
+    expect(player.locator(".ad-token-count")).to_have_text("10 / 10 tokens (incl. Gold)")
+    expect(player.locator(".ad-gold b")).to_have_text("1")
+    expect(player).to_contain_text("3 reserved")
+    print("Verified strict Gold-inclusive limit and both reservation paths")
+
 def audit_all_cards(page):
     seen = set()
     for batch in range(10):
@@ -163,6 +200,7 @@ with sync_playwright() as p:
         assert not errors, errors
         page.goto("http://localhost:4173/#/games/astral-dominion")
         expect(page.get_by_role("heading",name="Gemstone Dynasty")).to_be_visible()
+        audit_token_limit(page)
         audit_all_cards(page)
         assert not errors, errors
         page.close()
