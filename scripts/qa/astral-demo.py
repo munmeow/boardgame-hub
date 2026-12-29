@@ -11,6 +11,8 @@ with sync_playwright() as p:
         expect(page.get_by_role("heading",name="Gemstone Dynasty")).to_be_visible()
         page.get_by_role("button",name="Start game").click()
         expect(page.locator(".ad-market .ad-structure")).to_have_count(12)
+        expect(page.locator(".ad-players").get_by_text("0 / 15 VP",exact=True)).to_have_count(2)
+        expect(page.get_by_role("button",name="Exchange for gold")).to_have_count(0)
         expect(page.get_by_text("Player 1’s turn")).to_be_visible()
         diamond = page.get_by_role("button",name="Select Diamond")
         ruby = page.get_by_role("button",name="Select Ruby")
@@ -41,6 +43,7 @@ with sync_playwright() as p:
         page.get_by_role("button",name="Reserve",exact=True).click()
         expect(page.get_by_text("Player 1’s turn")).to_be_visible()
         expect(page.locator("dialog")).not_to_be_visible()
+        expect(page.locator(".ad-players .ad-panel").nth(1).locator(".ad-aether b")).to_have_text("1")
         assert not errors, errors
         page.goto("http://localhost:4173/#/games/astral-dominion")
         expect(page.get_by_role("heading",name="Gemstone Dynasty")).to_be_visible()

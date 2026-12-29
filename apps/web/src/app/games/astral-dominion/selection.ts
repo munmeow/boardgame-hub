@@ -1,5 +1,5 @@
 import {COLORS,ENERGIES,type Action,type Energy,type State,available,total,LIMIT} from "./engine";
-export type SelectionMode = "collect" | "exchange" | "return";
+export type SelectionMode = "collect" | "return";
 export function selectionOptions(s:State,mode:SelectionMode):{action?:Action;tokens:Energy[]}[]{
  if(mode==="return"){
    if(s.phase!=="return")return [];
@@ -9,7 +9,7 @@ export function selectionOptions(s:State,mode:SelectionMode):{action?:Action;tok
    };
    walk([],0);return result;
  }
- return available(s).flatMap<{action?:Action;tokens:Energy[]}>(a=>mode==="collect"&&a.kind==="gather"?[{action:a,tokens:a.colors as Energy[]}]:mode==="collect"&&a.kind==="focus"?[{action:a,tokens:[a.color,a.color] as Energy[]}]:mode==="exchange"&&a.kind==="transmute"?[{action:a,tokens:a.colors as Energy[]}]:[]);
+ return available(s).flatMap<{action?:Action;tokens:Energy[]}>(a=>mode==="collect"&&a.kind==="gather"?[{action:a,tokens:a.colors as Energy[]}]:mode==="collect"&&a.kind==="focus"?[{action:a,tokens:[a.color,a.color] as Energy[]}]:[]);
 }
 export function matchesPrefix(candidate:readonly Energy[],picked:readonly Energy[]){
  return picked.length<=candidate.length&&ENERGIES.every(c=>picked.filter(x=>x===c).length<=candidate.filter(x=>x===c).length);

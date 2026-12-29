@@ -44,3 +44,25 @@
 .ad-hub-cover{background:radial-gradient(ellipse,#836348 0,#4d2b34 50%,#25181e);color:#efd3a0}.ad-hub-cover .ad-hub-star{font-size:64px;text-shadow:0 0 20px #efce93}
 @media(max-width:850px){.ad-board{display:flex;flex-direction:column}.ad-side{display:contents}.ad-bank-panel{order:-1}.ad-market{order:0}.ad-side>.ad-panel:last-child{order:1}.ad-shell .ad-bank{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:520px){.ad-shell .ad-bank{grid-template-columns:repeat(3,minmax(0,1fr))}.ad-bank-token .ad-gem{width:36px;height:36px}.ad-shell .ad-bank-token{min-height:83px}.ad-art{min-height:65px}.ad-card-name{font-size:13px}}
+
+/* Compact original icon-based development art; color and shape identify each card. */
+.ad-art,.ad-hero,.ad-noble-art{background-image:none;background-size:auto}
+.ad-shell .ad-structure{background:#f3e9d7;border-color:#b79a74;padding:6px;gap:5px}
+.ad-shell .ad-structure:hover{background:#fff5e5}
+.ad-shell .ad-affordable{border-color:#75a66b;background:#faf0dc}
+.ad-card-top{min-height:26px}
+.ad-card-top strong{font-size:18px;color:#392d22}
+.ad-card-name{min-height:29px;font-size:12px}
+.ad-art{min-height:62px;aspect-ratio:1.75;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--gem-dark);background:linear-gradient(155deg,color-mix(in srgb,var(--ad-accent) 30%,#f8eedd),#e5d6bd);box-shadow:inset 0 0 0 1px #ac947255}
+.ad-art-2{background:linear-gradient(155deg,color-mix(in srgb,var(--ad-accent) 45%,#ede4d4),#dfc7a7)}
+.ad-art-3{background:linear-gradient(155deg,color-mix(in srgb,var(--ad-accent) 52%,#e8d4ba),#b89e7b)}
+.ad-art .ad-motif{font-family:Georgia,serif;font-size:clamp(25px,4vw,43px);font-weight:700;line-height:1;filter:none;color:var(--gem-dark)}
+.ad-art .ad-art-dots{display:flex;gap:4px;filter:none}
+.ad-art .ad-art-dots i{position:static;width:5px;height:5px;border-radius:1px;transform:rotate(45deg);border:0;background:var(--gem-dark);opacity:.75}
+.ad-detail-art{aspect-ratio:2.6;width:100%;min-height:90px;max-height:170px}
+.ad-detail-art .ad-motif{font-size:62px}
+.ad-noble-art{background:#e6d4b9;border:1px solid #ac8c60;color:#765a32;display:grid;place-items:center;font-size:43px}
+.ad-hero{background:radial-gradient(ellipse,#bca27f,#644c3e 70%);position:relative;display:grid;place-items:center;aspect-ratio:2.4}
+.ad-hero:after{content:"◆";font-size:70px;color:#f1d498;text-shadow:0 5px 18px #4b302c}
+.ad-reserve-note{width:100%;margin-top:5px!important;font-size:12px}
+@media(max-width:520px){.ad-art{aspect-ratio:1.8;min-height:48px}.ad-card-name{font-size:12px}.ad-card-top strong{font-size:16px}}

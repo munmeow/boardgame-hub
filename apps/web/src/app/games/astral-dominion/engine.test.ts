@@ -4,7 +4,7 @@ function seed(n:number){return ()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;retu
 const specs=(n=2)=>Array.from({length:n},(_,i)=>({id:String(i),name:"Player "+i}));
 describe("Gemstone Dynasty demo",()=>{
  it("uses original distinct catalog and deterministic setup",()=>{
-  expect(CATALOG.length).toBe(60);expect(new Set(CATALOG.map(c=>c.id)).size).toBe(60);expect(GUARDIANS.length).toBe(10);
+  expect(CATALOG.length).toBe(90);expect(new Set(CATALOG.map(c=>c.id)).size).toBe(90);expect(GUARDIANS.length).toBe(10);expect(TARGET).toBe(15);expect([1,2,3].map(t=>CATALOG.filter(c=>c.tier===t).length)).toEqual([40,30,20]);expect(new Set(CATALOG.map(c=>c.name)).size).toBe(90);for(const color of COLORS)expect([1,2,3].map(t=>CATALOG.filter(c=>c.tier===t&&c.bonus===color).length)).toEqual([8,6,4]);
   const a=setup(specs(),seed(42));expect(a).toEqual(setup(specs(),seed(42)));expect(a.market.map(m=>m.length)).toEqual([4,4,4]);expect(a.bank.lunar).toBe(4);
   expect(astralEngine.viewFor(a,"0")).not.toHaveProperty("decks");
  });
@@ -31,7 +31,7 @@ describe("Gemstone Dynasty demo",()=>{
     const a=actions.find(a=>a.kind==="build")??actions[Math.floor(rng()*actions.length)];
     expect(legal(s,s.players[s.turn].id,a)).toBe(true);s=apply(s,s.players[s.turn].id,a);
     for(const color of ENERGIES){expect(s.bank[color]).toBeGreaterThanOrEqual(0);expect(s.bank[color]+s.players.reduce((sum,p)=>sum+p.tokens[color],0)).toBe(s.supply[color]);}
-    const all=[...s.market.flat(),...s.decks.flat(),...s.players.flatMap(p=>[...p.sealed,...p.built])];expect(all.length).toBe(60);expect(new Set(all.map(c=>c.id)).size).toBe(60);
+    const all=[...s.market.flat(),...s.decks.flat(),...s.players.flatMap(p=>[...p.sealed,...p.built])];expect(all.length).toBe(90);expect(new Set(all.map(c=>c.id)).size).toBe(90);
     expect(s.players.every(p=>p.sealed.length<=3)).toBe(true);
    }
   }
@@ -70,5 +70,31 @@ describe("individual gem selection",()=>{
   expect(completedOption(selectionOptions(s,"collect"),["lunar","solar"])?.action?.kind).toBe("gather");
   const r=setup(specs(),seed(15));r.phase="return";for(const c of COLORS){r.players[0].tokens[c]=2;r.bank[c]-=2;}r.players[0].tokens.aether=2;r.bank.aether-=2;
   const options=selectionOptions(r,"return");expect(completedOption(options,["aether","aether"])).toBeDefined();expect(canPick(options,["aether","aether"],"lunar")).toBe(false);
+ });
+});
+
+describe("gold and nobles",()=>{
+ it("awards gold for reservations without offering a gold exchange",()=>{
+  const s=setup(specs(),seed(17)),card=s.market[0][0];
+  const next=apply(s,"0",{kind:"seal",id:card.id});
+  expect(next.players[0].sealed[0].id).toBe(card.id);expect(next.players[0].tokens.aether).toBe(1);expect(next.bank.aether).toBe(4);
+  expect(next.market[0].length).toBe(4);expect(next.market[0].some(c=>c.id===card.id)).toBe(false);
+  expect(legal(s,"0",{kind:"transmute",colors:["lunar","solar"]})).toBe(false);
+ });
+ it("allows reservation when gold is depleted and returns excess gold",()=>{
+  const s=setup(specs(),seed(18));s.bank.aether=0;s.players[1].tokens.aether=5;
+  let next=apply(s,"0",{kind:"seal",id:s.market[0][0].id});
+  expect(next.players[0].tokens.aether).toBe(0);expect(next.players[0].sealed.length).toBe(1);
+  const r=setup(specs(),seed(19));for(const c of COLORS){r.players[0].tokens[c]=2;r.bank[c]-=2;}
+  next=apply(r,"0",{kind:"seal",id:r.market[0][0].id});expect(next.phase).toBe("return");expect(total(next.players[0].tokens)).toBe(11);
+  next=apply(next,"0",{kind:"return",color:"aether"});expect(next.turn).toBe(1);expect(next.bank.aether).toBe(5);
+ });
+ it("awards the only eligible noble automatically and preserves a choice when several qualify",()=>{
+  const make=(multiple:boolean)=>{const s=setup(specs(),seed(20));s.guardians=s.guardians.slice(0,multiple?2:1);
+   s.players[0].built=COLORS.flatMap(c=>CATALOG.filter(x=>x.bonus===c&&x.tier===1&&x.points===0).slice(0,3));return s;};
+  const s=make(false),next=apply(s,"0",{kind:"focus",color:"lunar"});
+  expect(next.players[0].guardians.length).toBe(1);expect(next.turn).toBe(1);
+  const m=make(true),choice=apply(m,"0",{kind:"focus",color:"lunar"});expect(choice.phase).toBe("guardian");
+  const picked=apply(choice,"0",{kind:"guardian",id:choice.guardians[0].id});expect(picked.players[0].guardians.length).toBe(1);expect(picked.turn).toBe(1);
  });
 });

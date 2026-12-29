@@ -1,12 +1,12 @@
 # Gemstone Dynasty — Local Preview
 Original Renaissance gem-merchant engine-building game. Two to four people share a device. The old Astral Dominion link remains valid, but the library links to #/games/gemstone-dynasty.
 
-- 60 original development cards in three categories: mines, workshops and guilds. 10 nobles with independent requirements.
+- 90 original development cards in three categories: mines, workshops and guilds. 10 nobles with independent requirements.
 - Select individual gemstones from the bank; undo by clicking a selected token, clear, and confirm. Select up to three different available colors, or two matching colors when the bank starts with at least four. Gold cannot be collected directly.
-- Exchange two ordinary gems for one gold; publicly reserve up to three developments without a gold reward. These are distinct mechanics retained from the original demo.
+- Publicly reserve up to three developments and receive one gold if available; there is no gold exchange action.
 - Inspect a development to compare base cost, discount, amount due and payment, then buy or reserve.
-- Select surplus tokens individually and confirm returns. Choose an eligible noble.
-- 18 victory points trigger the last round; score then fewer purchased developments determine rank.
-- Original Renaissance artwork and visual theme. No online rooms, bots or saved-match persistence in this release.
+- Select surplus tokens individually and confirm returns. A single eligible noble joins automatically; choose among several.
+- 15 victory points trigger the last round; score then fewer purchased developments determine rank.
+- Minimalist icon-based cards with 18 original motifs and five color variants; individual names and cost vectors. Original deck is not a duplicate of a commercial card set. The 40/30/20 distribution has not undergone full balance benchmarking. No online rooms, bots or saved-match persistence in this release.
 - The pure engine implements GameEngine and is separate from React; workspace and shared controller integration are future work.
 Tests: npm run test:framework; npm exec -w web -- vitest run src/app/games/astral-dominion; scripts/qa/astral-demo.py.
