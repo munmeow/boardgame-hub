@@ -613,3 +613,18 @@
 @media(max-width:500px){
  .ad-shell .ad-inventory{grid-template-columns:minmax(0,1fr)}
 }
+
+/* The discount row uses the same solid development-colour tiles as nobles,
+   so purchased-card counts cannot be confused with spendable gems. */
+.ad-shell .ad-player-details .ad-resources>div{align-content:start;justify-items:center;gap:2px}
+.ad-shell .ad-player-details .ad-resources .ad-noble-requirement{
+ width:clamp(19px,100%,33px);min-width:0;min-height:15px;height:15px;
+ padding:0 2px;font-size:var(--bgh-text-11);line-height:1;
+}
+.ad-shell .ad-player-details .ad-resources .ad-noble-requirement[data-empty="true"]{opacity:.65}
+@media(max-width:760px){
+ .ad-shell .ad-player-details .ad-resources>div{gap:1px}
+ .ad-shell .ad-player-details .ad-resources .ad-noble-requirement{
+  width:min(100%,26px);min-height:13px;height:13px;font-size:var(--bgh-text-10);
+ }
+}
