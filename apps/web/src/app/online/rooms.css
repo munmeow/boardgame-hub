@@ -30,18 +30,18 @@
 .bgh-room-card h2 { margin: 0; }
 
 /* Common responsive online lobby for both games. */
-.bgh-rooms{width:100%;max-width:1160px;padding:28px 24px}
-.bgh-room-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}
+.bgh-rooms{width:100%;max-width:1040px;padding:18px 20px}
+.bgh-room-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px;align-items:start}
 .bgh-room-layout>*{min-width:0}
-.bgh-room-card{padding:22px;gap:14px}
-.bgh-room-card input,.bgh-room-card select,.bgh-room-card button{min-height:44px;box-sizing:border-box}
+.bgh-room-card{padding:16px;gap:9px}
+.bgh-room-card input,.bgh-room-card select,.bgh-room-card button{min-height:36px;box-sizing:border-box;padding:6px 10px}
 .bgh-room-entry input,.bgh-room-entry select,.bgh-room-entry form button{width:100%}
 .bgh-room-waiting{max-width:720px}
 .bgh-public-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .bgh-public-heading h2{font-size:var(--bgh-text-20)}
 .bgh-public-hint,.bgh-public-empty{color:#a8bdcd;font-size:var(--bgh-text-13)}
-.bgh-public-rooms .bgh-room-members{max-height:420px;overflow:auto}
-@media(max-width:760px){.bgh-rooms{padding:18px 12px}.bgh-room-layout{grid-template-columns:minmax(0,1fr);gap:14px}.bgh-room-card{padding:16px}.bgh-room-heading h1{font-size:var(--bgh-text-28)}}
+.bgh-public-rooms .bgh-room-members{max-height:min(320px,max(140px,calc(100dvh - var(--bgh-header-height,52px) - 190px)));overflow:auto}
+@media(max-width:760px){.bgh-rooms{padding:14px 12px}.bgh-room-layout{grid-template-columns:minmax(0,1fr);gap:12px}.bgh-room-card{padding:14px}.bgh-room-heading h1{font-size:var(--bgh-text-24)}}
 
 /* OnlineLobbyFrame: shared heading and optional language/reconnect controls. */
 .bgh-room-heading-line{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -53,3 +53,31 @@
 .bgh-room-connection{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bgh-room-connection .bgh-room-error{flex-basis:100%;margin:0}
 @media(pointer:coarse){.bgh-room-heading-actions button,.bgh-room-connection button{min-height:44px}}
+
+/* Compact online room picker and waiting room, shared by all games. */
+.bgh-rooms{font-size:var(--bgh-type-body);line-height:1.4}
+.bgh-room-heading{margin-bottom:12px}
+.bgh-room-heading .bgh-eyebrow{margin:0 0 4px}
+.bgh-room-heading h1{font-size:var(--bgh-text-28);line-height:1.15;margin:2px 0 8px}
+.bgh-room-heading .bgh-status,.bgh-public-heading .bgh-status{padding:3px 8px}
+.bgh-room-entry{container-name:bgh-room-entry;container-type:inline-size}
+.bgh-room-options{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.bgh-room-card form,.bgh-room-card label{gap:5px}
+.bgh-room-card label{font-size:var(--bgh-type-body)}
+.bgh-room-card hr{margin:3px 0}
+.bgh-room-join{align-items:end}
+.bgh-public-heading h2{font-size:var(--bgh-text-18)}
+.bgh-room-member{padding:8px 10px}
+.bgh-room-members{gap:6px}
+.bgh-room-waiting>p[role=status]:empty{display:none}
+.bgh-room-waiting .bgh-room-members{max-height:min(340px,max(150px,calc(100dvh - var(--bgh-header-height,52px) - 280px)));overflow:auto}
+@container bgh-room-entry (min-width:400px){
+ .bgh-room-options:has(>label+label){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bgh-room-join{grid-template-columns:minmax(0,1fr) minmax(100px,auto)}
+ .bgh-room-entry .bgh-room-join button{width:auto}
+}
+@media(max-width:760px){.bgh-room-heading h1{font-size:var(--bgh-text-24)}}
+@media(pointer:coarse){
+ .bgh-room-card input,.bgh-room-card select,.bgh-room-card button{min-height:44px}
+ .bgh-room-card input,.bgh-room-card select{font-size:var(--bgh-text-16)}
+}

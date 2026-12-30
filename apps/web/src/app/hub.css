@@ -8,11 +8,6 @@ body:has(.bgh-shell) { margin: 0; min-width: 320px; display: block; background: 
 @media (pointer: coarse) {
   .bgh-fullscreen, .bgh-game-tool { min-height: 44px; }
 }
-@media (max-width: 480px) {
-  .bgh-shell--playing > .bgh-header { flex-wrap: wrap; gap: 4px 8px; }
-  .bgh-shell--playing > .bgh-header :is(.bgh-status, .bgh-back) { display: none; }
-  .bgh-game-tools { font-size: .75rem; }
-}
 #root:has(.bgh-shell) { width: 100%; max-width: none; padding: 0; margin: 0; text-align: initial; }
 .bgh-shell { min-height: 100dvh; color: #e5edf6; background: #071321; font-family: var(--bgh-font-sans); line-height: 1.5; }
 .bgh-shell, .bgh-shell * { box-sizing: border-box; }
@@ -21,8 +16,7 @@ body:has(.bgh-shell) { margin: 0; min-width: 320px; display: block; background: 
 .bgh-logo { color: #67e8f9; font-size: var(--bgh-text-24); line-height: 1; }
 .bgh-status { display: inline-block; color: #a8bdcd; font-size: var(--bgh-text-12); border: 1px solid #354a5d; border-radius: 6px; padding: 4px 9px; }
 .bgh-back { color: #a5eaf5; text-decoration: none; font-size: var(--bgh-text-13); }
-.bgh-shell--playing .bgh-header { padding-block: 5px; min-height: 36px; }
-.bgh-shell--playing .dsa-game { min-height: calc(100dvh - 36px); }
+.bgh-shell--playing .dsa-game { min-height: calc(100dvh - var(--bgh-header-height, 52px)); }
 .bgh-home { max-width: 1120px; margin: auto; padding: clamp(24px, 5vw, 60px) 20px; }
 .bgh-intro { margin-bottom: 36px; }
 .bgh-eyebrow { color: #67e8f9; font-size: var(--bgh-text-11); letter-spacing: .14em; font-weight: var(--bgh-weight-bold); margin: 0 0 8px; }
@@ -210,13 +204,30 @@ html:has(.bgh-rules[open]) { overflow:hidden; }
 .bgh-guide-cross{display:grid;grid-template-columns:repeat(3,25px);gap:2px}
 @media(max-width:420px){.bgh-guide-controls{gap:4px}.bgh-guide-language button{padding:5px 7px}.bgh-library-guide .bgh-rules-header{gap:6px}.bgh-guide-example{gap:4px}.bgh-guide-tiles .mo-tile,.bgh-guide-cross .mo-tile{width:22px;height:22px}.bgh-guide-cross{grid-template-columns:repeat(3,22px)}}
 
-/* Match-level controls share the header across games; allow small screens to wrap. */
-.bgh-shell>.bgh-header{position:relative;z-index:21;min-width:0}
+/* Fixed header geometry shared by the library, setup, online and match screens.
+   Home navigation is the brand itself; no route-specific secondary back link. */
+html:has(.bgh-shell){scrollbar-gutter:stable}
+.bgh-shell{--bgh-header-height:52px}
+.bgh-shell>.bgh-header{position:relative;z-index:21;min-width:0;height:var(--bgh-header-height);padding:6px clamp(16px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
 .bgh-shell:has(.spl-game)>.bgh-header{z-index:auto}
-.bgh-shell .bgh-game-tools{align-items:center;gap:6px}
-@media(max-width:800px){
- .bgh-shell>.bgh-header{padding:6px 12px;flex-wrap:wrap;gap:4px 8px}
- .bgh-shell .bgh-game-tools{margin-inline-start:auto;flex-wrap:wrap}
- .bgh-shell .bgh-game-tools :is(button,summary){min-height:34px}
- .bgh-shell>.bgh-header .bgh-brand{white-space:nowrap;font-size:var(--bgh-text-14)}
+.bgh-shell>.bgh-header .bgh-brand{justify-self:start;display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font-size:var(--bgh-text-16);line-height:1.25}
+.bgh-shell>.bgh-header .bgh-logo{display:grid;place-items:center;width:24px;height:24px;flex-shrink:0;line-height:1;font-size:var(--bgh-text-24)}
+.bgh-shell>.bgh-header .bgh-game-tools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;margin:0;gap:6px}
+.bgh-shell>.bgh-header .bgh-game-tools :is(.bgh-game-tool,.bgh-fullscreen,.bgh-match-settings summary){height:36px;min-height:36px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;white-space:nowrap;font-size:var(--bgh-text-13);padding:5px 9px;line-height:1.2}
+@media(max-width:540px){
+ .bgh-shell{--bgh-header-height:44px}
+ .bgh-shell:has(>.bgh-header>.bgh-game-tools){--bgh-header-height:88px}
+ .bgh-shell>.bgh-header{grid-template-columns:minmax(0,1fr);grid-template-rows:36px;align-content:start;gap:2px;padding:4px 12px}
+ .bgh-shell>.bgh-header:has(.bgh-game-tools){grid-template-rows:36px 38px}
+ .bgh-shell>.bgh-header .bgh-brand{font-size:var(--bgh-text-14)}
+ .bgh-shell>.bgh-header .bgh-game-tools{justify-content:flex-start}
+}
+@media(pointer:coarse){
+ .bgh-shell{--bgh-header-height:56px}
+ .bgh-shell>.bgh-header .bgh-game-tools :is(.bgh-game-tool,.bgh-fullscreen,.bgh-match-settings summary){height:44px;min-height:44px}
+}
+@media(max-width:540px) and (pointer:coarse){
+ .bgh-shell{--bgh-header-height:44px}
+ .bgh-shell:has(>.bgh-header>.bgh-game-tools){--bgh-header-height:94px}
+ .bgh-shell>.bgh-header:has(.bgh-game-tools){grid-template-rows:36px 44px}
 }

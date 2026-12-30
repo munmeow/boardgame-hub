@@ -234,6 +234,12 @@ export default function App() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
+  // Hash routes are separate screens; reset inherited library/room scroll.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.querySelector(".bgh-shell")?.scrollTo(0, 0);
+  }, [route]);
+
   useEffect(() => {
     document.title=selected?selected.game.name+" | Boardgame Hub":playtest?"Bàn chơi thử | Boardgame Hub":spicyAid?"Hỗ trợ chơi Spicy | Boardgame Hub":"Boardgame Hub";
   }, [selected?.game.name,playtest,spicyAid]);
@@ -241,12 +247,11 @@ export default function App() {
   return (
     <div className={`bgh-shell ${hubTools ? "bgh-shell--playing" : ""}`}>
       <header className="bgh-header">
-        <a className="bgh-brand" href="#/">
+        <a className="bgh-brand" href="#/" aria-label="Boardgame Hub · Game library">
           <span className="bgh-logo" aria-hidden="true">◆</span>
           <span>Boardgame Hub</span>
         </a>
         {selected && <div className="bgh-game-tools"><GameSoundButton /><MatchSettings online={online}/><FullscreenButton /></div>}
-        {hubTools && <a className="bgh-back" href="#/">Game library</a>}
       </header>
       {gameId==="astral-dominion" ? <AstralDominion key={online?"online":"local"} online={online}/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
         <SpicyAid />

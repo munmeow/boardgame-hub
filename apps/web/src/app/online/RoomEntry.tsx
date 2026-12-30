@@ -19,11 +19,12 @@ export function RoomEntry({language='en',name,onName,code,onCode,visibility,onVi
   return <div className="bgh-room-layout">
     <section className="bgh-room-card bgh-room-entry">
       <label>{vi?"Tên người chơi":"Nickname"}<input maxLength={24} value={name} onChange={e=>onName(e.target.value)} placeholder={vi?"Tên của bạn":"Your name"}/></label>
-      <label>{vi?"Loại phòng":"Room visibility"}<select value={visibility} onChange={e=>onVisibility(e.target.value==='public'?'public':'private')}><option value="private">{vi?"Riêng tư · mã mời":"Private · invite code"}</option><option value="public">{vi?"Công khai · trong danh sách":"Public · listed below"}</option></select></label>
+      <div className="bgh-room-options"><label>{vi?"Loại phòng":"Room visibility"}<select value={visibility} onChange={e=>onVisibility(e.target.value==='public'?'public':'private')}><option value="private">{vi?"Riêng tư · mã mời":"Private · invite code"}</option><option value="public">{vi?"Công khai · trong danh sách":"Public · listed below"}</option></select></label>
       {turnOptions&&<label>{vi?"Giới hạn lượt":"Turn time limit"}<select value={turnSeconds} onChange={e=>setTurnSeconds(Number(e.target.value))}>{turnOptions.map(seconds=><option key={seconds} value={seconds}>{seconds===0?(vi?"Không giới hạn":"Unlimited"):(vi?seconds+" giây":seconds+" seconds")}</option>)}</select></label>}
+      </div>
       <button disabled={!canJoin} onClick={()=>{saveNickname(name);onCreate(turnOptions?turnSeconds:undefined)}}>{vi?"Tạo phòng":"Create room"}</button>
       <hr/>
-      <form onSubmit={e=>{e.preventDefault();if(canJoin&&code.trim().length===codeLength){saveNickname(name);onJoin(code.trim())}}}>
+      <form className="bgh-room-join" onSubmit={e=>{e.preventDefault();if(canJoin&&code.trim().length===codeLength){saveNickname(name);onJoin(code.trim())}}}>
         <label>{vi?"Mã phòng":"Room code"}<input maxLength={codeLength} autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={code} onChange={e=>onCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder={codeLength===8?'A1B2C3D4':'ABC123'}/></label>
         <button disabled={!canJoin||code.trim().length!==codeLength}>{vi?"Vào phòng":"Join room"}</button>
       </form>{extra}
