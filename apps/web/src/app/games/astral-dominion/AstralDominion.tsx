@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {astralEngine,available,bonuses,COLORS,ENERGIES,eligible,payment,results,score,TARGET,TIER_NAMES,total,LIMIT,remainingCapacity,excessTokens,canReceiveGold,type Action,type Energy,type State,type Structure,type Player} from "./engine";
+import {astralEngine,available,bonuses,COLORS,ENERGIES,eligible,payment,results,score,TARGET,TIER_NAMES,total,LIMIT,excessTokens,type Action,type Energy,type State,type Structure,type Player} from "./engine";
 import {allowedColors,canPick,completedOption,selectionOptions,type SelectionMode} from "./selection";
 import diamondImage from "./gems/diamond.webp";
 import rubyImage from "./gems/ruby.webp";
@@ -26,11 +26,16 @@ function Card({card,inspect,ready}:{card:Structure;inspect:()=>void;ready:boolea
  <span className="ad-card-footer"><span className="ad-cost">{COLORS.filter(c=>card.cost[c]>0).map(c=><Gem key={c} color={c} count={card.cost[c]}/>)}</span></span>
  </button>;
 }
-function CostDetails({card,player}:{card:Structure;player:Player}){
- const discount=bonuses(player),{pay,affordable}=payment(player,card);
- return <><DevelopmentArt card={card} detail/><p>Permanent bonus: <Gem color={card.bonus}/> {card.points>0&&<> · {card.points} VP</>}</p>
- <table className="ad-payment"><thead><tr><th>Gem</th><th>Cost</th><th>Discount</th><th>Due</th></tr></thead><tbody>{COLORS.filter(c=>card.cost[c]>0).map(c=><tr key={c}><th><Gem color={c}/>{LABEL[c]}</th><td>{card.cost[c]}</td><td>{Math.min(discount[c],card.cost[c])}</td><td>{Math.max(0,card.cost[c]-discount[c])}</td></tr>)}</tbody></table>
- <p>Payment: {ENERGIES.filter(c=>pay[c]>0).map(c=><Gem key={c} color={c} count={pay[c]}/>)}{total(pay)===0&&"Free"} · {affordable?"Affordable":"Not enough gemstones or gold"}</p></>;
+function PurchaseCost({card,player}:{card:Structure;player:Player}){
+ const {pay,affordable}=payment(player,card);
+ const discount=bonuses(player);
+ // If purchase is impossible, show the remaining coloured requirements instead of implying that nonexistent Gold can be spent.
+ const required=(color:Energy)=>affordable?pay[color]:color==="gold"?0:Math.max(0,card.cost[color]-discount[color]);
+ const colors=ENERGIES.filter(color=>required(color)>0);
+ return <div className="ad-purchase-cost" aria-label={affordable?"Gems to spend":"Gems required"}>
+  <span>{affordable?"Gems to spend":"Gems required"}</span>
+  <div className="ad-purchase-gems">{colors.map(color=><Gem key={color} color={color} count={required(color)}/>)}{colors.length===0&&<strong>Free</strong>}</div>
+ </div>;
 }
 export default function AstralDominion(){
  const [count,setCount]=useState(2);
@@ -45,8 +50,6 @@ export default function AstralDominion(){
  const activeMode:SelectionMode=s?.phase==="return"?"return":"collect";
  const options=s?selectionOptions(s,activeMode):[];
  const completed=completedOption(options,picked);
- const capacity=current?remainingCapacity(current.tokens):0;
- const goldReward=!!s&&canReceiveGold(s);
  const excess=current?excessTokens(current.tokens):0;
  const reset=()=>{setPicked([]);setInspected(null);setError("");};
  const start=()=>{reset();setState(astralEngine.setup(names.slice(0,count).map((name,i)=>({id:String(i),name:name.trim()||"Player "+(i+1)})),Math.random));};
@@ -65,7 +68,7 @@ export default function AstralDominion(){
  <div className="ad-toolbar"><span>Round {s.round}{s.finalRound?" · Final round":""}</span><strong aria-live="polite">{s.phase==="finished"?"Match complete":current.name+"’s turn"}</strong><button onClick={()=>{if(window.confirm("End this local match and return to setup?")){setState(null);reset();}}}>New match</button></div>
  <section className="ad-players" aria-label="Players">{s.players.map((p,i)=><article key={p.id} className={"ad-panel "+(i===s.turn?"ad-active":"")}><div className="ad-player-top"><h3>{p.name}</h3><strong>{score(p)} / {TARGET} VP</strong></div><div className="ad-resources">{ENERGIES.map(c=><div key={c}><Gem color={c} count={p.tokens[c]}/>{c!=="gold"&&<small title="Permanent discount">+{bonuses(p)[c]}</small>}</div>)}</div><small className={"ad-token-count"+(total(p.tokens)>LIMIT?" ad-token-overflow":"")} data-token-count={total(p.tokens)}>{total(p.tokens)} / {LIMIT} tokens (incl. Gold)</small><small>  {p.built.length} purchased · {p.sealed.length} reserved · {p.guardians.length} nobles</small></article>)}</section>
  {s.phase==="finished"?<section className="ad-panel ad-result"><h2>Final results</h2>{results(s).map(r=><p key={r.playerId}>#{r.rank} {s.players.find(p=>p.id===r.playerId)?.name} — {r.score} VP</p>)}<button className="ad-primary" onClick={start}>Play again</button></section>:<>
- <div className="ad-board"><section className="ad-market"><h2>Development market</h2>{[0,1,2].map(t=>{const reserveDeck=actions.find(a=>a.kind==="sealDeck"&&a.tier===t+1);return <section key={t}><div className="ad-tier"><h3>Tier {t+1} · {TIER_NAMES[t]}</h3></div><div className="ad-cards ad-market-cards"><button className={"ad-deck ad-deck-"+(t+1)} disabled={!reserveDeck} onClick={()=>reserveDeck&&dispatch(reserveDeck)} aria-label={"Reserve face-down tier "+(t+1)} title={s.decks[t].length===0?"Deck is empty":current.sealed.length>=3?"Reservation limit reached":goldReward&&capacity===0?"Reserve and receive Gold, then return one token":"Reserve the top hidden card"}><span className="ad-deck-level">{t+1}</span><small className="ad-deck-info">{s.decks[t].length} in deck{goldReward&&<span>{capacity===0?"+1 gold, return 1":"+1 gold"}</span>}</small></button>{s.market[t].map(card=><Card key={card.id} card={card} ready={!!find("build",card.id)} inspect={()=>setInspected(card)}/>)}</div></section>})}</section>
+ <div className="ad-board"><section className="ad-market"><h2>Development market</h2>{[0,1,2].map(t=>{const reserveDeck=actions.find(a=>a.kind==="sealDeck"&&a.tier===t+1);return <section key={t}><div className="ad-tier"><h3>Tier {t+1} · {TIER_NAMES[t]}</h3></div><div className="ad-cards ad-market-cards"><button className={"ad-deck ad-deck-"+(t+1)} disabled={!reserveDeck} onClick={()=>reserveDeck&&dispatch(reserveDeck)} aria-label={"Reserve face-down tier "+(t+1)} title={s.decks[t].length===0?"Deck is empty":current.sealed.length>=3?"Reservation limit reached":"Reserve the top hidden card"}><span className="ad-deck-level">{t+1}</span><small className="ad-deck-info">{s.decks[t].length} in deck</small></button>{s.market[t].map(card=><Card key={card.id} card={card} ready={!!find("build",card.id)} inspect={()=>setInspected(card)}/>)}</div></section>})}</section>
  <aside className="ad-side"><section className="ad-panel ad-bank-panel"><h2>{s.phase==="return"?"Return tokens":"Gem bank"}</h2>
  {activeMode==="return"?<div className="ad-overflow" role="status"><strong>Return {excess} token{excess===1?"":"s"} before ending your turn</strong><p>In hand: {total(current.tokens)} / {LIMIT} (including Gold). Choose any gems or Gold to return. After selection: {total(current.tokens)-picked.length} / {LIMIT}.</p></div>:<p className="ad-hand-limit" role="status">In hand: {total(current.tokens)} / {LIMIT} tokens (including Gold). {s.phase==="action"?"You can collect normally and return any excess before ending your turn.":""}</p>}
 
@@ -76,7 +79,7 @@ export default function AstralDominion(){
  <section className="ad-panel"><h2>Your reserved developments</h2>{current.sealed.length===0?<p>No reserved developments.</p>:<div className="ad-cards ad-sealed">{current.sealed.map(card=><Card key={card.id} card={card} ready={!!find("build",card.id)} inspect={()=>setInspected(card)}/>)}</div>}</section>
  <section className="ad-panel"><h2>Your purchased developments</h2>{current.built.length?<div className="ad-owned">{current.built.map(c=><span key={c.id} aria-label={c.name}><Gem color={c.bonus}/>{c.points>0&&<strong>{c.points} VP</strong>}</span>)}</div>:<p>No purchased developments.</p>}</section></>}
  <section className="ad-panel"><h2>Recent events</h2><ol className="ad-log">{s.log.slice(0,6).map((l,i)=><li key={i}>{l}</li>)}</ol></section>
- <dialog ref={dialog} className="ad-dialog" onCancel={()=>setInspected(null)} onClose={()=>setInspected(null)} aria-labelledby="ad-detail-title">{inspected&&<><header className="ad-header"><h2 id="ad-detail-title">Tier {inspected.tier} development</h2><button onClick={()=>setInspected(null)}>Close</button></header><CostDetails card={inspected} player={current}/><div className="ad-actions"><button className="ad-primary" disabled={!buildAction} onClick={()=>buildAction&&dispatch(buildAction)}>Purchase</button><button disabled={!reserveAction} onClick={()=>reserveAction&&dispatch(reserveAction)}>Reserve</button>{reserveAction&&<p className="ad-reserve-note">{goldReward?capacity===0?"Receive 1 Gold, then return 1 token of your choice (including any gemstone).":"Receive 1 Gold when reserving.":"No Gold in bank; reserve is still available."}</p>}</div></>}</dialog>
+ <dialog ref={dialog} className="ad-dialog" onCancel={()=>setInspected(null)} onClose={()=>setInspected(null)} aria-labelledby="ad-detail-title">{inspected&&<><header className="ad-header"><h2 id="ad-detail-title">Tier {inspected.tier} development</h2><button className="ad-dialog-close" aria-label="Close" onClick={()=>setInspected(null)}>×</button></header><PurchaseCost card={inspected} player={current}/><div className="ad-actions"><button className="ad-primary" disabled={!buildAction} onClick={()=>buildAction&&dispatch(buildAction)}>Purchase</button><button disabled={!reserveAction} onClick={()=>reserveAction&&dispatch(reserveAction)}>Reserve</button></div></>}</dialog>
  </>}
  </main>;
 }

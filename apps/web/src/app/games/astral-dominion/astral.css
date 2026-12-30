@@ -97,7 +97,7 @@
 .ad-shell .ad-deck:hover:not(:disabled),.ad-shell .ad-deck:focus-visible{background-color:var(--deck-base);background-image:repeating-linear-gradient(45deg,transparent 0 15px,#ffffff12 15px 16px),repeating-linear-gradient(-45deg,transparent 0 15px,#ffffff12 15px 16px),radial-gradient(ellipse at center,var(--deck-mid),var(--deck-base) 75%);border-color:#f3d794}
 .ad-deck-level{position:relative;z-index:1;font-family:Georgia,serif;font-size:clamp(40px,5vw,64px);font-weight:700;line-height:1;color:var(--deck-ink)}
 .ad-shell .ad-deck-info{position:absolute;left:12px;right:12px;bottom:17px;z-index:1;color:#f5ebd4;font-size:11px;line-height:1.4}
-.ad-deck-info span{display:block;color:#f6d38e}
+
 .ad-structure .ad-card-top{position:relative;z-index:2;min-height:32px;gap:5px;align-items:center;flex-shrink:0}
 .ad-structure .ad-card-top .ad-vp{color:#392d22;font-size:18px;line-height:1.2;white-space:nowrap;font-weight:800}
 .ad-structure .ad-card-top .ad-energy{margin-left:auto;padding:3px 5px;background:#211a18f5;border-color:var(--ad-accent);border-radius:7px}
@@ -149,9 +149,22 @@
 .ad-detail-art .ad-scene{inset:6% 12% 0}
 .ad-payment .ad-gem{width:24px;height:24px}
 @media(max-width:1050px){.ad-board{grid-template-columns:1fr}.ad-market-cards{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media(max-width:760px){.ad-market-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.ad-shell .ad-structure,.ad-shell .ad-deck{min-height:222px;padding:6px;gap:5px}.ad-structure .ad-card-top .ad-vp{font-size:16px}.ad-structure .ad-card-top .ad-gem{width:25px;height:25px}.ad-structure .ad-cost .ad-gem{width:23px;height:23px}.ad-structure .ad-cost .ad-energy{padding:2px 4px;font-size:13px}}
-@media(max-width:350px){.ad-shell .ad-structure,.ad-shell .ad-deck{min-height:215px;padding:5px}.ad-structure .ad-cost .ad-energy{padding:2px;gap:2px}.ad-structure .ad-cost .ad-gem{width:21px;height:21px}}
+@media(max-width:760px){.ad-market-cards{grid-template-columns:none;grid-template-rows:1fr;grid-auto-flow:column;grid-auto-columns:clamp(116px,34vw,150px);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#9e825a #302328;padding:3px 3px 8px;margin-bottom:9px}.ad-market-cards>*{scroll-snap-align:start}.ad-market-cards .ad-structure,.ad-market-cards .ad-deck{min-height:174px;aspect-ratio:5 / 7}.ad-market-cards .ad-deck-level{font-size:42px}.ad-market-cards .ad-deck-info{bottom:11px;font-size:10px}.ad-market-cards .ad-card-top{min-height:28px}.ad-market-cards .ad-cost{gap:3px}.ad-market-cards .ad-cost .ad-energy{padding:1px 4px;gap:3px}.ad-market-cards .ad-cost .ad-gem{width:21px;height:21px}.ad-sealed{grid-template-columns:repeat(3,minmax(0,1fr))}.ad-sealed .ad-structure{min-height:174px;aspect-ratio:5 / 7}.ad-sealed .ad-cost{gap:3px}.ad-sealed .ad-cost .ad-energy{padding:1px 3px}.ad-sealed .ad-cost .ad-gem{width:21px;height:21px}}
+@media(max-width:520px){.ad-shell .ad-structure,.ad-shell .ad-deck{padding:5px;gap:4px}.ad-market-cards .ad-structure,.ad-market-cards .ad-deck,.ad-sealed .ad-structure{min-height:174px}.ad-structure .ad-card-top .ad-vp{font-size:16px}.ad-structure .ad-card-top .ad-gem{width:25px;height:25px}.ad-structure .ad-cost .ad-gem{width:23px;height:23px}.ad-structure .ad-cost .ad-energy{padding:2px 4px;font-size:13px}}
+@media(max-width:350px){.ad-shell .ad-structure,.ad-shell .ad-deck{padding:4px}.ad-market-cards .ad-structure,.ad-market-cards .ad-deck,.ad-sealed .ad-structure{min-height:174px}.ad-structure .ad-cost .ad-energy{padding:2px;gap:2px}.ad-structure .ad-cost .ad-gem{width:21px;height:21px}}
+
+/* Two-action purchase dialog: only actual payable tokens or remaining required gems. */
+.ad-shell .ad-dialog{max-width:min(360px,92vw);padding:15px}
+.ad-dialog .ad-header{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-bottom:12px}
+.ad-dialog .ad-header h2{font-size:16px;margin:0}
+.ad-shell .ad-dialog-close{font-size:23px;line-height:1;min-width:36px;min-height:36px;padding:3px;color:#f5dfbd}
+.ad-purchase-cost{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 6px;color:#f5e4c7;font-size:13px;border-top:1px solid #8c6b4c55}
+.ad-purchase-gems{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;min-height:34px}
+.ad-purchase-gems .ad-energy{padding:3px 7px;font-size:15px}
+.ad-purchase-gems .ad-gem{width:27px;height:27px}
+.ad-dialog .ad-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ad-dialog .ad-actions button{min-height:42px;justify-content:center;font-size:14px}
+@media(max-width:520px){.ad-shell .ad-dialog{padding:12px}.ad-purchase-gems{gap:5px}.ad-purchase-gems .ad-energy{padding:3px 5px}}
 
 /* Shared token limit, including Gold. */
 .ad-shell .ad-token-count{display:block;color:#f2d79f;font-weight:700;font-variant-numeric:tabular-nums;margin:3px 0}

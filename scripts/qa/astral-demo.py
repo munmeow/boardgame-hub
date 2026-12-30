@@ -47,11 +47,14 @@ def assert_portrait_cards(page):
         assert all(b["y"]>=a["bottom"] for a,b in zip(c["costs"],c["costs"][1:])), c
     decks = page.locator(".ad-market-cards").evaluate_all("""rows => rows.map(row => {
         const deck=row.querySelector(".ad-deck"), card=row.querySelector(".ad-structure"), d=deck.getBoundingClientRect(), c=card.getBoundingClientRect();
-        return {level:deck.querySelector(".ad-deck-level").textContent,width:d.width,height:d.height,cardWidth:c.width,cardHeight:c.height,first:row.firstElementChild===deck,face:getComputedStyle(deck).backgroundImage};
+        return {level:deck.querySelector(".ad-deck-level").textContent,width:d.width,height:d.height,cardWidth:c.width,cardHeight:c.height,first:row.firstElementChild===deck,face:getComputedStyle(deck).backgroundImage,info:deck.querySelector(".ad-deck-info").textContent,client:row.clientWidth,scroll:row.scrollWidth,overflow:getComputedStyle(row).overflowX};
     })""")
     assert [d["level"] for d in decks] == ["1","2","3"], decks
     for d in decks:
         assert d["first"] and abs(d["width"]-d["cardWidth"])<2 and abs(d["height"]-d["cardHeight"])<2 and "gradient" in d["face"], d
+        assert "gold" not in d["info"].lower(), d
+        if page.viewport_size["width"] <= 760:
+            assert 110 <= d["width"] <= 150 and d["height"] <= 215 and d["scroll"] > d["client"] and d["overflow"] == "auto", d
 
 def assert_card_costs(page):
     actual = page.locator(".ad-market .ad-structure").evaluate_all("""cards => cards.map(card => ({
@@ -118,7 +121,7 @@ def audit_token_limit(page):
     expect(player.locator(".ad-gold b")).to_have_text("0")
     collect(["Diamond","Ruby","Onyx"])
     expect(page.get_by_text("Player 1’s turn")).to_be_visible()
-    expect(page.get_by_role("button", name="Reserve face-down tier 2")).to_contain_text("+1 gold, return 1")
+    expect(page.get_by_role("button", name="Reserve face-down tier 2")).not_to_contain_text("gold")
     seal()
     expect(page.get_by_text("Player 1’s turn")).to_be_visible()
     expect(page.locator(".ad-overflow")).to_contain_text("Return 1 token")
@@ -137,7 +140,8 @@ def audit_token_limit(page):
     page.get_by_role("button", name="Confirm return").click()
     expect(page.get_by_text("Player 1’s turn")).to_be_visible()
     page.locator(".ad-market .ad-structure").first.click()
-    expect(page.locator("dialog")).to_contain_text("Receive 1 Gold, then return 1 token")
+    expect(page.locator("dialog .ad-purchase-cost")).to_be_visible()
+    expect(page.locator("dialog")).not_to_contain_text("Receive 1 Gold")
     page.get_by_role("button", name="Reserve", exact=True).click()
     expect(page.get_by_text("Player 1’s turn")).to_be_visible()
     expect(page.locator(".ad-overflow")).to_contain_text("Return 1 token")
@@ -216,10 +220,17 @@ with sync_playwright() as p:
         page.locator(".ad-market .ad-structure").first.hover()
         assert page.locator(".ad-market .ad-structure").first.evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(243, 233, 215)"
         assert_portrait_cards(page)
+        card_id = page.locator(".ad-market .ad-structure").first.get_attribute("data-card-id")
         page.locator(".ad-market .ad-structure").first.click()
         expect(page.locator("dialog")).to_be_visible()
         expect(page.locator("#ad-detail-title")).to_have_text("Tier 1 development")
         expect(page.locator("dialog")).not_to_contain_text("0 VP")
+        expect(page.locator("dialog table")).to_have_count(0)
+        expect(page.locator("dialog .ad-purchase-gems")).to_be_visible()
+        expect(page.locator("dialog .ad-actions button")).to_have_count(2)
+        expect(page.locator("dialog")).not_to_contain_text("Permanent bonus")
+        required = page.locator("dialog .ad-purchase-gems .ad-energy").evaluate_all("""els => Object.fromEntries(els.map(el => [el.querySelector("img").dataset.gem, Number(el.querySelector("b").textContent)]))""")
+        assert required == {k:v for k,v in CARDS_BY_ID[card_id]["cost"].items() if v>0}, required
         assert_gem_images(page)
         expect(page.get_by_role("button",name="Purchase",exact=True)).to_be_visible()
         page.get_by_role("button",name="Reserve",exact=True).click()
@@ -244,4 +255,11 @@ with sync_playwright() as p:
         audit_all_cards(page)
         assert not errors, errors
         page.close()
+    page = browser.new_page(viewport={"width":320,"height":740})
+    page.goto("http://localhost:4173/#/games/astral-dominion")
+    page.get_by_role("button",name="Start game").click()
+    assert_gem_images(page)
+    assert_card_costs(page)
+    assert_portrait_cards(page)
+    page.close()
     browser.close()
