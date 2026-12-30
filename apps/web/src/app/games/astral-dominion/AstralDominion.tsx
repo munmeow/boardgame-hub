@@ -80,19 +80,30 @@ export default function AstralDominion({online=false}:{online?:boolean}){
   const root=tableRef.current;
   if(!root||!compactPlaying)return;
   const board=root.querySelector<HTMLElement>(".ad-board");
-  if(!board)return;
+  const market=root.querySelector<HTMLElement>(".ad-market");
+  if(!board||!market)return;
   const fit=()=>{
-   if(window.innerWidth<=760){root.style.removeProperty("--ad-fit-card-h");return;}
-   const top=board.getBoundingClientRect().top+window.scrollY;
-   const height=Math.floor((window.innerHeight-top-94)/3);
-   root.style.setProperty("--ad-fit-card-h",`${Math.max(100,height)}px`);
+   if(window.innerWidth<=760){root.style.removeProperty("--ad-fit-card-h");}
+   else{
+    const top=board.getBoundingClientRect().top+window.scrollY;
+    const height=Math.floor((window.innerHeight-top-94)/3);
+    root.style.setProperty("--ad-fit-card-h",`${Math.max(100,height)}px`);
+   }
+   const card=market.querySelector<HTMLElement>(".ad-market-cards .ad-deck");
+   const width=Math.floor(card?.getBoundingClientRect().width??0);
+   const height=Math.floor(market.getBoundingClientRect().height);
+   if(width>0)root.style.setProperty("--ad-market-card-width",`${width}px`);
+   if(height>0)root.style.setProperty("--ad-market-height",`${height}px`);
   };
   fit();
   const observer=new ResizeObserver(fit);
-  for(const el of root.querySelectorAll(".ad-header,.ad-match-nav,.ad-players"))observer.observe(el);
+  for(const el of root.querySelectorAll(".ad-header,.ad-match-nav,.ad-players,.ad-market"))observer.observe(el);
   const hubHeader=root.parentElement?.querySelector(".bgh-header");if(hubHeader)observer.observe(hubHeader);
   window.addEventListener("resize",fit);
-  return()=>{observer.disconnect();window.removeEventListener("resize",fit);root.style.removeProperty("--ad-fit-card-h");};
+  return()=>{
+   observer.disconnect();window.removeEventListener("resize",fit);
+   for(const property of ["--ad-fit-card-h","--ad-market-card-width","--ad-market-height"])root.style.removeProperty(property);
+  };
  },[compactPlaying,lang]);
  const current=s?.players[s.turn],self=online?s?.players[net.room?.seat??-1]:current;
  const matchKey=online?JSON.stringify([net.room?.code,net.room?.match]):"local:"+localMatch;
