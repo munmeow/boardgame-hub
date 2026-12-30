@@ -1,5 +1,7 @@
 # Add a game to Boardgame Hub Framework V2
 
+For the end-to-end Vietnamese project playbook, including product design, Local, Online, QA, Preview and Production, see [Cẩm nang phát triển game mới](new-game-playbook.md).
+
 Use Node 22.13 or newer, as required by the repository. Start from a clean feature branch, not `main`.
 
 ```bash

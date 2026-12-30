@@ -34,3 +34,13 @@ The EN/VI switch is available during setup and play; preference is stored locall
 The canonical route is #/games/gemstone-dynasty/online. Reuses RoomEntry, WaitingRoom, useRoomConnection, dispatchMatchAction, MatchResults, PersistentSeatRooms and registerSeatSocket. Supports 2–4 humans, private/public rooms, versioned actions, resume, and a separate gemstone_rooms SQLite table. A player who explicitly leaves or disconnects for 60 seconds forfeits; the match ends with other players ranked normally. No bots or automatic takeover. The server derives private views and available actions, rejecting stale or off-turn commands; multiple returns are atomic.
 
 Deploy the Node 24 Socket.IO backend separately in an isolated Preview environment with its own ROOM_DB_PATH and exact WEB_ORIGINS. Set VITE_GEMSTONE_SERVER_URL on the frontend Preview only. Without this setting the hosted board does not advertise online play; local QA uses localhost:3001. Never use the production backend for Preview QA. Run node --test apps/server/test/gemstone-online.test.mjs after npm ci.
+
+
+## Release · 2026-12-30
+
+- Frontend production release: `b6d753ab67e2764106cb76e958fa8cb894c08135` on main. Vercel deployment `dpl_2dY2ZKrnyzJdmLLySxH1wStFW1hV` reached READY and the production alias was assigned.
+- Entry: https://boardgame-hub-psi.vercel.app/#/games/gemstone-dynasty
+- CI run [52724488836](https://github.com/munmeow/boardgame-hub/actions/runs/52724488836): full framework fast gate (278 tests), seeded Rail/Mosaic simulations (200 + 100 matches), Local browser smoke and two-client Gemstone online smoke all passed.
+- Released scope: Local human play plus code for Online; the public Online mode remains disabled because VITE_GEMSTONE_SERVER_URL is not set in the production frontend. The actual Socket.IO production backend was not upgraded or tested by this release; no production room DB was modified. AI is not in scope.
+- Previous frontend deployment for rollback: `dpl_BnJ92Q56M7sjMyzcfrPqKmxSkozd` (commit `dc418304f25b895bcaa50ebbae056760da951e94`).
+- Reusable new-game process: [new-game-playbook.md](new-game-playbook.md).

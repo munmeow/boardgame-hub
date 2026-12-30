@@ -1,6 +1,6 @@
 # Boardgame Hub
 
-A browser hub for **Abyss Relay**, **Rail and Ticket**, **Mosaic**, and **Salt, Pepper, Lime**. Per-game themes, rules and local play remain separate; the Framework V2 branch shares infrastructure for adding and maintaining games.
+A browser hub for **Abyss Relay**, **Rail and Ticket**, **Mosaic**, **Salt, Pepper, Lime**, and **Gemstone Dynasty**. Per-game themes, rules and local play remain separate; Framework V2 shares infrastructure for adding and maintaining games.
 
 ## Run locally
 
@@ -26,6 +26,7 @@ The development web and server use ports 5173 and 3001 by default. For an isolat
 - [Shared room lifecycle](docs/framework-phase4.md)
 - [Match connection and dispatch](docs/framework-phase5.md)
 - [Experience integration](docs/framework-phase7.md)
+- **[Cẩm nang xây dựng game mới từ đầu đến Production](docs/new-game-playbook.md)**
 - [Add a game and run contract checks](docs/framework-developer.md)
 
 ```sh
