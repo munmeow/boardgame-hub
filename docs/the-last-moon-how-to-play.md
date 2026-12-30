@@ -1,0 +1,32 @@
+# How to Play — The Last Moon
+Version luật/engine: 1.0.0-draft / not implemented. Pending GDD approval.
+## Quick Guide (VI / EN)
+VI: 3–10 người nhận một vai trò bí mật, ba thẻ ở giữa. Thực hiện kỹ năng theo vai trò ban đầu trong một đêm, thảo luận rồi bỏ phiếu bí mật. Phe thắng dựa trên vai trò cuối cùng.
+EN: 3–10 players receive one secret role each, with three cards in the center. Perform original-role abilities during one night, discuss, then vote secretly. Victory depends on final roles.
+## Full Rules (VI / EN)
+### 1. Objective — Mục tiêu
+VI: Dân tìm Sói; Sói tránh bị loại; Kẻ muốn chết tìm cách bị loại.
+EN: Villagers seek wolves; wolves avoid elimination; the Tanner seeks elimination.
+### 2. Components — Thành phần
+VI: 13 thẻ: 2 Sói, 3 Dân, mỗi vai trò còn lại một thẻ (Kẻ phản bội, Tiên tri, Kẻ trộm, Kẻ gây rối, Kẻ say rượu, Kẻ mất ngủ, Thợ săn, Kẻ muốn chết).
+EN: 13 cards: 2 Werewolves, 3 Villagers, one each of Minion, Seer, Robber, Troublemaker, Drunk, Insomniac, Hunter, Tanner.
+### 3. Setup — Thiết lập
+VI: Dùng N+3 thẻ theo bộ mặc định trong GDD, xáo, chia mỗi người một thẻ, đặt ba thẻ úp ở giữa.
+EN: Use the default N+3 deck in the GDD, shuffle, deal one per player and place three face down in the center.
+### 4. Your Turn — Phase
+VI: Xem vai trò → đêm → thảo luận → bỏ phiếu → kết quả.
+EN: Role reveal → night → discussion → vote → results.
+### 5. Actions — Hành động
+VI: Theo thứ tự Sói (nhận biết nhau; Sói đơn độc có thể xem một thẻ giữa), Kẻ phản bội (biết Sói), Tiên tri (xem một người khác hoặc hai thẻ giữa, có thể bỏ qua), Kẻ trộm (có thể đổi với người khác và xem thẻ mới), Kẻ gây rối (có thể đổi hai người khác, không xem), Kẻ say rượu (bắt buộc đổi với một thẻ giữa, không xem), Kẻ mất ngủ (xem thẻ hiện tại). Không được chọn trùng mục tiêu hoặc chọn mình khi yêu cầu người khác.
+EN: In order: Wolves identify one another; a lone wolf may peek at one center card. Minion sees wolves. Seer may peek at another player or two center cards. Robber may swap with another player and see their new card. Troublemaker may swap two other players without looking. Drunk must swap with a center card without looking. Insomniac sees their current card. Targets must be distinct and exclude self where another player is required.
+### 6. Endgame & Scoring — Kết thúc
+VI: Bỏ phiếu cho người khác. Tất cả người đồng phiếu cao nhất bị loại nếu có ít nhất hai phiếu. Nếu Thợ săn bị loại, mục tiêu phiếu của họ cũng bị loại. Dân thắng nếu Sói bị loại hoặc không có Sói và không ai bị loại. Sói thắng nếu có Sói và không Sói nào bị loại, trừ khi Kẻ muốn chết bị loại. Kẻ muốn chết thắng khi bị loại, cùng Dân nếu Sói cũng bị loại, nếu không thì thắng riêng. Không có Sói: Kẻ phản bội thắng nếu người không phải Kẻ phản bội bị loại và Kẻ muốn chết không bị loại. Nếu không có người thắng, tất cả thua.
+EN: Vote for another player. Eliminate all tied highest targets if the maximum is at least two. An eliminated Hunter also eliminates their vote target. Village wins if a wolf is eliminated or no wolves are present and nobody is eliminated. Wolves win if present and none are eliminated, unless Tanner is eliminated. Tanner wins when eliminated, sharing victory with village if a wolf is also eliminated, otherwise alone. With no wolves, Minion wins if a non-Minion player is eliminated and Tanner is not eliminated. If no victory condition holds, everyone loses.
+### 7. Special Rules — Ngoại lệ
+VI: Kỹ năng theo vai trò ban đầu; phe thắng theo vai trò cuối. Không xem thẻ mới nếu kỹ năng không cho phép. Không tự bỏ phiếu.
+EN: Original roles determine abilities; final roles determine teams. Never inspect a new card unless permitted. No self-votes.
+### 8. Online
+VI: Phòng riêng, tất cả ready trước khi host bắt đầu. Mất mạng tạm dừng; reconnect trong 120 giây; rời trận hoặc quá hạn hủy trận không tính điểm. Chính sách thời gian còn chờ duyệt.
+EN: Private rooms, all ready before host starts. Disconnect pauses play; reconnect within 120 seconds; leaving or expiry aborts without scoring. Timing policy pending approval.
+## Review
+Draft derived from [GDD](the-last-moon.md); reconcile after approval and implementation. No UI or translation tests yet. Link from Overview when implemented.
