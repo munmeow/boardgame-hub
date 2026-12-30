@@ -16,10 +16,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: '24', cache: 'npm'}
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
-      - run: npm run test:framework
-      - run: npm exec -w web -- vitest run src/app/games/astral-dominion
-      - run: node --test apps/server/test/gemstone-online.test.mjs
+      - name: Cross-game regression gate
+        run: bash scripts/qa/framework-gate.sh fast
+      - name: Seeded simulations
+        run: bash scripts/qa/framework-gate.sh simulations
       - name: Local browser smoke
         run: |
           python3 -m venv "$RUNNER_TEMP/astral-venv"
