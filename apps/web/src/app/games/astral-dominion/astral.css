@@ -456,3 +456,15 @@
  .ad-compact-match .ad-guardian .ad-gem{width:15px;height:15px}
  .ad-compact-match .ad-guardian small{font-size:10px}
 }
+
+/* Turn notice follows Vietnam Rail: time-limited, non-modal, does not block play or consume table space. */
+.ad-shell .ad-sound-toggle{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:4px 8px;font-size:12px;line-height:1;white-space:nowrap}
+.ad-shell .ad-sound-toggle[aria-pressed=true]{border-color:#eac48b;color:#ffe1a4;background:#5b4140}
+.ad-shell.ad-compact-match .ad-sound-toggle{min-height:26px;padding:3px 6px;font-size:11px}
+.ad-turn-toast{position:fixed;left:50%;top:clamp(54px,12dvh,108px);transform:translateX(-50%);z-index:1000;display:flex;align-items:center;justify-content:center;gap:9px;max-width:calc(100vw - 24px);padding:11px 20px;border:1px solid #ebc78a;border-radius:9px;background:linear-gradient(140deg,#5c393c,#302025);color:#ffe5ae;font-size:15px;line-height:1.3;box-shadow:0 7px 24px #0009;pointer-events:none;animation:adTurnNotice 1.8s both}
+.ad-turn-toast strong{font-size:15px;letter-spacing:.07em;white-space:nowrap}
+.ad-turn-toast-mark{font-size:17px;color:#f6d494}
+.ad-turn-toast-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:#fff0d4;max-width:190px}
+@keyframes adTurnNotice{0%{opacity:0;transform:translate(-50%,-8px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+@media(max-width:760px){.ad-shell.ad-compact-match .ad-sound-toggle{min-width:32px;min-height:28px}.ad-compact-match .ad-sound-label{display:none}.ad-turn-toast{padding:9px 13px;gap:6px;top:70px}.ad-turn-toast strong{font-size:13px}.ad-turn-toast-name{font-size:12px;max-width:105px}}
+@media(prefers-reduced-motion:reduce){.ad-turn-toast{animation:none}}

@@ -129,8 +129,10 @@ def audit_token_limit(page):
     collect(["Diamond","Ruby","Emerald"])
     expect(page.get_by_text("Player 1’s turn")).to_be_visible()
     expect(page.locator(".ad-hand-limit")).to_contain_text("In hand: 10 / 10")
+    expect(page.locator(".ad-turn-toast")).not_to_be_visible(timeout=3500)
     collect(["Diamond","Ruby","Onyx"])
     expect(page.get_by_text("Player 1’s turn")).to_be_visible()
+    expect(page.locator(".ad-turn-toast")).not_to_be_visible()
     expect(player.locator(".ad-token-count")).to_have_text("13 / 10 tokens (incl. Gold)")
     expect(page.locator(".ad-overflow")).to_contain_text("Return 3 tokens")
     if page.viewport_size["width"] <= 760:
@@ -248,8 +250,55 @@ def audit_all_cards(page):
     assert seen == set(CARDS), (len(seen), set(CARDS)-seen)
     print(f"Verified all {len(seen)} development cards at {page.viewport_size}")
 
+def audit_feedback(page):
+    page.add_init_script("""() => {
+        window.__gemstoneSoundCount = 0;
+        const start = OscillatorNode.prototype.start;
+        OscillatorNode.prototype.start = function(...args) {
+            window.__gemstoneSoundCount++;
+            return start.apply(this,args);
+        };
+    }""")
+    page.goto("http://localhost:4173/#/games/gemstone-dynasty")
+    sound = page.get_by_role("button", name="Sound effects", exact=True)
+    expect(sound).to_have_attribute("aria-pressed","false")
+    sound.click()
+    expect(sound).to_have_attribute("aria-pressed","true")
+    page.reload()
+    expect(sound).to_have_attribute("aria-pressed","true")
+    page.get_by_role("button",name="Start game").click()
+    toast = page.locator(".ad-turn-toast")
+    expect(toast).to_have_attribute("data-turn-player","0")
+    expect(toast).to_contain_text("NEXT TURN")
+    page.wait_for_function("window.__gemstoneSoundCount > 0")
+    expect(toast).not_to_be_visible(timeout=3500)
+    count = page.evaluate("window.__gemstoneSoundCount")
+    for color in ("Diamond","Ruby","Sapphire"):
+        page.get_by_role("button",name="Select "+color,exact=True).click()
+    assert page.evaluate("window.__gemstoneSoundCount") == count, "Unconfirmed selections must not play action sounds"
+    page.get_by_role("button",name="Confirm collection",exact=True).click()
+    expect(toast).to_have_attribute("data-turn-player","1")
+    page.wait_for_function("n => window.__gemstoneSoundCount > n", arg=count)
+    expect(toast).not_to_be_visible(timeout=3500)
+    sound.click()
+    expect(sound).to_have_attribute("aria-pressed","false")
+    count = page.evaluate("window.__gemstoneSoundCount")
+    page.get_by_role("button",name="Reserve face-down tier 1").click()
+    expect(toast).to_have_attribute("data-turn-player","0")
+    expect(toast).not_to_be_visible(timeout=3500)
+    assert page.evaluate("window.__gemstoneSoundCount") == count, "Muted game still emitted sound"
+    page.get_by_role("button",name="Tiếng Việt",exact=True).click()
+    expect(page.get_by_role("button",name="Âm thanh",exact=True)).to_have_attribute("aria-pressed","false")
+    expect(toast).not_to_be_visible()
+    page.reload()
+    expect(page.get_by_role("button",name="Âm thanh",exact=True)).to_have_attribute("aria-pressed","false")
+    print("Gemstone sound preference, confirmed action audio, local turn notice, timeout and mute PASS")
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
+    feedback_page = browser.new_page(viewport={"width":1440,"height":900})
+    audit_feedback(feedback_page)
+    feedback_page.close()
     for size in [{"width":1440,"height":900},{"width":390,"height":844}]:
         page = browser.new_page(viewport=size)
         errors = []

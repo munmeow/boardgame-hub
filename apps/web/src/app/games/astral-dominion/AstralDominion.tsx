@@ -12,6 +12,7 @@ import "./astral.css";
 import {useGemstoneOnline,gemstoneServerUrl} from "./useGemstoneOnline";
 import {GemstoneConnectionNotice} from "./GemstoneConnectionNotice";
 import {GemstoneLobby} from "./GemstoneLobby";
+import {useGemstoneFeedback} from "./useGemstoneFeedback";
 import {dispatchMatchAction} from "../../online/matchController";
 import {MatchResults} from "../../ui/MatchResults";
 import {labels,GEM_LABELS,LANGUAGE_KEY,loadLanguage,turnLabel,handLabel,returnLabel,countsLabel,deckLabel,hiddenLabel,detailLabel,eventLabel,type Language} from "./i18n";
@@ -47,6 +48,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const [count,setCount]=useState(2);
  const [names,setNames]=useState(["","","",""]);
  const [local,setState]=useState<State|null>(null);
+ const [localMatch,setLocalMatch]=useState(0);
  const s=online?net.room?.game??null:local;
  const [error,setError]=useState("");
  
@@ -74,6 +76,8 @@ export default function AstralDominion({online=false}:{online?:boolean}){
   return()=>{observer.disconnect();window.removeEventListener("resize",fit);root.style.removeProperty("--ad-fit-card-h");};
  },[compactPlaying,lang]);
  const current=s?.players[s.turn],self=online?s?.players[net.room?.seat??-1]:current;
+ const matchKey=online?JSON.stringify([net.room?.code,net.room?.match]):"local:"+localMatch;
+ const feedback=useGemstoneFeedback({game:s,matchKey,online,viewerId:self?.id,connected:!online||net.connected});
  const canAct=!!s&&(!online||!!net.connected&&!net.busy&&self?.id===current?.id);
  const actions=canAct&&s?(online?net.room?.actions??[]:"decks" in s?available(s):[]):[];
  const deckCounts=s?("decks" in s?s.decks.map(d=>d.length):s.deckCounts):[];
@@ -83,7 +87,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const completed=completedOption(options,picked);
  const excess=current?excessTokens(current.tokens):0;
  const reset=()=>{setPicked([]);setInspected(null);setError("");};
- const start=()=>{reset();if(online){net.request("rematch");return;}setState(astralEngine.setup(names.slice(0,count).map((name,i)=>({id:String(i),name:name.trim()||t.player+" "+(i+1)})),Math.random));};
+ const start=()=>{reset();if(online){net.request("rematch");return;}setLocalMatch(n=>n+1);setState(astralEngine.setup(names.slice(0,count).map((name,i)=>({id:String(i),name:name.trim()||t.player+" "+(i+1)})),Math.random));};
  const dispatch=(a:Action)=>{if(!s||!canAct)return;try{dispatchMatchAction<Action>(online?{mode:"online",send:net.action}:{mode:"local",apply:action=>{if("decks" in s)setState(astralEngine.applyAction(s,s.players[s.turn].id,action,Math.random));}},a);reset();}catch{setError("action");}};
  const confirm=()=>{if(!s||!completed||!canAct)return;if(completed.action){dispatch(completed.action);return;}
    if(online){net.action({kind:"returnBatch",colors:picked});reset();return;}
@@ -102,8 +106,9 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const buildAction=inspected?find("build",inspected.id):undefined;
  const reserveAction=inspected?find("seal",inspected.id):undefined;
  return <main ref={tableRef} className={"ad-shell"+(online?" ad-online-match":"")+(s&&s.phase!=="finished"?" ad-compact-match":"")} lang={lang}>
- <header className="ad-header"><div><a href="#/">← {t.library}</a><h1>Gemstone Dynasty</h1></div><div className="ad-header-actions"><div className="ad-language" aria-label="Language"><button lang="en" aria-label="English" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>EN</button><button lang="vi" aria-label="Tiếng Việt" aria-pressed={lang==="vi"} onClick={()=>setLang("vi")}>VI</button></div></div></header>
+ <header className="ad-header"><div><a href="#/">← {t.library}</a><h1>Gemstone Dynasty</h1></div><div className="ad-header-actions"><div className="ad-language" aria-label="Language"><button lang="en" aria-label="English" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>EN</button><button lang="vi" aria-label="Tiếng Việt" aria-pressed={lang==="vi"} onClick={()=>setLang("vi")}>VI</button></div><button type="button" className="ad-sound-toggle" aria-label={lang==="vi"?"Âm thanh":"Sound effects"} aria-pressed={feedback.sound} title={lang==="vi"?"Bật/tắt hiệu ứng âm thanh":"Toggle sound effects"} onClick={feedback.toggleSound}><span aria-hidden="true">{feedback.sound?"🔊":"🔇"}</span><span className="ad-sound-label">{lang==="vi"?(feedback.sound?"Bật":"Tắt"):(feedback.sound?"On":"Off")}</span></button></div></header>
  {online&&!s?<GemstoneLobby net={net} lang={lang}/>:!s||!current||!hand?<section className="ad-setup ad-panel"><div className="ad-hero"/><h2>{t.local}</h2><label>{t.players} <select value={count} onChange={e=>setCount(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><div className="ad-names">{names.slice(0,count).map((n,i)=><label key={i}>{t.player} {i+1}<input maxLength={24} placeholder={t.player+" "+(i+1)} value={n} onChange={e=>setNames(old=>old.map((x,j)=>i===j?e.target.value:x))}/></label>)}</div><button className="ad-primary" onClick={start}>{t.start}</button>{gemstoneServerUrl&&<a className="ad-online-link" href="#/games/gemstone-dynasty/online">{lang==="vi"?"Chơi trực tuyến":"Play online"}</a>}</section>:<>
+ {feedback.turnNotice&&<div className="ad-turn-toast" role="status" data-turn-player={current.id}><span className="ad-turn-toast-mark" aria-hidden="true">◆</span><strong>{online?(lang==="vi"?"ĐẾN LƯỢT BẠN":"YOUR TURN"):(lang==="vi"?"LƯỢT TIẾP THEO":"NEXT TURN")}</strong>{!online&&<span className="ad-turn-toast-name">{current.name}</span>}</div>}
  <div className="ad-match-nav"><div className="ad-toolbar"><span>{t.round} {s.round}{s.finalRound?" · "+t.finalRound:""}</span><strong aria-live="polite">{s.phase==="finished"?t.complete:turnLabel(lang,current.name)}</strong><button disabled={online&&(!net.connected||net.busy)} onClick={()=>{if(window.confirm(online?(lang==="vi"?"Rời phòng?":"Leave room?"):t.endPrompt)){if(online)net.request("leave");else setState(null);reset();}}}>{online?(lang==="vi"?"Rời phòng":"Leave room"):t.newMatch}</button></div>
  {online&&<GemstoneConnectionNotice net={net} lang={lang} inMatch/>}
  </div>
