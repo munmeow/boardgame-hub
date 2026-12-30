@@ -8,7 +8,7 @@ export const guides:Record<GuideKind,Record<Language,Rule[]>>={
  ["Collect gems","Choose gems one at a time, then confirm.","Take 3 different colours (fewer only if fewer are available), or 2 of one colour if at least 4 of that colour are in the bank before taking. Gold cannot be collected directly."],
  ["Purchase a development","Pay its cost after permanent discounts.","Buy a face-up or reserved card. Each matching permanent bonus reduces the cost by one; Gold substitutes for missing gems. You keep the purchased bonus for future turns."],
  ["Reserve a card","Reserve a face-up card or the top card of a deck.","Keep up to 3 reserved cards. Receive 1 Gold if available. Reserving uses your turn; purchase the card on a later turn."],
- ["Finish your turn","Keep at most 10 tokens, including Gold.","Take just one main action each turn. You may collect or reserve while at the limit, but must return excess tokens (including Gold if desired) before ending the turn. Nobles grant 3 VP when your permanent bonuses meet their requirements; choose one if several qualify."],
+ ["Finish your turn","Keep at most 10 gems, counting Gold.","Take just one main action each turn. You may collect or reserve while at the limit, but must return excess gems (including Gold if desired) before ending the turn. Nobles grant 3 VP when your permanent bonuses meet their requirements; choose one if several qualify."],
  ["Win the game","Reaching 15 VP triggers the final round.","Finish the round so everyone has had equal turns. Highest VP wins; ties favour fewer purchased developments. Exact ties share victory. A match also ends if everyone must pass."]
  ],
  vi:[
@@ -16,7 +16,7 @@ export const guides:Record<GuideKind,Record<Language,Rule[]>>={
  ["Lấy đá quý","Chọn từng viên đá rồi xác nhận.","Lấy 3 màu khác nhau (ít hơn nếu kho không đủ màu), hoặc 2 viên cùng màu nếu kho có ít nhất 4 viên màu đó trước khi lấy. Không lấy Vàng trực tiếp."],
  ["Mua thẻ phát triển","Trả chi phí sau khi trừ đá thưởng.","Mua thẻ đang mở hoặc đã đặt trước. Mỗi đá thưởng cùng màu giảm một đơn vị chi phí; Vàng thay thế đá còn thiếu. Đá thưởng được giữ cho các lượt sau."],
  ["Đặt trước thẻ","Chọn thẻ mở hoặc thẻ trên cùng của chồng úp.","Giữ tối đa 3 thẻ đặt trước. Nhận 1 Vàng nếu kho còn. Đặt trước tốn một lượt; có thể mua thẻ đó ở lượt sau."],
- ["Kết thúc lượt","Giữ tối đa 10 token, tính cả Vàng.","Mỗi lượt chỉ thực hiện một hành động chính. Có thể lấy đá hoặc đặt trước khi đầy tay, nhưng phải trả token thừa (kể cả Vàng nếu muốn) trước khi kết thúc lượt. Quý tộc cho 3 VP khi đủ đá thưởng vĩnh viễn; chọn một nếu đủ điều kiện nhiều quý tộc."],
+ ["Kết thúc lượt","Giữ tối đa 10 đá quý, tính cả Vàng.","Mỗi lượt chỉ thực hiện một hành động chính. Có thể lấy đá hoặc đặt trước khi đầy tay, nhưng phải trả đá quý thừa (kể cả Vàng nếu muốn) trước khi kết thúc lượt. Quý tộc cho 3 VP khi đủ đá thưởng vĩnh viễn; chọn một nếu đủ điều kiện nhiều quý tộc."],
  ["Chiến thắng","Đạt 15 VP sẽ kích hoạt vòng cuối.","Chơi hết vòng để mọi người có số lượt bằng nhau. Ai nhiều VP nhất thắng; nếu hòa, người mua ít thẻ phát triển hơn thắng. Hòa hoàn toàn thì đồng hạng. Ván cũng kết thúc nếu mọi người đều buộc bỏ lượt."]
  ]},
  mosaic:{

@@ -13,8 +13,8 @@ describe("Gemstone bilingual UI",()=>{
  it("formats gameplay state without changing numerical values",()=>{
   expect(turnLabel("vi","Mai")).toBe("Lượt: Mai");
   expect(handLabel("vi",13,10)).toContain("13 / 10");
-  expect(returnLabel("en",1)).toBe("Return 1 token");
-  expect(returnLabel("vi",3)).toBe("Trả 3 token");
+  expect(returnLabel("en",1)).toBe("Return 1 gem");
+  expect(returnLabel("vi",3)).toBe("Trả 3 đá quý");
   expect(hiddenLabel("vi",2)).toContain("cấp 2");
   expect(detailLabel("en",3)).toBe("Tier 3 development");
  });
@@ -23,7 +23,7 @@ describe("Gemstone bilingual UI",()=>{
   expect(eventLabel("vi","Mai Anh reserved a face-down tier 3 development and received gold",names)).toBe("Mai Anh đặt trước thẻ úp cấp 3 và nhận Vàng");
   expect(eventLabel("vi","Mai purchased Jewel Hall",names)).toBe("Mai mua Jewel Hall");
   expect(eventLabel("vi","Mai attracted Lord Alden",names)).toBe("Mai đón Lord Alden");
-  expect(eventLabel("vi","Mai returned a token",names)).toBe("Mai trả một token");
+  expect(eventLabel("vi","Mai returned a token",names)).toBe("Mai trả một đá quý");
   expect(eventLabel("vi","Unknown event",names)).toBe("Unknown event");
   expect(eventLabel("en","Mai passed",names)).toBe("Mai passed");
  });

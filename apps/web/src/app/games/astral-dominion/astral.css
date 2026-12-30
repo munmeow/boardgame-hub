@@ -473,3 +473,52 @@
 }
 
 @media(max-width:760px),(pointer:coarse){.ad-shell .ad-connection button{min-height:44px}}
+
+/* Fixed player slots: two or three players do not fill four seats' width. */
+.ad-shell .ad-players.ad-all-players{grid-template-columns:repeat(4,minmax(0,1fr));align-items:start}
+.ad-shell .ad-players.ad-all-players>.ad-panel{grid-column:auto;order:0;min-width:0}
+@media(max-width:760px){
+ .ad-shell .ad-players.ad-all-players{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Portrait nobles: the same parchment face, VP position, full-card art and
+   vertical requirement chips as the development cards. No progress fractions. */
+.ad-shell .ad-nobles-panel[data-noble-count]{
+ --ad-noble-width:clamp(74px,calc(var(--ad-card-h,160px)*.65),110px);
+ display:grid;grid-template-columns:repeat(5,minmax(0,var(--ad-noble-width)));
+ justify-content:start;align-items:start;gap:5px;
+}
+.ad-shell .ad-nobles-panel h2{grid-column:1/-1;margin:0}
+.ad-shell .ad-nobles-panel .ad-noble-card{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+ width:100%;min-width:0;min-height:90px;aspect-ratio:5/7;overflow:hidden;
+ margin:0;padding:4px;gap:3px;border:1px solid #b99a6b;border-radius:6px;
+ background:#f3e9d7 linear-gradient(155deg,#e8d4ac,#f3e9d7);color:#392d22;text-align:left;
+}
+.ad-shell .ad-nobles-panel .ad-noble-card .ad-card-top{
+ position:relative;z-index:2;min-height:0;justify-content:flex-start;gap:0;flex-shrink:0;
+}
+.ad-shell .ad-nobles-panel .ad-noble-card .ad-noble-points{
+ font-size:clamp(11px,calc(var(--ad-card-h,160px)*.085),17px);font-weight:var(--bgh-weight-heavy);color:#392d22;white-space:nowrap;line-height:1.1;
+}
+.ad-shell .ad-nobles-panel .ad-noble-art{
+ --iso-sand:#d7c9a7;--iso-earth:#9e8968;--iso-gold:#c6a15d;--iso-shadow:#463a2e;
+ --iso-light:#d6c9ab;--iso-mid:#b3a27c;--iso-shade:#86744e;--iso-dark:#57472d;--iso-roof:#aa8350;
+ position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;border:0;border-radius:0;background:none;pointer-events:none;overflow:hidden;
+}
+.ad-shell .ad-nobles-panel .ad-noble-art .ad-isometric{
+ position:absolute;display:block;top:14%;left:7%;width:96%;height:83%;overflow:visible;
+}
+.ad-shell .ad-nobles-panel .ad-noble-card .ad-card-footer{margin-top:auto;align-self:flex-start}
+.ad-shell .ad-nobles-panel .ad-noble-card .ad-cost{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;flex-wrap:nowrap;gap:2px}
+.ad-shell .ad-nobles-panel .ad-noble-card .ad-energy{min-width:0;justify-content:space-between;gap:2px;padding:1px 3px;background:#20191cf5;color:#fff7e6;border:1px solid var(--ad-accent);border-radius:4px;font-size:clamp(10px,calc(var(--ad-card-h,160px)*.075),14px);line-height:1}
+.ad-shell .ad-nobles-panel .ad-noble-card .ad-gem{width:clamp(12px,calc(var(--ad-card-h,160px)*.105),19px);height:clamp(12px,calc(var(--ad-card-h,160px)*.105),19px)}
+.ad-shell .ad-nobles-panel .ad-noble-card.ad-noble-available{cursor:pointer;border:2px solid #71b471;box-shadow:0 0 0 2px #7fc27888}
+.ad-shell .ad-nobles-panel .ad-noble-card.ad-noble-available:hover,
+.ad-shell .ad-nobles-panel .ad-noble-card.ad-noble-available:focus-visible{background:#f3e9d7 linear-gradient(155deg,#e8d4ac,#f3e9d7);color:#392d22;border-color:#e0ac5d}
+@media(max-width:760px){
+ .ad-shell .ad-nobles-panel{gap:3px}
+ .ad-shell .ad-nobles-panel .ad-noble-card{padding:3px;gap:2px;min-height:84px}
+ .ad-shell .ad-nobles-panel .ad-noble-card .ad-energy{padding:0 2px;gap:1px;font-size:var(--bgh-text-10)}
+ .ad-shell .ad-nobles-panel .ad-noble-card .ad-gem{width:13px;height:13px}
+}

@@ -125,3 +125,17 @@ export function DevelopmentArt({card}:{card:Structure}){
   </svg>
  </span>;
 }
+
+/** Noble estates use the same original isometric geometry as development cards. */
+export function NobleArt({id}:{id:string}){
+ const [family,edition]=id.slice(1).split("-").map(Number);
+ const variant=Number.isFinite(family)?family:0;
+ const elder=edition===1;
+ return <span className="ad-noble-art" aria-hidden="true">
+  <svg className="ad-isometric" viewBox="0 0 176 146" preserveAspectRatio="xMidYMid meet" focusable="false">
+   <ellipse cx="88" cy="124" rx="67" ry="9" fill="var(--iso-shadow)" opacity=".19"/>
+   <Block x={0} y={0} w={76} d={76} h={5} z={-5} top="sand" left="earth" right="shade"/>
+   {variant%5===0?<g><Tower x={4} y={6} h={elder?43:35}/><Tower x={53} y={8} h={elder?43:35}/><Hall x={17} y={19} w={40} d={32} h={29}/></g>:variant%5===1?<g><Hall x={10} y={10} w={48} d={35} h={elder?36:29}/><Tower x={47} y={45} h={28}/><Block x={10} y={55} w={25} d={8} h={2} top="gold" left="earth" right="shade"/></g>:variant%5===2?<g><Hall x={17} y={8} w={40} d={33} h={32}/><Tower x={4} y={46} h={elder?35:26}/><Tower x={51} y={45} h={elder?35:26}/></g>:variant%5===3?<g><House x={7} y={10} w={35} d={29} h={elder?36:27} style={2}/><Hall x={36} y={36} w={30} d={24} h={22}/><Block x={13} y={53} w={14} d={13} h={3} top="gold"/></g>:<g><Tower x={7} y={7} h={elder?47:38}/><Hall x={22} y={18} w={38} d={33} h={32}/><Tower x={48} y={51} h={25}/></g>}
+  </svg>
+ </span>;
+}
