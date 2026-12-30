@@ -250,7 +250,7 @@
  .ad-online-lobby .bgh-room-top button,.ad-shell .ad-connection button{min-height:44px}
  .ad-online-match .ad-players:not(.ad-all-players) .ad-panel:not(.ad-self) .ad-player-details{display:none}
  .ad-online-match .ad-players .ad-self{grid-column:1/-1;order:-2}
- .ad-online-match .ad-players .ad-self .ad-player-details{display:block}
+ .ad-shell.ad-online-match .ad-players:not(.ad-all-players) .ad-panel.ad-self .ad-player-details{display:block}
  .ad-online-match .ad-players:not(.ad-all-players) .ad-active:not(.ad-self){grid-column:auto;order:-1}
  .ad-online-match #ad-market,.ad-online-match #ad-gem-bank,.ad-online-match #ad-reserved,.ad-online-match #ad-nobles{scroll-margin-top:150px}
  @media(prefers-reduced-motion:reduce){.ad-shell *{scroll-behavior:auto}}
