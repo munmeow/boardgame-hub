@@ -33,7 +33,7 @@ The EN/VI switch is available during setup and play; preference is stored locall
 ## Online Preview integration
 The canonical route is #/games/gemstone-dynasty/online. Reuses RoomEntry, WaitingRoom, useRoomConnection, dispatchMatchAction, MatchResults, PersistentSeatRooms and registerSeatSocket. Supports 2–4 humans, private/public rooms, versioned actions, resume, and a separate gemstone_rooms SQLite table. A player who explicitly leaves or disconnects for 60 seconds forfeits; the match ends with other players ranked normally. No bots or automatic takeover. The server derives private views and available actions, rejecting stale or off-turn commands; multiple returns are atomic.
 
-Deploy the Node 24 Socket.IO backend separately in an isolated Preview environment with its own ROOM_DB_PATH and exact WEB_ORIGINS. Set VITE_GEMSTONE_SERVER_URL on the frontend Preview only. Without this setting the hosted board does not advertise online play; local QA uses localhost:3001. Never use the production backend for Preview QA. Run node --test apps/server/test/gemstone-online.test.mjs after npm ci.
+Deploy the Node 24 Socket.IO backend separately in an isolated Preview environment with its own ROOM_DB_PATH and exact WEB_ORIGINS. Set VITE_GEMSTONE_SERVER_URL on the frontend Preview only. Without this setting the hosted board does not advertise online play; local QA uses localhost:3001. Never use the production backend for Preview QA. After npm ci, run npm run build:gemstone -w @boardgame-hub/server and npm run test:gemstone -w @boardgame-hub/server.
 
 
 ## Release · 2026-12-30
@@ -44,3 +44,6 @@ Deploy the Node 24 Socket.IO backend separately in an isolated Preview environme
 - Released scope: Local human play plus code for Online; the public Online mode remains disabled because VITE_GEMSTONE_SERVER_URL is not set in the production frontend. The actual Socket.IO production backend was not upgraded or tested by this release; no production room DB was modified. AI is not in scope.
 - Previous frontend deployment for rollback: `dpl_BnJ92Q56M7sjMyzcfrPqKmxSkozd` (commit `dc418304f25b895bcaa50ebbae056760da951e94`).
 - Reusable new-game process: [new-game-playbook.md](new-game-playbook.md).
+
+## Render runtime compatibility fix
+The Render service runs Node 22.16.0. Its build passed but runtime rejected the raw `.ts` import (`ERR_UNKNOWN_FILE_EXTENSION`) and kept the old deployment live. The server now compiles the same TypeScript engine and JSON data into `apps/server/dist/gemstone/` during `check:engine`, `prestart`, `predev` and `pretest`. The production start command imports only JavaScript; no game data or rules are changed. CI also starts the real server using Node 22.16.0 and checks `/health`. Production Online remains separately gated by `VITE_GEMSTONE_SERVER_URL`.

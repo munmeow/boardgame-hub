@@ -1,8 +1,8 @@
 import { randomInt } from 'node:crypto';
 import { PersistentSeatRooms } from './room-lifecycle.mjs';
 import { registerSeatSocket } from './room-seat-socket.mjs';
-// Single source of truth: Node 24 loads the existing pure TypeScript engine.
-import {astralEngine,available,excessTokens,results,score} from '../../web/src/app/games/astral-dominion/engine.ts';
+// Build the shared engine to JavaScript before starting the server (including Node 22.16).
+import {astralEngine,available,excessTokens,results,score} from '../dist/gemstone/engine.js';
 
 export class GemstoneRooms extends PersistentSeatRooms {
  constructor(path,{now,rng=()=>randomInt(0,2**32)/2**32}={}) {

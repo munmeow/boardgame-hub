@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {Server} from 'socket.io';
 import {io as connect} from 'socket.io-client';
 import {GemstoneRooms,registerGemstone} from '../src/gemstone-rooms.mjs';
-import {COLORS,total} from '../../web/src/app/games/astral-dominion/engine.ts';
+import {COLORS,total} from '../dist/gemstone/engine.js';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
