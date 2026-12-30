@@ -1,5 +1,5 @@
 /* Phase 7.6 – challenge presentation */
-.spl-challenge-announcement{position:fixed;z-index:55;left:50%;top:25%;transform:translateX(-50%);max-width:90vw;width:max-content;padding:14px 24px;border:1px solid #c8a75c;border-radius:12px;background:#182725f5;color:#f3dc9b;text-align:center;font-weight:800;font-size:clamp(17px,3vw,28px);pointer-events:none;box-shadow:0 6px 22px #0007;overflow-wrap:anywhere;animation:spl-challenge-in .18s ease-out;}
+.spl-challenge-announcement{position:fixed;z-index:55;left:50%;top:25%;transform:translateX(-50%);max-width:90vw;width:max-content;padding:14px 24px;border:1px solid #c8a75c;border-radius:12px;background:#182725f5;color:#f3dc9b;text-align:center;font-weight:var(--bgh-weight-heavy);font-size:clamp(17px,3vw,28px);pointer-events:none;box-shadow:0 6px 22px #0007;overflow-wrap:anywhere;animation:spl-challenge-in .18s ease-out;}
 .spl-challenge-flip,.spl-challenge-still{position:relative;aspect-ratio:2/3;perspective:600px;width:100%;}
 .spl-challenge-back,.spl-challenge-front{position:absolute;inset:0;backface-visibility:hidden;}
 .spl-challenge-flip .spl-challenge-back{animation:spl-challenge-back .7s ease-in-out both;}

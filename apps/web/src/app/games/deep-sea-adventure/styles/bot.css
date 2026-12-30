@@ -44,7 +44,7 @@
 
   color: #7dd3fc;
   font-size: clamp(26px, 4vw, 40px);
-  font-weight: 800;
+  font-weight: var(--bgh-weight-heavy);
   line-height: 1.2;
 }
 
@@ -52,7 +52,7 @@
   margin: 0;
 
   color: #94a3b8;
-  font-size: 14px;
+  font-size: var(--bgh-text-14);
   line-height: 1.5;
 }
 
@@ -102,8 +102,8 @@
   margin: 0;
 
   color: #e2e8f0;
-  font-size: 20px;
-  font-weight: 750;
+  font-size: var(--bgh-text-20);
+  font-weight: var(--bgh-weight-bold);
   line-height: 1.3;
 }
 
@@ -115,8 +115,8 @@
   background: rgba(34, 211, 238, 0.1);
 
   color: #67e8f9;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-bold);
   white-space: nowrap;
 }
 
@@ -164,8 +164,8 @@
   background: var(--player-color);
 
   color: #ffffff;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--bgh-text-12);
+  font-weight: var(--bgh-weight-heavy);
 }
 
 /* =========================================
@@ -192,7 +192,7 @@
 
   color: #e2e8f0;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--bgh-text-13);
   line-height: 1.4;
 }
 
@@ -244,7 +244,7 @@
   background: rgba(239, 68, 68, 0.08);
   color: #f87171;
 
-  font-size: 20px;
+  font-size: var(--bgh-text-20);
   line-height: 1;
 
   cursor: pointer;
@@ -272,7 +272,7 @@
 
 .dsa-enhanced-lobby .dsa-bot-select-row label {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
 }
 
 .dsa-enhanced-lobby
@@ -281,7 +281,7 @@
   min-width: 0;
 
   color: var(--bot-color);
-  font-weight: 700;
+  font-weight: var(--bgh-weight-bold);
 
   border-color: color-mix(
     in srgb,
@@ -353,8 +353,8 @@
   );
 
   color: var(--bot-color);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-heavy);
 }
 
 .dsa-enhanced-lobby .dsa-bot-profile h3 {
@@ -364,8 +364,8 @@
   margin: 0;
 
   color: var(--bot-color);
-  font-size: 16px;
-  font-weight: 750;
+  font-size: var(--bgh-text-16);
+  font-weight: var(--bgh-weight-bold);
   line-height: 1.3;
 }
 
@@ -373,7 +373,7 @@
   margin: 8px 0 0;
 
   color: #a3b5c7;
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
   line-height: 1.6;
 
   overflow-wrap: anywhere;
@@ -389,7 +389,7 @@
   flex-shrink: 0;
   gap: 3px;
 
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
   line-height: 1;
   white-space: nowrap;
 }
@@ -422,8 +422,8 @@
   color: #7dd3fc;
 
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--bgh-text-13);
+  font-weight: var(--bgh-weight-semibold);
 
   cursor: pointer;
 }
@@ -456,8 +456,8 @@
   color: #ffffff;
 
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 750;
+  font-size: var(--bgh-text-14);
+  font-weight: var(--bgh-weight-bold);
 
   cursor: pointer;
 }
@@ -487,8 +487,8 @@
   margin-top: 4px;
 
   color: #67e8f9;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-bold);
   letter-spacing: 1px;
 
   text-transform: uppercase;
@@ -529,7 +529,7 @@
 
   .dsa-enhanced-lobby
   .dsa-lobby-section-heading h2 {
-    font-size: 17px;
+    font-size: var(--bgh-text-17);
   }
 }
 

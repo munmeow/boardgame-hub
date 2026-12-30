@@ -104,8 +104,8 @@
 
   color: #f8fafc;
 
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--bgh-text-10);
+  font-weight: var(--bgh-weight-bold);
 
   white-space: nowrap;
   overflow: hidden;
@@ -453,7 +453,7 @@
   }
 
   .dsa-diver-name {
-    font-size: 9px;
+    font-size: var(--bgh-text-9);
     max-width: 65px;
   }
 
@@ -519,7 +519,7 @@
 .dsa-game--vertical .dsa-diver-name {
   bottom: -10px;
 
-  font-size: 10px;
+  font-size: var(--bgh-text-10);
 
   padding: 3px 7px;
 

@@ -18,9 +18,7 @@
       #030c19);
 
   font-family:
-    Inter,
-    system-ui,
-    sans-serif;
+    var(--bgh-font-sans);
 }
 
 .dsa-game *,
@@ -55,13 +53,13 @@
 
 .dsa-header h1 {
   font-size: clamp(22px, 4vw, 34px);
-  font-weight: 800;
+  font-weight: var(--bgh-weight-heavy);
   letter-spacing: -1px;
 }
 
 .dsa-header p {
   color: #67e8f9;
-  font-size: 14px;
+  font-size: var(--bgh-text-14);
 }
 
 /* ==============================
@@ -81,8 +79,8 @@
 
   color: #f8fafc;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--bgh-text-14);
+  font-weight: var(--bgh-weight-semibold);
 
   cursor: pointer;
 
@@ -138,18 +136,18 @@
 }
 
 .dsa-board-header h2 {
-  font-size: 18px;
+  font-size: var(--bgh-text-18);
 }
 
 .dsa-board-header p {
   margin-bottom: 0;
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
 }
 
 .dsa-board-depth {
   color: #67e8f9;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-bold);
   letter-spacing: 3px;
 }
 
@@ -209,8 +207,8 @@
   transform: translateX(-50%);
 
   color: #7dd3fc90;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--bgh-text-10);
+  font-weight: var(--bgh-weight-semibold);
   white-space: nowrap;
 }
 
@@ -281,8 +279,8 @@
   border: 1px solid #93c5fd70;
 
   color: white;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-bold);
 }
 
 .dsa-chip-blank {
@@ -338,7 +336,7 @@
   border-top: 1px solid #ffffff10;
 
   color: #94a3b8;
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
 }
 
 .dsa-board-legend span {
@@ -392,7 +390,7 @@
 }
 
 .dsa-panel h2 {
-  font-size: 18px;
+  font-size: var(--bgh-text-18);
   margin-bottom: 12px;
 }
 
@@ -546,7 +544,7 @@
 
 .dsa-game th {
   color: #7dd3fc;
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
 }
 
 /* ==============================
@@ -582,7 +580,7 @@
   border: 1px solid #38bdf830;
 
   color: #bae6fd;
-  font-weight: 600;
+  font-weight: var(--bgh-weight-semibold);
 }
 
 /* ==============================
@@ -600,7 +598,7 @@
 
   .dsa-header button {
     padding: 8px 12px;
-    font-size: 12px;
+    font-size: var(--bgh-text-12);
   }
 
   .dsa-board-header {
@@ -608,7 +606,7 @@
   }
 
   .dsa-board-depth {
-    font-size: 9px;
+    font-size: var(--bgh-text-9);
     letter-spacing: 1px;
   }
 
@@ -1052,8 +1050,8 @@
 
   border: 1px solid #93c5fd70;
 
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-heavy);
 }
 
 .dsa-game--vertical .dsa-chip-blank {
@@ -1074,8 +1072,8 @@
 
   color: #bae6fd70;
 
-  font-size: 10px;
-  font-weight: 500;
+  font-size: var(--bgh-text-10);
+  font-weight: var(--bgh-weight-medium);
 }
 
 /* ========================================
@@ -1229,9 +1227,9 @@
 
   margin-bottom: 4px;
 
-  font-size: 10px;
+  font-size: var(--bgh-text-10);
 
-  font-weight: 700;
+  font-weight: var(--bgh-weight-bold);
 
   letter-spacing: 1.5px;
 
@@ -1239,7 +1237,7 @@
 }
 
 .dsa-current-turn h2 {
-  font-size: 20px;
+  font-size: var(--bgh-text-20);
 }
 
 /* ========================================
@@ -1319,7 +1317,7 @@
 .dsa-sidebar-players p {
   margin: 5px 0;
 
-  font-size: 13px;
+  font-size: var(--bgh-text-13);
 }
 
 /* ========================================
@@ -1356,7 +1354,7 @@
 
   padding: 12px;
 
-  font-size: 13px;
+  font-size: var(--bgh-text-13);
 }
 
 .dsa-loading-dot {
@@ -1573,9 +1571,9 @@
 
   white-space: nowrap;
 
-  font-size: 13px;
+  font-size: var(--bgh-text-13);
 
-  font-weight: 700;
+  font-weight: var(--bgh-weight-bold);
 
   color: #f1f5f9;
 }
@@ -1612,17 +1610,17 @@
 .dsa-compact-stat span {
   color: #94a3b8;
 
-  font-size: 10px;
+  font-size: var(--bgh-text-10);
 
-  font-weight: 600;
+  font-weight: var(--bgh-weight-semibold);
 }
 
 .dsa-compact-stat strong {
   color: #f1f5f9;
 
-  font-size: 22px;
+  font-size: var(--bgh-text-22);
 
-  font-weight: 800;
+  font-weight: var(--bgh-weight-heavy);
 
   font-variant-numeric: tabular-nums;
 }
@@ -1831,7 +1829,7 @@
   background: #facc15;
   border: 1px solid #eab308;
   color: #422006;
-  font-weight: 700;
+  font-weight: var(--bgh-weight-bold);
 
   transition:
     background 150ms ease,
@@ -1883,7 +1881,7 @@
   background: #facc15;
   border: 1px solid #eab308;
   color: #422006;
-  font-weight: 700;
+  font-weight: var(--bgh-weight-bold);
 
   transition:
     background 150ms ease,
@@ -1955,8 +1953,8 @@
 .dsa-game--vertical .dsa-sidebar { gap: 8px; top: 8px; max-height: none; overflow: visible; padding: 0; }
 .dsa-game--vertical .dsa-control-card { padding: 10px; }
 .dsa-game--vertical .dsa-current-turn { padding-bottom: 8px; gap: 8px; }
-.dsa-game--vertical .dsa-current-turn h2 { font-size: 17px; overflow-wrap: anywhere; }
-.dsa-game--vertical .dsa-control-card button { min-height: 36px; padding: 7px 6px; font-size: 13px; }
+.dsa-game--vertical .dsa-current-turn h2 { font-size: var(--bgh-text-17); overflow-wrap: anywhere; }
+.dsa-game--vertical .dsa-control-card button { min-height: 36px; padding: 7px 6px; font-size: var(--bgh-text-13); }
 .dsa-game--vertical .dsa-control-card .dsa-panel { margin-top: 8px; }
 .dsa-game--vertical .dsa-control-card .dsa-actions { margin-top: 6px; gap: 6px; }
 .dsa-game--vertical .dsa-oxygen, .dsa-game--vertical .dsa-oxygen-meter { padding: 10px; }
@@ -1974,7 +1972,7 @@
 .dsa-game--vertical .dsa-compact-player { padding: 7px; }
 .dsa-game--vertical .dsa-compact-player-header { margin-bottom: 6px; }
 .dsa-game--vertical .dsa-compact-stat { padding: 4px 2px; gap: 1px; }
-.dsa-game--vertical .dsa-compact-stat strong { font-size: 18px; }
+.dsa-game--vertical .dsa-compact-stat strong { font-size: var(--bgh-text-18); }
 .dsa-game--vertical .dsa-collected-treasures { grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); gap: 2px; margin-top: 6px; padding-top: 5px; max-height: 76px; overflow-y: auto; }
 .dsa-game--vertical .dsa-collected-treasure { max-width: 28px; animation-duration: 250ms; }
 .dsa-cargo-treasures { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; max-height: 75px; overflow-y: auto; }
@@ -1985,10 +1983,10 @@
 .dsa-game--vertical .dsa-dice-face { width: 52px; height: 52px; padding: 7px; }
 .dsa-game--vertical .dsa-dice-stats { gap: 4px; margin: 5px 0; }
 .dsa-game--vertical .dsa-dice-stat { padding: 4px; }
-.dsa-game--vertical .dsa-dice-stat span { font-size: 10px; }
-.dsa-game--vertical .dsa-dice-stat strong { font-size: 16px; }
+.dsa-game--vertical .dsa-dice-stat span { font-size: var(--bgh-text-10); }
+.dsa-game--vertical .dsa-dice-stat strong { font-size: var(--bgh-text-16); }
 .dsa-hold-roll { display: grid; gap: 5px; }
-.dsa-roll-power-label { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; }
+.dsa-roll-power-label { display: flex; justify-content: space-between; font-size: var(--bgh-text-11); color: #94a3b8; }
 .dsa-roll-power { height: 7px; border-radius: 5px; background: #020617; overflow: hidden; }
 .dsa-roll-power > span { display: block; width: 100%; height: 100%; transform-origin: left; background: linear-gradient(90deg,#22d3ee,#facc15,#fb7185); }
 .dsa-game button.dsa-hold-button { touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -2033,8 +2031,8 @@
   .bgh-shell--playing:has(.dsa-game--vertical:not(.dsa-summary-active)) > .bgh-header { flex:0 0 auto; }
   .dsa-game--vertical:not(.dsa-summary-active) { flex:1; min-height:0; height:auto; display:flex; flex-direction:column; padding:5px 8px max(6px,env(safe-area-inset-bottom)); overflow:hidden; }
   .dsa-game--vertical:not(.dsa-summary-active) .dsa-header { flex:0 0 auto; margin:0 0 5px; align-items:center; }
-  .dsa-game--vertical:not(.dsa-summary-active) .dsa-header h1 { font-size:17px; }
-  .dsa-game--vertical:not(.dsa-summary-active) .dsa-header p { font-size:11px; margin:0; }
+  .dsa-game--vertical:not(.dsa-summary-active) .dsa-header h1 { font-size:var(--bgh-text-17); }
+  .dsa-game--vertical:not(.dsa-summary-active) .dsa-header p { font-size:var(--bgh-text-11); margin:0; }
   .dsa-game--vertical:not(.dsa-summary-active) .dsa-header button { min-height:30px; padding:4px 8px; }
   .dsa-game--vertical:not(.dsa-summary-active) .dsa-game-layout { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; gap:5px; align-items:stretch; }
   .dsa-game--vertical:not(.dsa-summary-active) .dsa-main-board { min-height:0; display:flex; flex-direction:column; }
@@ -2046,40 +2044,40 @@
   .dsa-game--vertical .dsa-compact-player { padding:3px; border-radius:6px; box-shadow:none; }
   .dsa-game--vertical .dsa-compact-player-header { gap:3px; margin:0 0 2px; }
   .dsa-game--vertical .dsa-player-color { width:6px; height:6px; }
-  .dsa-game--vertical .dsa-compact-player-name { font-size:10px; }
+  .dsa-game--vertical .dsa-compact-player-name { font-size:var(--bgh-text-10); }
   .dsa-game--vertical .dsa-compact-player-stats { gap:2px; }
   .dsa-game--vertical .dsa-compact-stat { padding:1px; gap:0; }
-  .dsa-game--vertical .dsa-compact-stat span { font-size:9px; }
-  .dsa-game--vertical .dsa-compact-stat strong { font-size:13px; }
+  .dsa-game--vertical .dsa-compact-stat span { font-size:var(--bgh-text-9); }
+  .dsa-game--vertical .dsa-compact-stat strong { font-size:var(--bgh-text-13); }
   .dsa-game--vertical .dsa-collected-treasures,.dsa-game--vertical .dsa-cargo-treasures { max-height:19px; margin-top:2px; padding-top:1px; gap:2px; }
   .dsa-game--vertical .dsa-collected-treasures { grid-template-columns:repeat(auto-fill,minmax(12px,1fr)); }
   .dsa-game--vertical .dsa-cargo-bundle { padding:0; }
   .dsa-game--vertical .dsa-cargo-bundle svg { width:12px; height:12px; }
   .dsa-game--vertical:not(.dsa-summary-active) .dsa-sidebar { min-width:0; gap:4px; max-height:45dvh; overflow-y:auto; overscroll-behavior:contain; }
   .dsa-game--vertical .dsa-oxygen,.dsa-game--vertical .dsa-oxygen-meter { padding:4px 8px; }
-  .dsa-game--vertical .dsa-oxygen-header { margin-bottom:2px; font-size:11px; }
+  .dsa-game--vertical .dsa-oxygen-header { margin-bottom:2px; font-size:var(--bgh-text-11); }
   .dsa-game--vertical .dsa-oxygen-track,.dsa-game--vertical .dsa-oxygen-bar { height:7px; }
   .dsa-game--vertical .dsa-control-card { padding:5px 7px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px 8px; align-items:center; }
   .dsa-game--vertical .dsa-current-turn { grid-column:1/-1; padding:0; border:0; gap:5px; }
   .dsa-game--vertical .dsa-current-turn > div { display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap; }
-  .dsa-game--vertical .dsa-turn-label { margin:0; font-size:9px; letter-spacing:.4px; }
-  .dsa-game--vertical .dsa-current-turn h2 { font-size:13px; }
+  .dsa-game--vertical .dsa-turn-label { margin:0; font-size:var(--bgh-text-9); letter-spacing:.4px; }
+  .dsa-game--vertical .dsa-current-turn h2 { font-size:var(--bgh-text-13); }
   .dsa-game--vertical .dsa-dice-container { margin:0; padding:3px; gap:2px; min-width:0; }
-  .dsa-game--vertical .dsa-dice-heading { font-size:10px; }
+  .dsa-game--vertical .dsa-dice-heading { font-size:var(--bgh-text-10); }
   .dsa-game--vertical .dsa-dice-pair { margin:2px 0; gap:5px; }
   .dsa-game--vertical .dsa-dice-face { width:29px; height:29px; padding:4px; gap:2px; }
   .dsa-game--vertical .dsa-dice-stats { margin:2px 0; gap:2px; }
   .dsa-game--vertical .dsa-dice-stat { padding:2px; min-width:0; }
-  .dsa-game--vertical .dsa-dice-stat span { font-size:8px; }
-  .dsa-game--vertical .dsa-dice-stat strong { font-size:12px; }
-  .dsa-game--vertical .dsa-control-card .dsa-panel,.dsa-game--vertical .dsa-control-card .dsa-action-panel { margin:0; min-width:0; font-size:11px; }
+  .dsa-game--vertical .dsa-dice-stat span { font-size:var(--bgh-text-8); }
+  .dsa-game--vertical .dsa-dice-stat strong { font-size:var(--bgh-text-12); }
+  .dsa-game--vertical .dsa-control-card .dsa-panel,.dsa-game--vertical .dsa-control-card .dsa-action-panel { margin:0; min-width:0; font-size:var(--bgh-text-11); }
   .dsa-game--vertical .dsa-control-card > .dsa-panel:only-of-type { grid-column:1/-1; }
   .dsa-game--vertical .dsa-control-card .dsa-actions { margin:0; gap:3px; }
-  .dsa-game--vertical .dsa-control-card button { min-height:44px; padding:4px 5px; font-size:12px; }
-  .dsa-game--vertical .dsa-control-card .dsa-animation-status,.dsa-game--vertical .dsa-control-card > p { margin:0; padding:3px; font-size:11px; min-height:0; }
-  .dsa-game--vertical .dsa-warning,.dsa-game--vertical .dsa-error { padding:4px 6px; font-size:11px; }
+  .dsa-game--vertical .dsa-control-card button { min-height:44px; padding:4px 5px; font-size:var(--bgh-text-12); }
+  .dsa-game--vertical .dsa-control-card .dsa-animation-status,.dsa-game--vertical .dsa-control-card > p { margin:0; padding:3px; font-size:var(--bgh-text-11); min-height:0; }
+  .dsa-game--vertical .dsa-warning,.dsa-game--vertical .dsa-error { padding:4px 6px; font-size:var(--bgh-text-11); }
   .dsa-game--vertical .dsa-hold-roll { gap:3px; }
-  .dsa-game--vertical .dsa-roll-power-label { font-size:10px; }
+  .dsa-game--vertical .dsa-roll-power-label { font-size:var(--bgh-text-10); }
   .dsa-game--vertical .dsa-roll-power { height:5px; }
   .dsa-game--vertical .dsa-drop-treasure-icon { width:14px; height:14px; }
 }
@@ -2127,9 +2125,9 @@
   .dsa-game--vertical .dsa-player-column { display:grid; grid-row:1; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
   .dsa-game--vertical .dsa-compact-player { padding:4px; }
   .dsa-game--vertical .dsa-compact-player-header { margin-bottom:3px; }
-  .dsa-game--vertical .dsa-compact-player-name { font-size:11px; }
+  .dsa-game--vertical .dsa-compact-player-name { font-size:var(--bgh-text-11); }
   .dsa-game--vertical .dsa-compact-stat { padding:2px; }
-  .dsa-game--vertical .dsa-compact-stat strong { font-size:15px; }
+  .dsa-game--vertical .dsa-compact-stat strong { font-size:var(--bgh-text-15); }
   .dsa-game--vertical .dsa-collected-treasures,.dsa-game--vertical .dsa-cargo-treasures { max-height:32px; }
 }
 

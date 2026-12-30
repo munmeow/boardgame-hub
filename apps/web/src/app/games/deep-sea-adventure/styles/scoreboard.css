@@ -104,8 +104,8 @@
 
 .dsa-result-eyebrow {
   color: #67e8f9;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-bold);
   letter-spacing: 3px;
 }
 
@@ -115,14 +115,14 @@
   color: #f1f5f9;
 
   font-size: clamp(24px, 4vw, 32px);
-  font-weight: 800;
+  font-weight: var(--bgh-weight-heavy);
 
   overflow-wrap: anywhere;
 }
 
 .dsa-result-subtitle {
   color: #94a3b8;
-  font-size: 13px;
+  font-size: var(--bgh-text-13);
 }
 
 .dsa-result-dive-icon {
@@ -140,7 +140,7 @@
   background: #164e6350;
   color: #67e8f9;
 
-  font-size: 32px;
+  font-size: var(--bgh-text-32);
 
   box-shadow: 0 0 24px #22d3ee15;
 }
@@ -176,7 +176,7 @@
 .dsa-result-player-header strong {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: var(--bgh-text-15);
 }
 
 .dsa-result-player-color {
@@ -198,8 +198,8 @@
 
   flex-shrink: 0;
 
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-semibold);
 }
 
 .dsa-result-status--safe {
@@ -228,7 +228,7 @@
 }
 
 .dsa-result-empty {
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
   color: #94a3b8;
 }
 
@@ -297,8 +297,8 @@
 }
 
 .dsa-result-player-points strong {
-  font-size: 26px;
-  font-weight: 800;
+  font-size: var(--bgh-text-26);
+  font-weight: var(--bgh-weight-heavy);
   color: #facc15;
 
   font-variant-numeric: tabular-nums;
@@ -306,7 +306,7 @@
 
 .dsa-result-player-points small {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--bgh-text-11);
 }
 
 /* ========================================
@@ -373,16 +373,16 @@
 .dsa-result-final-label {
   color: #facc15;
 
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--bgh-text-12);
+  font-weight: var(--bgh-weight-bold);
   letter-spacing: 3px;
 }
 
 .dsa-result-winning-score {
-  font-size: 56px;
+  font-size: var(--bgh-text-56);
   line-height: 1.1;
 
-  font-weight: 900;
+  font-weight: var(--bgh-weight-heavy);
   color: #facc15;
 
   text-shadow: 0 0 25px #facc1535;
@@ -441,8 +441,8 @@
   width: 28px;
   flex-shrink: 0;
 
-  font-size: 24px;
-  font-weight: 800;
+  font-size: var(--bgh-text-24);
+  font-weight: var(--bgh-weight-heavy);
   text-align: center;
 
   color: #64748b;
@@ -475,12 +475,12 @@
 
 .dsa-result-ranking-info small {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--bgh-text-11);
 }
 
 .dsa-result-ranking-score {
-  font-size: 26px;
-  font-weight: 800;
+  font-size: var(--bgh-text-26);
+  font-weight: var(--bgh-weight-heavy);
 }
 
 .dsa-result-ranking--winner
@@ -517,8 +517,8 @@
   color: #ffffff;
 
   font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--bgh-text-15);
+  font-weight: var(--bgh-weight-bold);
 
   cursor: pointer;
 
@@ -621,7 +621,7 @@
   }
 
   .dsa-result-player-status {
-    font-size: 10px;
+    font-size: var(--bgh-text-10);
   }
 
   .dsa-result-treasure {
@@ -635,7 +635,7 @@
   }
 
   .dsa-result-winning-score {
-    font-size: 44px;
+    font-size: var(--bgh-text-44);
   }
 }
 

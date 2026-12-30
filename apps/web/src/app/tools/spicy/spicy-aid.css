@@ -14,7 +14,7 @@
 .spicy-panel :is(input, select, button):focus-visible, .spicy-heading a:focus-visible { outline: 2px solid var(--spicy-accent); outline-offset: 2px; }
 .spicy-panel button { cursor: pointer; }
 .spicy-panel button:disabled { opacity: .52; cursor: default; }
-.spicy-panel .spicy-button-primary { background: var(--spicy-accent); border-color: var(--spicy-accent); color: #142331; font-weight: 700; }
+.spicy-panel .spicy-button-primary { background: var(--spicy-accent); border-color: var(--spicy-accent); color: #142331; font-weight: var(--bgh-weight-bold); }
 .spicy-panel .spicy-example { margin: 14px 0 0; font-size: .875rem; }
 .spicy-result { margin-block-start: 12px; border-inline-start: 3px solid var(--spicy-accent); border-radius: 4px; padding: 8px 12px; background: #0a1929; overflow-wrap: anywhere; }
 .spicy-result p { margin: 0; }

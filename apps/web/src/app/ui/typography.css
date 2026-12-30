@@ -1,0 +1,115 @@
+/* Boardgame Hub typography contract. Load once at the web entry point.
+   Inter is served locally under SIL OFL 1.1 (see ../fonts/OFL.txt). */
+@font-face {
+  font-family: "BGH Inter";
+  src: url("../fonts/Inter-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "BGH Inter";
+  src: url("../fonts/Inter-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "BGH Inter";
+  src: url("../fonts/Inter-Italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "BGH Inter";
+  src: url("../fonts/Inter-BoldItalic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --bgh-font-sans: "BGH Inter", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bgh-font-mono: ui-monospace, Consolas, monospace;
+  /* Semantic weights. The bundled static family renders 400/500 as regular
+     and 600–900 as bold. No external font dependency or synthetic faces. */
+  --bgh-weight-regular: 400;
+  --bgh-weight-medium: 500;
+  --bgh-weight-semibold: 600;
+  --bgh-weight-bold: 700;
+  --bgh-weight-heavy: 800;
+
+  --bgh-text-7: 0.4375rem;
+  --bgh-text-8: 0.5rem;
+  --bgh-text-9: 0.5625rem;
+  --bgh-text-10: 0.625rem;
+  --bgh-text-11: 0.6875rem;
+  --bgh-text-12: 0.75rem;
+  --bgh-text-13: 0.8125rem;
+  --bgh-text-14: 0.875rem;
+  --bgh-text-15: 0.9375rem;
+  --bgh-text-16: 1rem;
+  --bgh-text-17: 1.0625rem;
+  --bgh-text-18: 1.125rem;
+  --bgh-text-19: 1.1875rem;
+  --bgh-text-20: 1.25rem;
+  --bgh-text-21: 1.3125rem;
+  --bgh-text-22: 1.375rem;
+  --bgh-text-23: 1.4375rem;
+  --bgh-text-24: 1.5rem;
+  --bgh-text-25: 1.5625rem;
+  --bgh-text-26: 1.625rem;
+  --bgh-text-28: 1.75rem;
+  --bgh-text-30: 1.875rem;
+  --bgh-text-32: 2rem;
+  --bgh-text-36: 2.25rem;
+  --bgh-text-40: 2.5rem;
+  --bgh-text-42: 2.625rem;
+  --bgh-text-44: 2.75rem;
+  --bgh-text-48: 3rem;
+  --bgh-text-56: 3.5rem;
+  --bgh-text-60: 3.75rem;
+  --bgh-text-62: 3.875rem;
+  --bgh-text-64: 4rem;
+  --bgh-text-70: 4.375rem;
+  --bgh-text-82: 5.125rem;
+
+  --bgh-type-caption: var(--bgh-text-12);
+  --bgh-type-label: var(--bgh-text-13);
+  --bgh-type-body: var(--bgh-text-14);
+  --bgh-type-control: var(--bgh-text-14);
+  --bgh-type-section: var(--bgh-text-18);
+  --bgh-type-title: clamp(var(--bgh-text-24), 3vw, var(--bgh-text-36));
+  --bgh-type-display: clamp(var(--bgh-text-32), 5vw, var(--bgh-text-48));
+  --bgh-type-score: clamp(var(--bgh-text-20), 3vw, var(--bgh-text-32));
+  --bgh-leading-tight: 1.15;
+  --bgh-leading-body: 1.5;
+}
+
+html {
+  font-family: var(--bgh-font-sans);
+  font-synthesis: none;
+}
+body {
+  font-family: var(--bgh-font-sans);
+  font-weight: var(--bgh-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+button, input, select, textarea, optgroup, dialog {
+  font-family: inherit;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: inherit;
+  font-weight: var(--bgh-weight-bold);
+}
+/* Shared classes for new game UIs; existing games keep their local responsive
+   sizing and line-height where compact tables or artwork require it. */
+.bgh-type-caption { font-size: var(--bgh-type-caption); line-height: var(--bgh-leading-body); font-weight: var(--bgh-weight-regular); }
+.bgh-type-label { font-size: var(--bgh-type-label); line-height: var(--bgh-leading-tight); font-weight: var(--bgh-weight-semibold); }
+.bgh-type-body { font-size: var(--bgh-type-body); line-height: var(--bgh-leading-body); font-weight: var(--bgh-weight-regular); }
+.bgh-type-control { font-size: var(--bgh-type-control); line-height: var(--bgh-leading-tight); font-weight: var(--bgh-weight-semibold); }
+.bgh-type-section { font-size: var(--bgh-type-section); line-height: var(--bgh-leading-tight); font-weight: var(--bgh-weight-semibold); }
+.bgh-type-title { font-size: var(--bgh-type-title); line-height: var(--bgh-leading-tight); font-weight: var(--bgh-weight-bold); }
+.bgh-type-display { font-size: var(--bgh-type-display); line-height: var(--bgh-leading-tight); font-weight: var(--bgh-weight-bold); }
+.bgh-type-score { font-size: var(--bgh-type-score); line-height: var(--bgh-leading-tight); font-weight: var(--bgh-weight-bold); font-variant-numeric: tabular-nums; }

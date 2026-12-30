@@ -19,8 +19,8 @@
 
 .dsa-dice-heading {
   color: #bae6fd;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--bgh-text-16);
+  font-weight: var(--bgh-weight-bold);
   letter-spacing: 0.5px;
 }
 
@@ -133,12 +133,12 @@
 
 .dsa-dice-stat span {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
 }
 
 .dsa-dice-stat strong {
-  font-size: 25px;
-  font-weight: 800;
+  font-size: var(--bgh-text-25);
+  font-weight: var(--bgh-weight-heavy);
 }
 
 .dsa-dice-penalty {
@@ -199,7 +199,7 @@
   }
 
   .dsa-dice-stat strong {
-    font-size: 20px;
+    font-size: var(--bgh-text-20);
   }
 }
 
@@ -231,9 +231,9 @@
 }
 
 .dsa-sidebar .dsa-dice-heading {
-  font-size: 13px;
+  font-size: var(--bgh-text-13);
 
-  font-weight: 600;
+  font-weight: var(--bgh-weight-semibold);
 }
 
 .dsa-sidebar .dsa-dice-pair {
@@ -274,11 +274,11 @@
 }
 
 .dsa-sidebar .dsa-dice-stat span {
-  font-size: 10px;
+  font-size: var(--bgh-text-10);
 }
 
 .dsa-sidebar .dsa-dice-stat strong {
-  font-size: 22px;
+  font-size: var(--bgh-text-22);
 }
 
 .dsa-sidebar .dsa-dice-penalty {

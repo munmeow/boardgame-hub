@@ -6,6 +6,7 @@
 
 - Tách luật chơi khỏi giao diện, transport và lưu trữ; chỉ có **một engine** cho Local và Online.
 - Tận dụng components, hooks, adapters, theme tokens và công cụ QA có sẵn; không xây lại hệ thống phòng.
+- Typography của game mới phải kế thừa Inter và dùng token/class trong `apps/web/src/app/ui/typography.css`; xem [Design System](standards/02-design-system.md). Không tải font riêng từng game.
 - Thiết kế dữ liệu, artwork, tên, nội dung riêng; ghi nguồn và quyền sử dụng asset. Không tái tạo nguyên một game/thẻ/asset thương mại khác.
 - Local trước, Online sau. AI, tài khoản, xếp hạng và lịch sử chỉ triển khai khi nằm trong phạm vi; không mặc định phải có AI.
 - Giữ ổn định ID game, URL cũ, room protocol, khóa lưu trữ và luật các game đã phát hành.

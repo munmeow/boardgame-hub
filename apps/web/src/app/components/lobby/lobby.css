@@ -48,7 +48,7 @@
 
   color: var(--sl-accent);
   font-size: clamp(26px, 4vw, 40px);
-  font-weight: 800;
+  font-weight: var(--bgh-weight-heavy);
   line-height: 1.2;
 }
 
@@ -56,7 +56,7 @@
   margin: 0;
 
   color: #94a3b8;
-  font-size: 14px;
+  font-size: var(--bgh-text-14);
   line-height: 1.5;
 }
 
@@ -106,8 +106,8 @@
   margin: 0;
 
   color: #e2e8f0;
-  font-size: 20px;
-  font-weight: 750;
+  font-size: var(--bgh-text-20);
+  font-weight: var(--bgh-weight-bold);
   line-height: 1.3;
 }
 
@@ -119,8 +119,8 @@
   background: color-mix(in srgb,var(--sl-accent) 10%,transparent);
 
   color: var(--sl-accent);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-bold);
   white-space: nowrap;
 }
 
@@ -168,8 +168,8 @@
   background: var(--player-color);
 
   color: #ffffff;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--bgh-text-12);
+  font-weight: var(--bgh-weight-heavy);
 }
 
 /* =========================================
@@ -196,7 +196,7 @@
 
   color: #e2e8f0;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--bgh-text-13);
   line-height: 1.4;
 }
 
@@ -248,7 +248,7 @@
   background: rgba(239, 68, 68, 0.08);
   color: #f87171;
 
-  font-size: 20px;
+  font-size: var(--bgh-text-20);
   line-height: 1;
 
   cursor: pointer;
@@ -276,7 +276,7 @@
 
 .shared-lobby .sl-bot-select-row label {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
 }
 
 .shared-lobby
@@ -285,7 +285,7 @@
   min-width: 0;
 
   color: var(--bot-color);
-  font-weight: 700;
+  font-weight: var(--bgh-weight-bold);
 
   border-color: color-mix(
     in srgb,
@@ -357,8 +357,8 @@
   );
 
   color: var(--bot-color);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--bgh-text-11);
+  font-weight: var(--bgh-weight-heavy);
 }
 
 .shared-lobby .sl-bot-profile h3 {
@@ -368,8 +368,8 @@
   margin: 0;
 
   color: var(--bot-color);
-  font-size: 16px;
-  font-weight: 750;
+  font-size: var(--bgh-text-16);
+  font-weight: var(--bgh-weight-bold);
   line-height: 1.3;
 }
 
@@ -377,7 +377,7 @@
   margin: 8px 0 0;
 
   color: #a3b5c7;
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
   line-height: 1.6;
 
   overflow-wrap: anywhere;
@@ -393,7 +393,7 @@
   flex-shrink: 0;
   gap: 3px;
 
-  font-size: 12px;
+  font-size: var(--bgh-text-12);
   line-height: 1;
   white-space: nowrap;
 }
@@ -426,8 +426,8 @@
   color: var(--sl-accent);
 
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--bgh-text-13);
+  font-weight: var(--bgh-weight-semibold);
 
   cursor: pointer;
 }
@@ -460,8 +460,8 @@
   color: #ffffff;
 
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 750;
+  font-size: var(--bgh-text-14);
+  font-weight: var(--bgh-weight-bold);
 
   cursor: pointer;
 }
@@ -516,7 +516,7 @@
 
   .shared-lobby
   .sl-lobby-section-heading h2 {
-    font-size: 17px;
+    font-size: var(--bgh-text-17);
   }
 }
 
@@ -543,15 +543,15 @@
   }
 }
 
-.shared-lobby .sl-back{display:inline-block;margin-bottom:16px;color:var(--sl-accent);text-decoration:none;font-size:14px}.shared-lobby .sl-role{flex:0 0 42px;text-align:center;font-size:12px;color:#a3b5c7}.shared-lobby .sl-extras{margin-top:12px}.shared-lobby .sl-footer{text-align:center;color:#94a3b8;font-size:12px;margin:18px 0 0}.shared-lobby .sl-local{display:flex;align-items:center;gap:8px;font-size:13px;color:#a3b5c7}
+.shared-lobby .sl-back{display:inline-block;margin-bottom:16px;color:var(--sl-accent);text-decoration:none;font-size:var(--bgh-text-14)}.shared-lobby .sl-role{flex:0 0 42px;text-align:center;font-size:var(--bgh-text-12);color:#a3b5c7}.shared-lobby .sl-extras{margin-top:12px}.shared-lobby .sl-footer{text-align:center;color:#94a3b8;font-size:var(--bgh-text-12);margin:18px 0 0}.shared-lobby .sl-local{display:flex;align-items:center;gap:8px;font-size:var(--bgh-text-13);color:#a3b5c7}
 
 /* Compact shared player setup: identical density in all three themes. */
 .shared-lobby .sl-lobby-setup{padding:14px}
 .shared-lobby .sl-lobby-setup .sl-lobby-section-heading{margin-bottom:10px}
 .shared-lobby .sl-lobby-player-list{gap:7px}
 .shared-lobby .sl-lobby-player-card{padding:8px 10px}
-.shared-lobby .sl-lobby-avatar{flex-basis:28px;width:28px;height:28px;font-size:11px}
-.shared-lobby .sl-lobby-player-top input,.shared-lobby .sl-lobby-player-top select,.shared-lobby .sl-bot-select-row select{min-height:32px;padding:5px 8px;font-size:12px}
+.shared-lobby .sl-lobby-avatar{flex-basis:28px;width:28px;height:28px;font-size:var(--bgh-text-11)}
+.shared-lobby .sl-lobby-player-top input,.shared-lobby .sl-lobby-player-top select,.shared-lobby .sl-bot-select-row select{min-height:32px;padding:5px 8px;font-size:var(--bgh-text-12)}
 .shared-lobby .sl-remove-player{height:32px}
 .shared-lobby .sl-bot-select-row{margin-top:6px;padding-top:6px}
 .shared-lobby .sl-add-player-button{margin-top:8px;min-height:34px;padding:6px 10px}

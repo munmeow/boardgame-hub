@@ -20,6 +20,10 @@ The starter is a playable engine contract example, not a published game: two pla
 
 Treat `viewFor` as a projection, not a copy of server state. Explicitly list visible fields and keep secret decks, hands, session references, and future RNG data out of other players’ views. Test at least malformed and off-turn actions, fixed-seed repeatability, ties, round transitions, and both secrecy and end-game conditions. A bot should consume the same player-safe view and pass the same legal-action check as a human.
 
+## Shared typography
+
+The web entry point loads `apps/web/src/app/ui/typography.css`. New screens inherit the locally bundled Inter family. Use the semantic `.bgh-type-*` classes or `--bgh-type-*`, `--bgh-text-*`, and `--bgh-weight-*` tokens. Do not introduce another web font or hardcode a game-specific font stack. Preserve responsive board sizing; consult the [design system](standards/02-design-system.md).
+
 ## Register the game explicitly
 
 1. Add the game definition to `packages/game-core/src/registry.ts`; keep IDs and old links stable. Update registry tests for the new routes. Do not advertise online or local launch buttons until that mode works.
