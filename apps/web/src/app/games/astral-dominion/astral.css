@@ -481,44 +481,60 @@
  .ad-shell .ad-players.ad-all-players{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* Portrait nobles: the same parchment face, VP position, full-card art and
-   vertical requirement chips as the development cards. No progress fractions. */
+/* Square noble cards: same approved parchment face, chess art and solid
+   colored development requirements. A narrow panel wraps rather than stretching
+   squares or shrinking them below a readable size. */
 .ad-shell .ad-nobles-panel[data-noble-count]{
- --ad-noble-width:clamp(74px,calc(var(--ad-card-h,160px)*.65),110px);
- display:grid;grid-template-columns:repeat(5,minmax(0,var(--ad-noble-width)));
- justify-content:start;align-items:start;gap:5px;
+ --ad-noble-width:clamp(80px,calc(var(--ad-card-h,160px)*.65),112px);
+ display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;align-content:flex-start;gap:5px;
 }
-.ad-shell .ad-nobles-panel h2{grid-column:1/-1;margin:0}
+.ad-shell .ad-nobles-panel h2{flex:0 0 100%;margin:0}
 .ad-shell .ad-nobles-panel .ad-noble-card{
- position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
- width:100%;min-width:0;min-height:90px;aspect-ratio:5/7;overflow:hidden;
- margin:0;padding:4px;gap:3px;border:1px solid #b99a6b;border-radius:6px;
+ position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+ flex:0 0 clamp(72px,calc((100% - 20px)/5),var(--ad-noble-width));width:auto;max-width:100%;min-width:0;height:auto;min-height:0;aspect-ratio:1;overflow:hidden;
+ margin:0;padding:4px;gap:2px;border:1px solid #b99a6b;border-radius:6px;
  background:#f3e9d7 linear-gradient(155deg,#e8d4ac,#f3e9d7);color:#392d22;text-align:left;
 }
 .ad-shell .ad-nobles-panel .ad-noble-card .ad-card-top{
  position:relative;z-index:2;min-height:0;justify-content:flex-start;gap:0;flex-shrink:0;
 }
 .ad-shell .ad-nobles-panel .ad-noble-card .ad-noble-points{
- font-size:clamp(11px,calc(var(--ad-card-h,160px)*.085),17px);font-weight:var(--bgh-weight-heavy);color:#392d22;white-space:nowrap;line-height:1.1;
+ font-size:clamp(16px,24cqi,27px);font-weight:var(--bgh-weight-heavy);color:#392d22;white-space:nowrap;line-height:1;
 }
 .ad-shell .ad-nobles-panel .ad-noble-art{
- --iso-sand:#d7c9a7;--iso-earth:#9e8968;--iso-gold:#c6a15d;--iso-shadow:#463a2e;
- --iso-light:#d6c9ab;--iso-mid:#b3a27c;--iso-shade:#86744e;--iso-dark:#57472d;--iso-roof:#aa8350;
- position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;border:0;border-radius:0;background:none;pointer-events:none;overflow:hidden;
+ position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;border:0;border-radius:0;background:none;color:#917044;pointer-events:none;overflow:hidden;
 }
-.ad-shell .ad-nobles-panel .ad-noble-art .ad-isometric{
- position:absolute;display:block;top:14%;left:7%;width:96%;height:83%;overflow:visible;
+.ad-shell .ad-nobles-panel .ad-noble-chess{
+ position:absolute;display:block;top:14%;right:1%;width:76%;height:82%;
 }
 .ad-shell .ad-nobles-panel .ad-noble-card .ad-card-footer{margin-top:auto;align-self:flex-start}
 .ad-shell .ad-nobles-panel .ad-noble-card .ad-cost{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;flex-wrap:nowrap;gap:2px}
-.ad-shell .ad-nobles-panel .ad-noble-card .ad-energy{min-width:0;justify-content:space-between;gap:2px;padding:1px 3px;background:#20191cf5;color:#fff7e6;border:1px solid var(--ad-accent);border-radius:4px;font-size:clamp(10px,calc(var(--ad-card-h,160px)*.075),14px);line-height:1}
-.ad-shell .ad-nobles-panel .ad-noble-card .ad-gem{width:clamp(12px,calc(var(--ad-card-h,160px)*.105),19px);height:clamp(12px,calc(var(--ad-card-h,160px)*.105),19px)}
+.ad-noble-requirement{
+ display:inline-grid;place-items:center;box-sizing:border-box;min-width:22px;min-height:16px;padding:1px 4px;
+ border:1px solid #78644e;border-radius:3px;background:var(--ad-noble-color);color:#fff;
+ font-weight:var(--bgh-weight-bold);font-size:var(--bgh-text-12);line-height:1;font-variant-numeric:tabular-nums;
+}
+.ad-noble-diamond{--ad-noble-color:#efeadc;color:#252321}
+.ad-noble-sapphire{--ad-noble-color:#2854af}
+.ad-noble-emerald{--ad-noble-color:#19763f}
+.ad-noble-ruby{--ad-noble-color:#b5252c}
+.ad-noble-onyx{--ad-noble-color:#26242b}
+.ad-shell .ad-noble-card .ad-noble-requirement{
+ width:clamp(19px,27cqi,29px);min-width:0;height:clamp(12px,17cqi,20px);min-height:0;padding:0 2px;
+ font-size:clamp(10px,13cqi,14px);
+}
 .ad-shell .ad-nobles-panel .ad-noble-card.ad-noble-available{cursor:pointer;border:2px solid #71b471;box-shadow:0 0 0 2px #7fc27888}
 .ad-shell .ad-nobles-panel .ad-noble-card.ad-noble-available:hover,
 .ad-shell .ad-nobles-panel .ad-noble-card.ad-noble-available:focus-visible{background:#f3e9d7 linear-gradient(155deg,#e8d4ac,#f3e9d7);color:#392d22;border-color:#e0ac5d}
+/* Numeric-only point labels on all development faces, including reserved cards. */
+.ad-shell .ad-structure .ad-card-top .ad-vp{
+ font-size:var(--bgh-text-26);line-height:1;font-weight:var(--bgh-weight-heavy);
+}
+.ad-shell.ad-compact-match .ad-structure .ad-card-top .ad-vp{
+ font-size:clamp(16px,calc(var(--ad-card-h)*.135),29px);
+}
+.ad-purchased-panel .ad-owned>span>strong{font-size:var(--bgh-text-17)}
 @media(max-width:760px){
- .ad-shell .ad-nobles-panel{gap:3px}
- .ad-shell .ad-nobles-panel .ad-noble-card{padding:3px;gap:2px;min-height:84px}
- .ad-shell .ad-nobles-panel .ad-noble-card .ad-energy{padding:0 2px;gap:1px;font-size:var(--bgh-text-10)}
- .ad-shell .ad-nobles-panel .ad-noble-card .ad-gem{width:13px;height:13px}
+ .ad-shell .ad-nobles-panel[data-noble-count]{gap:3px}
+ .ad-shell .ad-nobles-panel .ad-noble-card{padding:3px}
 }

@@ -66,10 +66,10 @@ def assert_compact_board(page):
             expect(player.locator(f'[data-stat="{stat}"] b')).to_be_visible()
     for noble in page.locator(".ad-nobles-panel .ad-guardian").all():
         expect(noble.locator(".ad-noble-art")).to_be_visible()
-        expect(noble.locator(".ad-noble-points")).to_have_text("3 VP")
-        assert noble.locator("strong").all_text_contents() == ["3 VP"]
-        assert noble.locator(".ad-energy img").count() in (2,3)
-        assert noble.evaluate("""el => [...el.querySelectorAll('.ad-cost .ad-energy')].every(chip => {
+        expect(noble.locator(".ad-noble-points")).to_have_text("3")
+        assert noble.locator("strong").all_text_contents() == ["3"]
+        assert noble.locator(".ad-noble-requirement").count() in (2,3)
+        assert noble.evaluate("""el => [...el.querySelectorAll('.ad-cost .ad-noble-requirement')].every(chip => {
           const r=el.getBoundingClientRect(), c=chip.getBoundingClientRect();
           return c.left >= r.left && c.right <= r.right && c.bottom <= r.bottom + 1;
         })"""), "Noble requirement clipped"
@@ -91,7 +91,7 @@ def assert_card_costs(page):
     for card in actual:
         expected = CARDS_BY_ID[card["id"]]
         assert card["bonus"] == expected["bonus"], (card, expected)
-        assert card["vp"] == (f'{expected["points"]} VP' if expected["points"] > 0 else None), (card, expected)
+        assert card["vp"] == (str(expected["points"]) if expected["points"] > 0 else None), (card, expected)
         assert expected["name"] not in card["text"] and "0 VP" not in card["text"], (card, expected)
         assert card["costs"] == {c: v for c, v in expected["cost"].items() if v > 0}, (card, expected)
     return {CARDS_BY_ID[card["id"]]["name"] for card in actual}

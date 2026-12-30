@@ -126,16 +126,18 @@ export function DevelopmentArt({card}:{card:Structure}){
  </span>;
 }
 
-/** Noble estates use the same original isometric geometry as development cards. */
+/** Minimal bronze chess silhouettes; two nobles share each original motif. */
 export function NobleArt({id}:{id:string}){
- const [family,edition]=id.slice(1).split("-").map(Number);
- const variant=Number.isFinite(family)?family:0;
- const elder=edition===1;
+ const family=Number(id.slice(1).split("-")[0]);
+ const piece=Number.isFinite(family)?family%5:0;
  return <span className="ad-noble-art" aria-hidden="true">
-  <svg className="ad-isometric" viewBox="0 0 176 146" preserveAspectRatio="xMidYMid meet" focusable="false">
-   <ellipse cx="88" cy="124" rx="67" ry="9" fill="var(--iso-shadow)" opacity=".19"/>
-   <Block x={0} y={0} w={76} d={76} h={5} z={-5} top="sand" left="earth" right="shade"/>
-   {variant%5===0?<g><Tower x={4} y={6} h={elder?43:35}/><Tower x={53} y={8} h={elder?43:35}/><Hall x={17} y={19} w={40} d={32} h={29}/></g>:variant%5===1?<g><Hall x={10} y={10} w={48} d={35} h={elder?36:29}/><Tower x={47} y={45} h={28}/><Block x={10} y={55} w={25} d={8} h={2} top="gold" left="earth" right="shade"/></g>:variant%5===2?<g><Hall x={17} y={8} w={40} d={33} h={32}/><Tower x={4} y={46} h={elder?35:26}/><Tower x={51} y={45} h={elder?35:26}/></g>:variant%5===3?<g><House x={7} y={10} w={35} d={29} h={elder?36:27} style={2}/><Hall x={36} y={36} w={30} d={24} h={22}/><Block x={13} y={53} w={14} d={13} h={3} top="gold"/></g>:<g><Tower x={7} y={7} h={elder?47:38}/><Hall x={22} y={18} w={38} d={33} h={32}/><Tower x={48} y={51} h={25}/></g>}
+  <svg viewBox="0 0 100 100" focusable="false" className="ad-noble-chess">
+   <ellipse cx="50" cy="93" rx="33" ry="3.3" fill="#76572f" opacity=".17"/>
+   <g fill="currentColor" strokeLinejoin="round" strokeLinecap="round">
+    {piece===0?<><path d="M24 13h13v12h7V13h12v12h7V13h13v26l-9 7H33l-9-7Z"/><path d="M37 46h26l5 30H32Z"/><path d="M27 75h46v8H27Z"/></>:piece===1?<><path d="M22 73c0-12 6-21 21-28l-15-1-9-9L40 12l12 7 6-10 5 13c17 6 24 20 20 34l-12 20H29Z"/><path d="M50 24c2 5 9 9 17 12l-10 5-10-7Z" fill="#e8d4ac"/><circle cx="43" cy="31" r="2.3" fill="#f7ead3"/><path d="M27 75h46v8H27Z"/></>:piece===2?<><circle cx="50" cy="12" r="5"/><path d="M50 18c4 10 23 23 23 37a23 23 0 0 1-46 0c0-14 19-27 23-37Z"/><path d="m58 30-13 18" fill="none" stroke="#f3e9d7" strokeWidth="4"/><path d="M37 71h26l6 12H31Z"/></>:piece===3?<><circle cx="19" cy="22" r="4.3"/><circle cx="34" cy="15" r="4.3"/><circle cx="50" cy="10" r="5"/><circle cx="66" cy="15" r="4.3"/><circle cx="81" cy="22" r="4.3"/><path d="m19 28 17 17-2-24 16 23 16-23-2 24 17-17-12 37H31Z"/><path d="M32 68h36l5 15H27Z"/></>:<><path d="M46 7h8v9h11v8H54v13h-8V24H35v-8h11Z"/><path d="M50 37c-14-14-35-7-30 11 3 10 16 15 17 25h26c1-10 14-15 17-25 5-18-16-25-30-11Z"/><path d="M32 74h36l5 9H27Z"/></>}
+    <path d="M25 83h50l7 7H18Z"/>
+    <path d="M30 79h40" stroke="#e8d4ac" strokeWidth="1.4" opacity=".7"/>
+   </g>
   </svg>
  </span>;
 }
