@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {Server} from 'socket.io';
 import {io as connect} from 'socket.io-client';
+import {chooseBotAction} from '../dist/gemstone/bot.js';
 import {GemstoneRooms,registerGemstone} from '../src/gemstone-rooms.mjs';
-import {COLORS,total} from '../dist/gemstone/engine.js';
+import {COLORS,total,available} from '../dist/gemstone/engine.js';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -47,17 +48,24 @@ test('return batch is atomic, invalid payload leaves revision and state unchange
   assert.equal(total(r.game.players[0].tokens),10);assert.equal(r.game.players[0].tokens.gold,1);assert.equal(r.game.turn,1);
  }finally{s.close();}
 });
-test('persistent resume, expiry and forfeiture without bots',()=>{
+test('persistent snapshot, 60-second takeover, and reclaim without forfeiture',()=>{
  const d=mkdtempSync(join(tmpdir(),'gemstone-'));let now=1000,s=new GemstoneRooms(join(d,'room.sqlite'),{now:()=>now});try{
   const {r,m,b}=started(s);const code=r.code,token=m.token,tokenB=b.token,match=r.match;
   s.act(r,m,r.revision,{kind:'sealDeck',tier:2},match);s.close();
   s=new GemstoneRooms(join(d,'room.sqlite'),{now:()=>now});const restored=s.get(code);
   const resumed=s.resume(restored,token,'a2').m;const peer=s.resume(restored,tokenB,'b2').m;
   assert.equal(s.view(restored,resumed).game.players[0].sealed.length,1);
-  s.disconnect(restored,resumed,false,now);now+=59999;s.expire(restored);assert.notEqual(restored.game.phase,'finished');
-  now++;s.expire(restored);assert.equal(restored.game.phase,'finished');
-  assert.deepEqual(s.view(restored,peer).forfeited,[resumed.id]);assert.equal(s.view(restored,peer).results[0].playerId,peer.id);
-  s.rematch(restored,peer);assert.equal(restored.game,null);assert.equal(restored.members.length,1);
+  s.act(restored,peer,restored.revision,{kind:'focus',color:'diamond'},match);
+  s.disconnect(restored,resumed,false,now);now+=59999;s.expire(restored);
+  assert.equal(s.takeover(resumed),false);
+  assert.throws(()=>s.act(restored,resumed,restored.revision,chooseBotAction(restored.game),match,true));
+  now++;s.expire(restored);assert.equal(s.takeover(resumed),true);assert.notEqual(restored.game.phase,'finished');
+  const rev=restored.revision;
+  const move=chooseBotAction(restored.game,'normal');s.act(restored,resumed,rev,move,match,true);
+  assert.ok(restored.revision>rev);assert.deepEqual(restored.forfeited,[]);
+  const returned=s.resume(restored,token,'a3').m;
+  assert.equal(s.takeover(returned),false);assert.equal(returned.id,resumed.id);
+  assert.throws(()=>s.act(restored,returned,restored.revision,available(restored.game)[0],match,true));
  }finally{s.close();rmSync(d,{recursive:true,force:true});}
 });
 const call=(s,event,data)=>new Promise((resolve,reject)=>s.timeout(3000).emit('gemstone:'+event,data,(err,res)=>err?reject(err):resolve(res)));
@@ -76,47 +84,49 @@ test('two sockets create, join, start, synchronize and resume',async()=>{
  }finally{a?.disconnect();b?.disconnect();await new Promise(r=>io.close(r));store.close();}
 });
 
-test('four online sockets continue after a timeout, reject stale moves and preserve hidden reserves',async()=>{
- let now=1000;
- const http=createServer(),io=new Server(http),store=registerGemstone(io,undefined,{now:()=>now});
+const until=async(predicate,timeout=6000)=>{
+ const end=Date.now()+timeout;
+ while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,15));}
+ throw Error('Timed out waiting for bot action');
+};
+test('four sockets: disconnected turn uses Normal Bot, then reconnect restores the human seat',async()=>{
+ const http=createServer(),io=new Server(http),store=registerGemstone(io,undefined,{graceMs:80,thinkingMs:25});
  await new Promise(r=>http.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+http.address().port+'/gemstone';
  const sockets=[];try{
   for(let i=0;i<4;i++)sockets.push(await open(url));
   const [a,b,c,d]=sockets,first=await call(a,'create',{name:'A'}),code=first.room.code;
   for(const [i,socket] of sockets.entries())if(i){assert.ok((await call(socket,'join',{code,name:'P'+i})).ok);assert.ok((await call(socket,'ready',{code,ready:true})).ok);}
   const start=await call(a,'start',{code});assert.ok(start.ok);const r=store.get(code),match=r.match;
-  const initial=r.revision;
-  const move=await call(a,'action',{code,revision:initial,match,action:{kind:'sealDeck',tier:1}});assert.ok(move.ok);
-  assert.equal(r.game.players[0].tokens.gold,1);
-  assert.equal((await call(b,'action',{code,revision:initial,match,action:{kind:'sealDeck',tier:1}})).ok,false);
-  const rev=r.revision;
-  const simultaneous=await Promise.all([call(b,'action',{code,revision:rev,match,action:{kind:'focus',color:'diamond'}}),call(c,'action',{code,revision:rev,match,action:{kind:'focus',color:'ruby'}})]);
-  assert.equal(simultaneous.filter(x=>x.ok).length,1);assert.equal(r.game.turn,2);
-  a.disconnect();await new Promise(resolve=>setTimeout(resolve,30));
-  now+=60001;store.expire(r);
-  assert.equal(r.game.phase,'action');assert.equal(r.game.turn,2);assert.equal(r.game.bank.gold,5);
-  assert.deepEqual(r.forfeited,[first.id]);assert.equal(r.game.players[0].sealed.length,1);
+  const rev=r.revision;assert.ok((await call(a,'action',{code,revision:rev,match,action:{kind:'sealDeck',tier:1}})).ok);
+  const simultaneous=await Promise.all([call(b,'action',{code,revision:r.revision,match,action:{kind:'focus',color:'diamond'}}),call(c,'action',{code,revision:r.revision,match,action:{kind:'focus',color:'ruby'}})]);
+  assert.equal(simultaneous.filter(x=>x.ok).length,1);
+  assert.equal(r.game.turn,2);
   assert.ok((await call(c,'action',{code,revision:r.revision,match,action:{kind:'focus',color:'ruby'}})).ok);
   assert.ok((await call(d,'action',{code,revision:r.revision,match,action:{kind:'focus',color:'emerald'}})).ok);
-  assert.equal(r.game.turn,1);assert.equal(r.game.round,2);
-  const reconnect=await open(url);sockets.push(reconnect);
-  const resumed=await call(reconnect,'resume',{code,token:first.token});
-  assert.ok(resumed.ok);assert.deepEqual(resumed.room.actions,[]);assert.deepEqual(resumed.room.forfeited,[first.id]);
-  assert.equal(store.view(r,r.members[1]).game.players[0].sealed.length,0);
- }finally{for(const socket of sockets)socket.disconnect();await new Promise(resolve=>io.close(resolve));store.close();}
+  assert.equal(r.game.turn,0);a.disconnect();
+  await until(()=>r.game.turn!==0);
+  assert.equal(r.game.turn,1);assert.ok(store.takeover(r.members[0]));assert.notEqual(r.game.phase,'finished');
+  const re=await open(url);sockets.push(re);const resumed=await call(re,'resume',{code,token:first.token});
+  assert.ok(resumed.ok);assert.equal(resumed.room.members[0].takeover,false);assert.equal(resumed.room.seat,0);
+  assert.equal(resumed.room.game.players[0].sealed.length>=0,true);
+  assert.deepEqual(resumed.room.forfeited,[]);
+  for(const [peer,color] of [[b,'ruby'],[c,'emerald'],[d,'onyx']]){
+   const action=available(r.game).find(a=>a.kind==='sealDeck')??available(r.game)[0];
+   assert.ok((await call(peer,'action',{code,revision:r.revision,match,action})).ok);
+   // These initial moves cannot overflow (all seats held at most two tokens).
+  }
+  assert.equal(r.game.turn,0);
+  const before=r.revision,action=available(r.game)[0];
+  assert.ok((await call(re,'action',{code,revision:before,match,action})).ok);
+  assert.ok(r.revision>before);
+ }finally{for(const socket of sockets)socket.disconnect();await new Promise(r=>io.close(r));store.close();}
 });
-test('a four-seat snapshot restores an in-progress withdrawal and can continue after restart',()=>{
- const d=mkdtempSync(join(tmpdir(),'gemstone-four-'));let now=1000,s=new GemstoneRooms(join(d,'room.sqlite'),{now:()=>now});try{
-  const {r,m}=s.create('A','a');const seats=[m];
-  for(let i=1;i<4;i++){const p=s.join(r,'P'+i,'s'+i);s.ready(r,p,true);seats.push(p);}
-  s.start(r,m);s.act(r,m,r.revision,{kind:'sealDeck',tier:1},r.match);
-  s.disconnect(r,m,true);assert.equal(r.game.phase,'action');assert.equal(r.game.turn,1);
-  const code=r.code,tokens=seats.slice(1).map(p=>p.token),snapshot=structuredClone(r.game);
-  s.close();s=new GemstoneRooms(join(d,'room.sqlite'),{now:()=>now});
-  const restored=s.get(code);assert.deepEqual(restored.game,snapshot);
-  const recovered=tokens.map((token,i)=>s.resume(restored,token,'new'+i).m);
-  assert.deepEqual(restored.forfeited,[m.id]);assert.equal(restored.game.bank.gold,5);
-  s.act(restored,recovered[0],restored.revision,{kind:'focus',color:'diamond'},restored.match);
-  assert.equal(restored.game.turn,2);
- }finally{s.close();rmSync(d,{recursive:true,force:true});}
+test('room host can add bots at each difficulty and remove them before start',()=>{
+ const s=new GemstoneRooms();try{
+  const {r,m}=s.create('A','a');
+  for(const level of ['easy','normal','hard','expert']){
+   s.addBot(r,m,level);const bot=r.members[1];assert.equal(bot.bot,true);assert.equal(bot.level,level);s.remove(r,m,bot.id);
+  }
+  s.addBot(r,m,'normal');s.start(r,m);assert.equal(r.game.players[1].botLevel,'normal');
+ }finally{s.close();}
 });

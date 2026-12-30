@@ -17,7 +17,7 @@ export function decodeLocalMatch(raw:string|null):State|null{
   if(!s||!Array.isArray(s.players)||s.players.length<2||s.players.length>4||
    !integer(s.turn)||s.turn>=s.players.length||!integer(s.round)||s.round<1||
    !integer(s.consecutivePasses)||typeof s.finalRound!=="boolean"||
-   !["action","return","guardian","finished"].includes(s.phase)||s.withdrawn?.length||
+   !["action","return","guardian","finished"].includes(s.phase)||
    !Array.isArray(s.log)||!s.log.every(x=>typeof x==="string")||!stock(s.bank)||!stock(s.supply))return null;
   const cards=new Set<string>(),guards=new Set<string>(),ids=new Set<string>();
   if(!Array.isArray(s.market)||s.market.length!==3||!Array.isArray(s.decks)||s.decks.length!==3)return null;
@@ -27,7 +27,7 @@ export function decodeLocalMatch(raw:string|null):State|null{
   }
   if(!validCards(s.guardians,nobles,guards))return null;
   for(const [i,p] of s.players.entries()){
-   if(!p||typeof p.id!=="string"||!p.id||ids.has(p.id)||typeof p.name!=="string"||!stock(p.tokens)||
+   if(!p||typeof p.id!=="string"||!p.id||ids.has(p.id)||typeof p.name!=="string"||(p.botLevel!==undefined&&!["easy","normal","hard","expert"].includes(p.botLevel))||!stock(p.tokens)||
       !validCards(p.built,catalog,cards)||!validCards(p.sealed,catalog,cards)||p.sealed.length>3||
       !validCards(p.guardians,nobles,guards))return null;
    ids.add(p.id);

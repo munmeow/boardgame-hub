@@ -17,6 +17,7 @@
     "types": []
   },
   "files": [
-    "../web/src/app/games/astral-dominion/engine.ts"
+    "../web/src/app/games/astral-dominion/engine.ts",
+    "../web/src/app/games/astral-dominion/bot.ts"
   ]
 }

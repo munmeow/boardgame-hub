@@ -18,6 +18,10 @@ async function decide(game, payload) {
       const { chooseAction } = await import('@boardgame-hub/mosaic/bot');
       return chooseAction(payload.game, payload.level);
     }
+    case 'gemstone': {
+      const {chooseBotAction}=await import('../../dist/gemstone/bot.js');
+      return chooseBotAction(payload.game,payload.level);
+    }
     default:
       throw new Error('Unknown bot game: ' + game);
   }
