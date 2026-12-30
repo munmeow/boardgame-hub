@@ -56,6 +56,26 @@ def assert_portrait_cards(page):
         if page.viewport_size["width"] <= 760:
             assert 110 <= d["width"] <= 150 and d["height"] <= 215 and d["scroll"] > d["client"] and d["overflow"] == "auto", d
 
+def assert_mobile_navigation(page):
+    nav = page.locator(".ad-mobile-nav")
+    if page.viewport_size["width"] > 760:
+        expect(nav).not_to_be_visible()
+        return
+    expect(nav).to_be_visible()
+    expect(page.locator(".ad-players .ad-active .ad-player-details")).to_be_visible()
+    opponent = page.locator(".ad-players .ad-panel:not(.ad-active)").first.locator(".ad-player-details")
+    expect(opponent).not_to_be_visible()
+    page.get_by_role("button", name="Show all player details").click()
+    expect(opponent).to_be_visible()
+    page.get_by_role("button", name="Hide other player details").click()
+    expect(opponent).not_to_be_visible()
+    for name, target in [("Market", "ad-market"), ("Reserved", "ad-reserved"), ("Nobles", "ad-nobles"), ("Gems", "ad-gem-bank")]:
+        nav.get_by_role("button", name=name, exact=True).click()
+        heading = page.locator("#" + target + " h2").first
+        expect(heading).to_be_focused()
+        expect(heading).to_be_in_viewport()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Board overflows viewport"
+
 def assert_card_costs(page):
     actual = page.locator(".ad-market .ad-structure").evaluate_all("""cards => cards.map(card => ({
         id: card.dataset.cardId,
@@ -110,6 +130,9 @@ def audit_token_limit(page):
     expect(page.get_by_text("Player 1’s turn")).to_be_visible()
     expect(player.locator(".ad-token-count")).to_have_text("13 / 10 tokens (incl. Gold)")
     expect(page.locator(".ad-overflow")).to_contain_text("Return 3 tokens")
+    if page.viewport_size["width"] <= 760:
+        expect(page.locator("#ad-gem-bank h2")).to_be_focused()
+        expect(page.locator(".ad-mobile-nav").get_by_role("button",name="Return gems")).to_be_visible()
     expect(page.get_by_role("button", name="Reserve face-down tier 2")).to_be_disabled()
     expect(page.get_by_role("button", name="Confirm return")).to_be_disabled()
     for color in ["Gold","Diamond","Ruby"]:
@@ -191,6 +214,7 @@ with sync_playwright() as p:
         assert_gem_images(page)
         assert_card_costs(page)
         assert_portrait_cards(page)
+        assert_mobile_navigation(page)
         expect(page.locator(".ad-players").get_by_text("0 / 15 VP",exact=True)).to_have_count(2)
         expect(page.get_by_role("button",name="Exchange for gold")).to_have_count(0)
         expect(page.get_by_text("Player 1’s turn")).to_be_visible()
@@ -261,5 +285,13 @@ with sync_playwright() as p:
     assert_gem_images(page)
     assert_card_costs(page)
     assert_portrait_cards(page)
+    assert_mobile_navigation(page)
     page.close()
+    for width in (430, 760):
+        page = browser.new_page(viewport={"width":width,"height":900})
+        page.goto("http://localhost:4173/#/games/astral-dominion")
+        page.get_by_role("button",name="Start game").click()
+        assert_mobile_navigation(page)
+        assert_portrait_cards(page)
+        page.close()
     browser.close()

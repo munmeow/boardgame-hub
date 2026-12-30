@@ -145,3 +145,63 @@
 .ad-shell .ad-hand-limit{margin:0 0 10px;font-size:12px;color:#f2d79f}
 
 .ad-overflow{border:1px solid #d7af6a;border-radius:9px;padding:10px;background:#4d3025;color:#ffe7b5;margin-bottom:12px}.ad-overflow strong{font-size:14px;color:#ffe2a2}.ad-shell .ad-overflow p{font-size:12px;color:#fff3dc;margin:5px 0 0;line-height:1.4}.ad-shell .ad-token-overflow{color:#ffbf88}
+
+
+/* Mobile play: keep the current turn and navigation reachable without crowding the cards. */
+.ad-shell .ad-mobile-nav,.ad-shell .ad-player-toggle,.ad-swipe-hint{display:none}
+.ad-player-top h3{min-width:0;overflow-wrap:anywhere}
+.ad-player-top strong{flex-shrink:0}
+.ad-market-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+@media(max-width:760px){
+ .ad-shell{padding:10px;min-width:0}
+ .ad-header{margin-bottom:10px;gap:6px}
+ .ad-header p{font-size:12px;line-height:1.4}
+ .ad-match-nav{position:sticky;top:0;z-index:6;background:#21191c;padding:4px 0 6px;box-shadow:0 5px 12px #21191caa;margin-bottom:8px}
+ .ad-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin:0 0 6px}
+ .ad-toolbar>span{font-size:11px}
+ .ad-toolbar>strong{grid-column:1;grid-row:2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+ .ad-toolbar>button{grid-column:2;grid-row:1 / span 2;min-height:44px;font-size:12px}
+ .ad-shell .ad-mobile-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .ad-shell .ad-mobile-nav button{font-size:11px;line-height:1.15;min-height:44px;padding:4px 2px;white-space:normal}
+ .ad-shell .ad-mobile-nav .ad-required-nav{background:#eac48b;color:#291b20;font-weight:700}
+ #ad-market,#ad-gem-bank,#ad-reserved,#ad-nobles{scroll-margin-top:115px}
+ .ad-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
+ .ad-players .ad-panel{padding:8px;margin:0;min-width:0}
+ .ad-players .ad-active{grid-column:1/-1;order:-1}
+ .ad-players:not(.ad-all-players) .ad-panel:not(.ad-active) .ad-player-details{display:none}
+ .ad-players.ad-all-players .ad-panel{grid-column:1/-1}
+ .ad-player-top{gap:4px;flex-wrap:nowrap}
+ .ad-player-top h3{font-size:12px}
+ .ad-player-top strong{font-size:11px;white-space:nowrap}
+ .ad-player-details .ad-resources{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:6px 0}
+ .ad-player-details .ad-resources>div{min-width:0;gap:1px}
+ .ad-player-details .ad-energy{gap:2px;min-width:0;padding:2px 3px;font-size:11px}
+ .ad-player-details .ad-gem{width:18px;height:18px}
+ .ad-player-details small{font-size:11px}
+ .ad-shell .ad-player-toggle{display:block;margin:0 0 10px;width:100%;min-height:44px;font-size:12px}
+ .ad-panel{padding:10px;margin-bottom:8px}
+ .ad-shell h2{font-size:18px;margin-bottom:8px}
+ .ad-board{gap:8px}
+ .ad-shell .ad-bank{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ .ad-shell .ad-bank-token{min-height:65px;padding:3px 1px;gap:2px;font-size:10px}
+ .ad-bank-token .ad-gem{width:28px;height:28px}
+ .ad-bank-token b{font-size:13px}
+ .ad-bank-token small{font-size:10px;padding:0 3px;right:1px;top:1px}
+ .ad-selection-title{margin:8px 0 5px!important}
+ .ad-picked{margin-bottom:6px}
+ .ad-bank-panel .ad-actions button{min-height:44px}
+ .ad-bank-panel p{font-size:12px}
+ .ad-swipe-hint{display:inline;font-size:11px;color:#d2beb0;white-space:nowrap}
+ .ad-market-cards{grid-auto-columns:clamp(116px,32vw,150px);gap:6px;scroll-padding-inline:3px}
+ .ad-market-cards .ad-structure,.ad-market-cards .ad-deck{scroll-snap-align:start}
+ .ad-shell .ad-sealed{grid-template-columns:repeat(auto-fit,minmax(116px,150px));gap:6px}
+ .ad-shell .ad-dialog{max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+ .ad-dialog .ad-actions button,.ad-shell .ad-dialog-close{min-height:44px}
+}
+@media(max-width:370px){
+ .ad-shell .ad-bank{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ad-shell .ad-bank-token{min-height:58px}
+ .ad-player-details .ad-energy{padding:2px;gap:1px}
+ .ad-player-details .ad-gem{width:16px;height:16px}
+ .ad-player-top{flex-wrap:wrap}
+}

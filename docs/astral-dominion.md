@@ -23,3 +23,6 @@ The ten noble conditions are stored in [nobles.json](../apps/web/src/app/games/a
 Face-down reservations decrease only the chosen deck (not the visible market), share the three-card limit, and keep the card hidden from opponents in engine views. The market is displayed tier 1, tier 2, tier 3.
 
 Original gemstone imagery uses a compact WebP sprite: brilliant diamond, oval ruby, cushion sapphire, step-cut emerald, glossy onyx and gold coin. All gem controls and card costs use the same art.
+
+## Mobile board
+On screens up to 760px, the sticky turn/navigation bar jumps to market, gems, reserved cards and nobles. The current player's resources stay expanded; other players' scores remain visible and their resources can be expanded together. Mandatory token returns and noble choices navigate to their relevant panel. Card illustrations, portrait sizes, vertical costs, data and engine remain unchanged; each market row is horizontally scrollable.
