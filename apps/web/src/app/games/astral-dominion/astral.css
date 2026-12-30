@@ -153,6 +153,9 @@
 @media(max-width:520px){.ad-shell .ad-structure,.ad-shell .ad-deck{padding:5px;gap:4px}.ad-market-cards .ad-structure,.ad-market-cards .ad-deck,.ad-sealed .ad-structure{min-height:174px}.ad-structure .ad-card-top .ad-vp{font-size:16px}.ad-structure .ad-card-top .ad-gem{width:25px;height:25px}.ad-structure .ad-cost .ad-gem{width:23px;height:23px}.ad-structure .ad-cost .ad-energy{padding:2px 4px;font-size:13px}}
 @media(max-width:350px){.ad-shell .ad-structure,.ad-shell .ad-deck{padding:4px}.ad-market-cards .ad-structure,.ad-market-cards .ad-deck,.ad-sealed .ad-structure{min-height:174px}.ad-structure .ad-cost .ad-energy{padding:2px;gap:2px}.ad-structure .ad-cost .ad-gem{width:21px;height:21px}}
 
+/* Fit the rare five-colour cost on narrow phones without clipping any icon. */
+@media(max-width:760px){.ad-shell .ad-market-cards .ad-structure,.ad-shell .ad-market-cards .ad-deck,.ad-shell .ad-sealed .ad-structure{min-height:194px}.ad-shell .ad-market-cards .ad-cost,.ad-shell .ad-sealed .ad-cost{gap:3px}.ad-shell .ad-market-cards .ad-cost .ad-energy,.ad-shell .ad-sealed .ad-cost .ad-energy{padding:1px 4px;gap:3px}.ad-shell .ad-market-cards .ad-cost .ad-gem,.ad-shell .ad-sealed .ad-cost .ad-gem{width:21px;height:21px}}
+
 /* Two-action purchase dialog: only actual payable tokens or remaining required gems. */
 .ad-shell .ad-dialog{max-width:min(360px,92vw);padding:15px}
 .ad-dialog .ad-header{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-bottom:12px}
