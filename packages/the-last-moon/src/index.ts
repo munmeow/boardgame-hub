@@ -1,4 +1,4 @@
-import type { PlayerSpec, RNG } from "@boardgame-hub/game-core";
+import type { PlayerSpec, RNG, GameEngine, DecisionWindow, ResultRow } from "@boardgame-hub/game-core";
 export const inventory = {werewolf:2,minion:1,mason:2,seer:1,robber:1,troublemaker:1,drunk:1,insomniac:1,hunter:1,tanner:1,villager:3} as const;
 export type Role = keyof typeof inventory;
 export const nightOrder = ["werewolf","minion","mason","seer","robber","troublemaker","drunk","insomniac"] as const;
@@ -29,5 +29,102 @@ export function deal(players:readonly PlayerSpec[],rng:RNG,deck:readonly Role[]=
     const j=Math.floor(value*(i+1));
     [cards[i],cards[j]]=[cards[j],cards[i]];
   }
-  return {players:players.map(({id,name})=>({id,name})),cards,original:cards.slice(0,players.length).map(c=>c.role),positions:cards.map(c=>c.id)};
+  return {players:players.map(({id,name})=>({id,name})),cards:[...cards].sort((a,b)=>a.id-b.id),original:cards.slice(0,players.length).map(c=>c.role),positions:cards.map(c=>c.id)};
 }
+
+export type Action = {type:"confirmRole"|"wolfAcknowledge"|"minionAcknowledge"|"masonAcknowledge"|"insomniacAcknowledge"|"skip"|"readyDiscussion"} | {type:"wolfPeek"|"drunkSwap";center:number} | {type:"seerPlayer"|"robberSwap"|"vote";target:string} | {type:"seerCenter";centers:[number,number]} | {type:"troublemakerSwap";targets:[string,string]};
+type Observation = {position:number;role:Role};
+type Phase = "reveal"|"night"|"discussion"|"vote"|"resolve"|"finished";
+export type State = ReturnType<typeof deal> & {phase:Phase;step:number;done:number[];observations:Observation[][];votes:(number|null)[];eliminated:number[];winners:number[];swaps:[number,number][]};
+const roleAt=(s:State,p:number):Role=>s.cards[s.positions[p]].role;
+const seat=(s:State,id:string)=>s.players.findIndex(p=>p.id===id);
+const active=(s:State)=>s.players.map((_,i)=>i).filter(i=>!s.done.includes(i)&&(s.phase!=="night"||s.original[i]===nightOrder[s.step]));
+function decision(s:State):DecisionWindow {
+ if(s.phase==="finished")return {kind:"finished",actors:[]};
+ if(s.phase==="resolve"||!active(s).length)return {kind:"automatic",actors:[]};
+ const actors=active(s).map(i=>s.players[i].id);
+ return {kind:s.phase==="night"&&actors.length===1?"sequential":"simultaneous",actors};
+}
+function legal(s:State,id:string,input:unknown):input is Action{
+ const i=seat(s,id);
+ if(i<0||!active(s).includes(i)||s.phase==="resolve"||s.phase==="finished"||!input||typeof input!=="object"||Array.isArray(input))return false;
+ const a=input as Record<string,unknown>;
+ const keys=(...k:string[])=>Object.keys(a).length===k.length&&k.every(v=>Object.hasOwn(a,v));
+ const simple=(t:string)=>a.type===t&&keys("type");
+ const other=(v:unknown)=>typeof v==="string"&&seat(s,v)>=0&&seat(s,v)!==i;
+ const center=(v:unknown)=>typeof v==="number"&&Number.isInteger(v)&&v>=0&&v<3;
+ const pair=(v:unknown,check:(x:unknown)=>boolean)=>Array.isArray(v)&&v.length===2&&v[0]!==v[1]&&v.every(check);
+ if(s.phase==="reveal")return simple("confirmRole");
+ if(s.phase==="discussion")return simple("readyDiscussion");
+ if(s.phase==="vote")return a.type==="vote"&&keys("type","target")&&other(a.target);
+ switch(nightOrder[s.step]){
+ case "werewolf":return simple("wolfAcknowledge")||(a.type==="wolfPeek"&&keys("type","center")&&center(a.center)&&s.original.filter(r=>r==="werewolf").length===1);
+ case "minion":return simple("minionAcknowledge");
+ case "mason":return simple("masonAcknowledge");
+ case "seer":return simple("skip")||(a.type==="seerPlayer"&&keys("type","target")&&other(a.target))||(a.type==="seerCenter"&&keys("type","centers")&&pair(a.centers,center));
+ case "robber":return simple("skip")||(a.type==="robberSwap"&&keys("type","target")&&other(a.target));
+ case "troublemaker":return simple("skip")||(a.type==="troublemakerSwap"&&keys("type","targets")&&pair(a.targets,other));
+ case "drunk":return a.type==="drunkSwap"&&keys("type","center")&&center(a.center);
+ case "insomniac":return simple("insomniacAcknowledge");
+ default:return false;
+ }
+}
+function progress(s:State):State{
+ if(s.phase==="resolve"||s.phase==="finished"||active(s).length)return s;
+ if(s.phase==="reveal"){s.phase="night";s.step=0;}
+ else if(s.phase==="night"){s.step++;if(s.step===nightOrder.length)s.phase="discussion";}
+ else if(s.phase==="discussion")s.phase="vote";
+ else if(s.phase==="vote")s.phase="resolve";
+ s.done=[];
+ return s.phase==="night"?progress(s):s;
+}
+export function resolveVotes(roles:readonly Role[],votes:readonly number[]){
+ const n=roles.length;
+ if(votes.length!==n||votes.some((v,i)=>!Number.isInteger(v)||v<0||v>=n||v===i))throw new Error("Invalid votes");
+ const counts=roles.map((_,i)=>votes.filter(v=>v===i).length);
+ const max=Math.max(...counts);
+ const dead=new Set(counts.flatMap((v,i)=>v===max&&max>1?[i]:[]));
+ for(const i of [...dead])if(roles[i]==="hunter")dead.add(votes[i]);
+ const wolfPresent=roles.includes("werewolf"),wolfDead=[...dead].some(i=>roles[i]==="werewolf"),tannerDead=[...dead].some(i=>roles[i]==="tanner");
+ const winners=roles.flatMap((r,i)=>{
+ const village=r!=="werewolf"&&r!=="minion"&&r!=="tanner";
+ const win=r==="tanner"?dead.has(i):village?wolfDead||(!wolfPresent&&!dead.size):r==="werewolf"?!wolfDead&&!tannerDead:!tannerDead&&(wolfPresent?!wolfDead:[...dead].some(j=>roles[j]!=="minion"));
+ return win?[i]:[];
+ });
+ return {eliminated:[...dead].sort((a,b)=>a-b),winners};
+}
+export function createEngine(deck?:readonly Role[]){
+ const engine:GameEngine<State,Action,ReturnType<typeof project>>={
+ setup(players,rng){const d=deal(players,rng,deck);return {...d,phase:"reveal",step:0,done:[],observations:players.map(()=>[]),votes:players.map(()=>null),eliminated:[],winners:[],swaps:[]};},
+ decision,isLegalAction:legal,
+ applyAction(s,id,a){
+ if(!legal(s,id,a))throw new Error("Illegal action");
+ const next=structuredClone(s),i=seat(s,id),n=s.players.length;
+ const see=(p:number)=>next.observations[i].push({position:p,role:roleAt(next,p)});
+ const swap=(p:number,q:number)=>{[next.positions[p],next.positions[q]]=[next.positions[q],next.positions[p]];next.swaps.push([p,q]);};
+ switch(a.type){
+ case "wolfAcknowledge":case "wolfPeek":case "minionAcknowledge":case "masonAcknowledge":
+ {const role=a.type==="masonAcknowledge"?"mason":"werewolf";s.original.forEach((r,j)=>{if(r===role&&j!==i)next.observations[i].push({position:j,role:r});});if(a.type==="wolfPeek")see(n+a.center);break;}
+ case "seerPlayer":see(seat(s,a.target));break;
+ case "seerCenter":a.centers.forEach(j=>see(n+j));break;
+ case "robberSwap":swap(i,seat(s,a.target));see(i);break;
+ case "troublemakerSwap":swap(seat(s,a.targets[0]),seat(s,a.targets[1]));break;
+ case "drunkSwap":swap(i,n+a.center);break;
+ case "insomniacAcknowledge":see(i);break;
+ case "vote":next.votes[i]=seat(s,a.target);break;
+ }
+ next.done.push(i);return progress(next);
+ },
+ advance(s){if(decision(s).kind!=="automatic")throw new Error("Not automatic");const next=structuredClone(s);if(next.phase==="resolve"){Object.assign(next,resolveVotes(next.players.map((_,i)=>roleAt(next,i)),next.votes.map(v=>v??-1)));next.phase="finished";return next;}return progress(next);},
+ viewFor:project,
+ results(s):ResultRow[]{return s.phase!=="finished"?[]:s.players.map((p,i)=>({playerId:p.id,score:s.winners.includes(i)?1:0,rank:s.winners.includes(i)?1:1+s.winners.length}));}
+ };
+ return engine;
+}
+function project(s:State,id:string){
+ const i=seat(s,id);if(i<0)throw new Error("Unknown player");
+ const finished=s.phase==="finished";
+ return {viewer:id,players:s.players.map(p=>({...p})),phase:s.phase==="resolve"?"vote":s.phase,deck:s.cards.map(c=>c.role).sort(),originalRole:s.original[i],observations:s.observations[i].map(o=>({...o})),canAct:decision(s).actors.includes(id),ownVote:s.votes[i],discussionReady:s.phase==="discussion"?s.done.length:undefined,
+ ...(finished?{originalRoles:[...s.original],finalRoles:s.positions.map((_,j)=>roleAt(s,j)),votes:[...s.votes],eliminated:[...s.eliminated],winners:[...s.winners],swaps:s.swaps.map(p=>[...p])}:{})};
+}
+export const engine=createEngine();
