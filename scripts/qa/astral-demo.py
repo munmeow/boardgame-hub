@@ -400,6 +400,9 @@ with sync_playwright() as p:
         page.goto("http://localhost:4173/#/games/astral-dominion")
         page.locator(".ad-setup select").select_option("4")
         page.get_by_role("button",name="Start game").click()
+        for gem in ("diamond", "ruby", "sapphire", "emerald", "onyx", "gold"):
+            token = page.locator(".ad-bank-token").filter(has=page.locator(f'img[data-gem="{gem}"]'))
+            expect(token.locator("b")).to_have_text("5" if gem == "gold" else "7")
         assert_compact_board(page)
         assert_portrait_cards(page)
         page.close()

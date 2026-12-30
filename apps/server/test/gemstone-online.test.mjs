@@ -9,6 +9,19 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 function started(s){const {r,m}=s.create('A','a');const b=s.join(r,'B','b');s.ready(r,b,true);s.start(r,m);return {r,m,b};}
+test('online matches initialize the correct bank for two, three and four players',()=>{
+ for(const [count,gems] of [[2,4],[3,5],[4,7]]){
+  const s=new GemstoneRooms();try{
+   const {r,m}=s.create('A','a'),members=[m];
+   for(let i=1;i<count;i++){const member=s.join(r,'Player '+i,'socket-'+i);s.ready(r,member,true);members.push(member);}
+   s.start(r,m);
+   const expected={diamond:gems,ruby:gems,sapphire:gems,emerald:gems,onyx:gems,gold:5};
+   assert.deepEqual(r.game.bank,expected);assert.deepEqual(r.game.supply,expected);
+   assert.equal(total(r.game.bank),gems*5+5);
+   for(const member of members)assert.deepEqual(s.view(r,member).game.bank,expected);
+  }finally{s.close();}
+ }
+});
 test('authoritative moves, hidden reserves, stale revision and capacity',()=>{
  const s=new GemstoneRooms();try{const {r,m,b}=started(s),rev=r.revision;
   assert.throws(()=>s.act(r,b,rev,{kind:'sealDeck',tier:1},r.match));

@@ -12,6 +12,22 @@ describe("Gemstone Dynasty demo",()=>{
   const a=setup(specs(),seed(42));expect(a).toEqual(setup(specs(),seed(42)));expect(a.market.map(m=>m.length)).toEqual([4,4,4]);expect(a.bank.diamond).toBe(4);
   expect(astralEngine.viewFor(a,"0")).not.toHaveProperty("decks");
  });
+ it.each([[2,4],[3,5],[4,7]])("starts %i players with %i tokens per gem color", (players,gems)=>{
+  const state=setup(specs(players),seed(42));
+  const expected={diamond:gems,ruby:gems,sapphire:gems,emerald:gems,onyx:gems,gold:5};
+  expect(state.bank).toEqual(expected);expect(state.supply).toEqual(expected);
+  expect(total(state.bank)).toBe(gems*5+5);
+  expect(state.players.every(p=>total(p.tokens)===0)).toBe(true);
+  expect(astralEngine.viewFor(state,"0").bank).toEqual(expected);
+ });
+ it("allows two matching gem collections from the four-player bank until fewer than four remain",()=>{
+  let state=setup(specs(4),seed(42));
+  const action={kind:"focus",color:"diamond"} as const;
+  state=apply(state,"0",action);expect(state.bank.diamond).toBe(5);
+  expect(legal(state,"1",action)).toBe(true);
+  state=apply(state,"1",action);expect(state.bank.diamond).toBe(3);
+  expect(legal(state,"2",action)).toBe(false);
+ });
  it("keeps the approved tier 2 price configuration for all thirty developments",()=>{
   // Cost signature order is Diamond, Ruby, Sapphire, Emerald, Onyx.
   const expected:Record<string,string[]>={diamond:["02032","23300","05000","04012","05003","60000"],sapphire:["03220","00233","00500","21004","50300","00600"],emerald:["20302","33020","00050","40201","00530","00060"],ruby:["22003","02303","00005","10420","30005","06000"],onyx:["30220","30032","50000","02140","03050","00006"]};

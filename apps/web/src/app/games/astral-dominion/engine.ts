@@ -77,7 +77,7 @@ export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
  if(specs.length<2||specs.length>4||specs.some(p=>!p.id)||new Set(specs.map(p=>p.id)).size!==specs.length)throw Error("Choose 2–4 unique players.");
  const decks=[1,2,3].map(t=>shuffle(CATALOG.filter(c=>c.tier===t),rng));
  const market=decks.map(d=>d.splice(0,4));
- const supply=emptyStock(); for(const c of COLORS)supply[c]=specs.length+2; supply.gold=5;
+ const supply=emptyStock(); const gemsPerColor=specs.length===4?7:specs.length+2; for(const c of COLORS)supply[c]=gemsPerColor; supply.gold=5;
  return {players:specs.map(p=>({id:p.id,name:p.name,tokens:emptyStock(),built:[],sealed:[],guardians:[]})),bank:copy(supply),supply,market,decks,guardians:shuffle(GUARDIANS,rng).slice(0,specs.length+1),turn:0,round:1,finalRound:false,consecutivePasses:0,phase:"action",log:["The jewel market is open."]};
 }
 export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=emptyStock();for(const k of COLORS){const need=Math.max(0,c.cost[k]-b[k]);pay[k]=Math.min(need,p.tokens[k]);pay.gold+=need-pay[k];}return {pay,affordable:pay.gold<=p.tokens.gold};}
