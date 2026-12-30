@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {astralEngine,available,bonuses,COLORS,ENERGIES,eligible,payment,results,score,TARGET,total,LIMIT,excessTokens,type Action,type Energy,type State,type Structure,type Player} from "./engine";
 import {allowedColors,canPick,completedOption,selectionOptions,type SelectionMode} from "./selection";
 import diamondImage from "./gems/diamond.webp";
@@ -53,6 +53,26 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const [picked,setPicked]=useState<Energy[]>([]);
  const [inspected,setInspected]=useState<Structure|null>(null);
  const dialog=useRef<HTMLDialogElement>(null);
+ const tableRef=useRef<HTMLElement>(null);
+ const compactPlaying=!!s&&s.phase!=="finished";
+ useLayoutEffect(()=>{
+  const root=tableRef.current;
+  if(!root||!compactPlaying)return;
+  const board=root.querySelector<HTMLElement>(".ad-board");
+  if(!board)return;
+  const fit=()=>{
+   if(window.innerWidth<=760){root.style.removeProperty("--ad-fit-card-h");return;}
+   const top=board.getBoundingClientRect().top+window.scrollY;
+   const height=Math.floor((window.innerHeight-top-94)/3);
+   root.style.setProperty("--ad-fit-card-h",`${Math.max(100,height)}px`);
+  };
+  fit();
+  const observer=new ResizeObserver(fit);
+  for(const el of root.querySelectorAll(".ad-header,.ad-match-nav,.ad-players"))observer.observe(el);
+  const hubHeader=root.parentElement?.querySelector(".bgh-header");if(hubHeader)observer.observe(hubHeader);
+  window.addEventListener("resize",fit);
+  return()=>{observer.disconnect();window.removeEventListener("resize",fit);root.style.removeProperty("--ad-fit-card-h");};
+ },[compactPlaying,lang]);
  const current=s?.players[s.turn],self=online?s?.players[net.room?.seat??-1]:current;
  const canAct=!!s&&(!online||!!net.connected&&!net.busy&&self?.id===current?.id);
  const actions=canAct&&s?(online?net.room?.actions??[]:"decks" in s?available(s):[]):[];
@@ -81,7 +101,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  },[s?.phase,s?.turn,canAct]);
  const buildAction=inspected?find("build",inspected.id):undefined;
  const reserveAction=inspected?find("seal",inspected.id):undefined;
- return <main className={"ad-shell"+(online?" ad-online-match":"")+(s&&s.phase!=="finished"?" ad-compact-match":"")} lang={lang}>
+ return <main ref={tableRef} className={"ad-shell"+(online?" ad-online-match":"")+(s&&s.phase!=="finished"?" ad-compact-match":"")} lang={lang}>
  <header className="ad-header"><div><a href="#/">← {t.library}</a><h1>Gemstone Dynasty</h1></div><div className="ad-header-actions"><div className="ad-language" aria-label="Language"><button lang="en" aria-label="English" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>EN</button><button lang="vi" aria-label="Tiếng Việt" aria-pressed={lang==="vi"} onClick={()=>setLang("vi")}>VI</button></div></div></header>
  {online&&!s?<GemstoneLobby net={net} lang={lang}/>:!s||!current||!hand?<section className="ad-setup ad-panel"><div className="ad-hero"/><h2>{t.local}</h2><label>{t.players} <select value={count} onChange={e=>setCount(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><div className="ad-names">{names.slice(0,count).map((n,i)=><label key={i}>{t.player} {i+1}<input maxLength={24} placeholder={t.player+" "+(i+1)} value={n} onChange={e=>setNames(old=>old.map((x,j)=>i===j?e.target.value:x))}/></label>)}</div><button className="ad-primary" onClick={start}>{t.start}</button>{gemstoneServerUrl&&<a className="ad-online-link" href="#/games/gemstone-dynasty/online">{lang==="vi"?"Chơi trực tuyến":"Play online"}</a>}</section>:<>
  <div className="ad-match-nav"><div className="ad-toolbar"><span>{t.round} {s.round}{s.finalRound?" · "+t.finalRound:""}</span><strong aria-live="polite">{s.phase==="finished"?t.complete:turnLabel(lang,current.name)}</strong><button disabled={online&&(!net.connected||net.busy)} onClick={()=>{if(window.confirm(online?(lang==="vi"?"Rời phòng?":"Leave room?"):t.endPrompt)){if(online)net.request("leave");else setState(null);reset();}}}>{online?(lang==="vi"?"Rời phòng":"Leave room"):t.newMatch}</button></div>

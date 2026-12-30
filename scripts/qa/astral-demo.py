@@ -76,7 +76,8 @@ def assert_compact_board(page):
     bounds = page.locator(".ad-market-cards").evaluate_all("""rows => rows.map(row => ({left:row.getBoundingClientRect().left,right:row.getBoundingClientRect().right,bottom:row.getBoundingClientRect().bottom,children:row.children.length}))""")
     assert len(bounds) == 3 and all(r["children"] == 5 and r["left"] >= 0 and r["right"] <= page.viewport_size["width"]+1 for r in bounds), bounds
     if page.viewport_size["width"] >= 1024 and page.viewport_size["height"] >= 678:
-        assert page.evaluate("""() => ['.ad-market','#ad-gem-bank','#ad-nobles','#ad-reserved','.ad-players'].every(s => document.querySelector(s).getBoundingClientRect().bottom <= innerHeight + 1)"""), "Core board is below desktop viewport"
+        rects = page.evaluate("""() => Object.fromEntries(['.ad-market','#ad-gem-bank','#ad-nobles','#ad-reserved','.ad-players','.ad-board','.ad-side'].map(s => {const r=document.querySelector(s).getBoundingClientRect();return [s,{top:r.top,bottom:r.bottom,height:r.height}]}))""")
+        assert all(rects[s]["bottom"] <= page.viewport_size["height"] + 1 for s in (".ad-market","#ad-gem-bank","#ad-nobles","#ad-reserved",".ad-players")), (page.viewport_size, rects)
 
 def assert_card_costs(page):
     actual = page.locator(".ad-market .ad-structure").evaluate_all("""cards => cards.map(card => ({

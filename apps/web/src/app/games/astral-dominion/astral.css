@@ -402,11 +402,11 @@
 .ad-compact-match .ad-owned>span{padding:3px 5px;font-size:12px}
 .ad-compact-match .ad-owned .ad-gem{width:20px;height:20px}
 @media(min-width:761px){
- .ad-shell.ad-compact-match{--ad-card-h:clamp(100px,min(calc((100dvh - 260px)/3),calc((100vw - 305px)*7/25)),220px);max-width:none;padding-inline:12px}
+ .ad-shell.ad-compact-match{--ad-card-h:clamp(100px,min(var(--ad-fit-card-h,calc((100dvh - 305px)/3)),calc((100vw - 305px)*7/25)),220px);max-width:none;padding-inline:12px}
  .ad-compact-match .ad-board{grid-template-columns:minmax(0,calc(var(--ad-card-h)*25/7 + 24px)) minmax(0,1fr);justify-content:stretch;gap:12px}
- .ad-compact-match .ad-side{align-self:stretch;grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
+ .ad-compact-match .ad-side{align-self:stretch;min-height:0;grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
  .ad-compact-match .ad-side .ad-panel{padding:8px}
- .ad-compact-match .ad-inventory{align-items:stretch}
+ .ad-compact-match .ad-inventory{align-items:stretch;min-height:0}
  .ad-compact-match h2{font-size:14px}
  .ad-shell.ad-compact-match .ad-bank-token{min-height:clamp(48px,8.2dvh,82px);padding:3px;gap:2px}
  .ad-compact-match .ad-bank-token .ad-gem{width:clamp(25px,4dvh,40px);height:clamp(25px,4dvh,40px)}
