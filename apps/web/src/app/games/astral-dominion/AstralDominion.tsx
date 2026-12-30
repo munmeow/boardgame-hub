@@ -25,13 +25,57 @@ import {labels,GEM_LABELS,LANGUAGE_KEY,loadLanguage,turnLabel,handLabel,returnLa
 const GEM_IMAGES:Record<Energy,string>={diamond:diamondImage,ruby:rubyImage,sapphire:sapphireImage,emerald:emeraldImage,onyx:onyxImage,gold:goldImage};
 function GemArt({color}:{color:Energy}){return <img className="ad-gem" data-gem={color} src={GEM_IMAGES[color]} alt="" aria-hidden="true" draggable={false}/>;}
 function Gem({color,count,lang}:{color:Energy;count?:number;lang:Language}){return <span className={"ad-energy ad-"+color} title={GEM_LABELS[lang][color]}><GemArt color={color}/>{count!==undefined&&<b>{count}</b>}<span className="ad-sr">{GEM_LABELS[lang][color]}</span></span>;}
+function DevelopmentFace({card,lang,showCost=true}:{card:Structure;lang:Language;showCost?:boolean}){
+ return <>
+  <span className="ad-card-top">{card.points>0&&<strong className="ad-vp">{card.points}</strong>}<Gem lang={lang} color={card.bonus}/></span>
+  <DevelopmentArt card={card}/>
+  {showCost&&<span className="ad-card-footer"><span className="ad-cost">{COLORS.filter(c=>card.cost[c]>0).map(c=><Gem lang={lang} key={c} color={c} count={card.cost[c]}/>)}</span></span>}
+ </>;
+}
 function Card({card,inspect,ready,lang}:{card:Structure;inspect:()=>void;ready:boolean;lang:Language}){
  const t=labels[lang];
  return <button className={"ad-structure ad-"+card.bonus+(ready?" ad-affordable":"")} data-card-id={card.id} data-tier={card.tier} onClick={inspect} aria-label={t.inspect+" "+card.name+(ready?" ("+t.affordable+")":"")}>
- <span className="ad-card-top">{card.points>0&&<strong className="ad-vp">{card.points}</strong>}<Gem lang={lang} color={card.bonus}/></span>
- <DevelopmentArt card={card}/>
- <span className="ad-card-footer"><span className="ad-cost">{COLORS.filter(c=>card.cost[c]>0).map(c=><Gem lang={lang} key={c} color={c} count={card.cost[c]}/>)}</span></span>
+  <DevelopmentFace card={card} lang={lang}/>
  </button>;
+}
+function PurchasedDevelopments({cards,lang}:{cards:Structure[];lang:Language}){
+ const [selected,setSelected]=useState<typeof COLORS[number]|null>(null);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const t=labels[lang];
+ const selectedCards=selected?cards.filter(card=>card.bonus===selected):[];
+ useEffect(()=>{
+  const d=dialog.current;
+  if(selected&&d&&!d.open)d.showModal();
+  else if(!selected&&d?.open)d.close();
+ },[selected]);
+ return <section className="ad-panel ad-purchased-panel">
+  <h2>{t.purchasedTitle}</h2>
+  <div className="ad-owned-stacks">
+   {COLORS.map(color=>{
+    const group=cards.filter(card=>card.bonus===color);
+    const description=GEM_LABELS[lang][color]+": "+group.length+" "+(lang==="vi"?"thẻ phát triển":"developments");
+    return <button type="button" key={color} className={"ad-owned-stack ad-owned-stack-"+color} disabled={group.length===0}
+     aria-label={description} aria-haspopup="dialog" title={description} onClick={()=>setSelected(color)}>
+     <span className="ad-owned-count"><GemArt color={color}/><b>{group.length}</b></span>
+     <span className="ad-owned-fan" aria-hidden="true">
+      {group.length===0?<span className="ad-owned-empty"/>:group.slice(-4).map(card=>
+       <span className={"ad-structure ad-"+card.bonus} key={card.id} data-tier={card.tier}>
+        <DevelopmentFace card={card} lang={lang} showCost={false}/>
+       </span>)}
+     </span>
+    </button>;
+   })}
+  </div>
+  <dialog ref={dialog} className="ad-dialog ad-owned-dialog" onClose={()=>setSelected(null)} aria-label={t.purchasedTitle}>
+   {selected&&<><header className="ad-header">
+    <h2><Gem color={selected} lang={lang}/>{GEM_LABELS[lang][selected]} · {selectedCards.length}</h2>
+    <button type="button" className="ad-dialog-close" aria-label={t.close} onClick={()=>dialog.current?.close()}>×</button>
+   </header>
+   <div className="ad-owned-gallery">{selectedCards.map(card=><article className={"ad-structure ad-"+card.bonus} key={card.id} data-tier={card.tier} aria-label={card.name}>
+    <DevelopmentFace card={card} lang={lang}/>
+   </article>)}</div></>}
+  </dialog>
+ </section>;
 }
 function NobleRequirement({color,count,lang}:{color:typeof COLORS[number];count:number;lang:Language}){
  const label=lang==="vi"?count+" thẻ phát triển "+GEM_LABELS[lang][color]:count+" "+GEM_LABELS[lang][color]+" developments";
@@ -186,7 +230,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  {error&&<p role="alert">{error==="return"?t.returnError:t.actionError}</p>}</section>
  <section className="ad-panel ad-nobles-panel" id="ad-nobles" data-noble-count={s.guardians.length}><h2 tabIndex={-1}>{canAct&&s.phase==="guardian"?t.chooseNoble:t.nobles}</h2>{s.guardians.map(g=><NobleCard key={g.id} noble={g} lang={lang} onChoose={canAct&&s.phase==="guardian"&&eligible(s).some(x=>x.id===g.id)?()=>dispatch({kind:"guardian",id:g.id}):undefined}/>)}</section>
  <div className="ad-inventory"><section className="ad-panel" id="ad-reserved"><h2 tabIndex={-1}>{t.reservedTitle}</h2>{hand.sealed.length===0?<p>{t.emptyReserved}</p>:<div className="ad-cards ad-sealed">{hand.sealed.map(card=><Card lang={lang} key={card.id} card={card} ready={!!find("build",card.id)} inspect={()=>setInspected(card)}/>)}</div>}</section>
- <section className="ad-panel ad-purchased-panel"><h2>{t.purchasedTitle}</h2>{hand.built.length?<div className="ad-owned">{hand.built.map(c=><span key={c.id} aria-label={c.name}><Gem lang={lang} color={c.bonus}/>{c.points>0&&<strong>{c.points}</strong>}</span>)}</div>:<p>{t.emptyPurchased}</p>}</section></div></aside></div></>}
+ <PurchasedDevelopments key={matchKey+":"+hand.id} cards={hand.built} lang={lang}/></div></aside></div></>}
 
  <dialog ref={dialog} className="ad-dialog" onCancel={()=>setInspected(null)} onClose={()=>setInspected(null)} aria-labelledby="ad-detail-title">{inspected&&<><header className="ad-header"><h2 id="ad-detail-title">{detailLabel(lang,inspected.tier)}</h2><button className="ad-dialog-close" aria-label={t.close} onClick={()=>setInspected(null)}>×</button></header><PurchaseCost lang={lang} card={inspected} player={hand}/><div className="ad-actions"><button className="ad-primary" disabled={!buildAction} onClick={()=>buildAction&&dispatch(buildAction)}>{t.purchase}</button><button disabled={!reserveAction} onClick={()=>reserveAction&&dispatch(reserveAction)}>{t.reserve}</button></div></>}</dialog>
  </>}

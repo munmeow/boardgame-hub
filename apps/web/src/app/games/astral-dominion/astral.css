@@ -38,7 +38,6 @@
 .ad-hero{aspect-ratio:1.9;height:auto;margin-bottom:18px}
 .ad-noble-art{background-position:100% 100%;width:72px;height:72px;flex-shrink:0}
 .ad-guardian{display:flex;align-items:flex-start;gap:9px;border-color:#705348}.ad-guardian>div:last-child{flex:1;min-width:0;display:grid;gap:6px}.ad-met,.ad-unmet{display:grid;justify-items:center;gap:1px}.ad-met small{color:#a7e2aa}.ad-unmet small{color:#e8c3ae}
-.ad-owned{display:flex;gap:6px;flex-wrap:wrap}.ad-owned>span{display:flex;align-items:center;gap:4px;background:#2a2024;border:1px solid #77583f;border-radius:6px;padding:4px 6px;font-size:var(--bgh-text-12)}
 .ad-dialog{max-width:min(460px,94vw);max-height:90vh;overflow:auto;width:100%;color:#fff2d8;background:#34252a;border:1px solid #caa66d;border-radius:12px;padding:15px;box-shadow:0 15px 50px #0009}.ad-dialog::backdrop{background:#130a10c0}.ad-dialog .ad-header{margin-bottom:8px}.ad-dialog .ad-header h2{margin:0}.ad-dialog p{margin:10px 0}.ad-detail-art{aspect-ratio:2;max-height:180px}.ad-payment{width:100%;border-collapse:collapse;font-size:var(--bgh-text-13)}.ad-payment th,.ad-payment td{text-align:left;padding:5px;border-bottom:1px solid #6a4c41}.ad-payment tbody th{display:flex;gap:5px;align-items:center}.ad-dialog .ad-actions button{flex:1;justify-content:center}
 .ad-hub-cover{background:radial-gradient(ellipse,#836348 0,#4d2b34 50%,#25181e);color:#efd3a0}.ad-hub-cover .ad-hub-star{font-size:var(--bgh-text-64);text-shadow:0 0 20px #efce93}
 @media(max-width:850px){.ad-board{display:flex;flex-direction:column}.ad-side{display:contents}.ad-bank-panel{order:-1}.ad-market{order:0}.ad-side>.ad-panel:last-child{order:1}.ad-shell .ad-bank{grid-template-columns:repeat(6,minmax(0,1fr))}}
@@ -333,9 +332,6 @@
  width:100%;max-width:calc(var(--ad-reserved-w)*3 + 6px);margin:0;
 }
 .ad-shell.ad-compact-match .ad-sealed .ad-structure{max-width:var(--ad-reserved-w);min-height:0;height:auto;aspect-ratio:5/7;align-self:start}
-.ad-compact-match .ad-owned{gap:3px;max-height:85px;overflow:auto}
-.ad-compact-match .ad-owned>span{padding:2px 3px;font-size:var(--bgh-text-10);gap:1px}
-.ad-compact-match .ad-owned .ad-gem{width:15px;height:15px}
 .ad-compact-match>.ad-event-log{margin:0;padding:3px 7px;font-size:var(--bgh-text-11)}
 .ad-compact-match>.ad-event-log summary{min-height:0;line-height:1.4}
 .ad-compact-match .ad-log{margin:4px 0;max-height:100px;overflow:auto}
@@ -395,9 +391,6 @@
 .ad-compact-match .ad-guardian .ad-met small{font-weight:var(--bgh-weight-bold)}
 .ad-compact-match .ad-guardian button{min-height:30px;font-size:var(--bgh-text-12)}
 .ad-compact-match .ad-inventory>.ad-panel{min-width:0}
-.ad-compact-match .ad-owned{max-height:140px}
-.ad-compact-match .ad-owned>span{padding:3px 5px;font-size:var(--bgh-text-12)}
-.ad-compact-match .ad-owned .ad-gem{width:20px;height:20px}
 @media(min-width:761px){
  .ad-shell.ad-compact-match{--ad-card-h:clamp(100px,min(var(--ad-fit-card-h,calc((100dvh - 305px)/3)),calc((100vw - 305px)*7/25)),220px);max-width:none;padding-inline:12px}
  .ad-compact-match .ad-board{grid-template-columns:minmax(0,calc(var(--ad-card-h)*25/7 + 24px)) minmax(0,1fr);justify-content:stretch;gap:12px}
@@ -414,7 +407,6 @@
  .ad-compact-match .ad-nobles-panel[data-noble-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ad-compact-match .ad-nobles-panel[data-noble-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
  .ad-compact-match .ad-nobles-panel[data-noble-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
- .ad-compact-match .ad-owned{max-height:clamp(85px,20dvh,180px)}
 }
 @media(min-width:1200px){
  .ad-compact-match .ad-players:has(>article:nth-child(4)) .ad-player-stat{padding-inline:2px;gap:2px}
@@ -536,7 +528,6 @@
 .ad-shell.ad-compact-match .ad-structure .ad-card-top .ad-vp{
  font-size:clamp(16px,calc(var(--ad-card-h)*.135),29px);
 }
-.ad-purchased-panel .ad-owned>span>strong{font-size:var(--bgh-text-17)}
 @media(max-width:760px){
  .ad-shell .ad-nobles-panel[data-noble-count]{gap:3px}
  .ad-shell .ad-nobles-panel .ad-noble-card{padding:3px}
@@ -559,4 +550,66 @@
  .ad-shell.ad-compact-match .ad-inventory>.ad-panel{
   min-height:0;overflow:auto;scrollbar-width:thin;
  }
+}
+
+/* Purchased developments: five fixed colour lanes, bounded card fans and
+   a full read-only gallery. The visible fan shows only the latest four cards;
+   the count and gallery always use the entire purchased collection. */
+.ad-shell .ad-inventory{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr);gap:5px;min-width:0}
+.ad-purchased-panel{min-width:0}
+.ad-shell .ad-owned-stacks{
+ --ad-owned-width:clamp(42px,calc(var(--ad-market-card-width,100px)*.65),76px);
+ --ad-owned-step:clamp(12px,1.7dvh,17px);
+ display:grid;grid-template-columns:repeat(5,minmax(34px,var(--ad-owned-width)));
+ align-items:start;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:1px 1px 3px;
+}
+.ad-shell .ad-owned-stack{
+ display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;min-height:0;
+ margin:0;padding:0;border:0;background:transparent;border-radius:4px;
+}
+.ad-shell .ad-owned-stack:hover:not(:disabled){background:transparent}
+.ad-shell .ad-owned-stack:disabled{opacity:1;cursor:default}
+.ad-owned-stack-diamond{--ad-stack-color:#e5dfd1;--ad-stack-text:#29252a}
+.ad-owned-stack-ruby{--ad-stack-color:#ae2636;--ad-stack-text:#fff}
+.ad-owned-stack-sapphire{--ad-stack-color:#2c52a7;--ad-stack-text:#fff}
+.ad-owned-stack-emerald{--ad-stack-color:#206f45;--ad-stack-text:#fff}
+.ad-owned-stack-onyx{--ad-stack-color:#302d35;--ad-stack-text:#fff}
+.ad-owned-count{
+ display:flex;align-items:center;justify-content:center;gap:3px;min-height:22px;
+ padding:2px;border-radius:4px;border:1px solid #b79a74;background:var(--ad-stack-color);
+ color:var(--ad-stack-text);font-size:var(--bgh-text-14);line-height:1.1;font-variant-numeric:tabular-nums;
+}
+.ad-owned-count .ad-gem{width:13px;height:13px;flex-shrink:0}
+.ad-owned-fan{display:flex;flex-direction:column;width:100%;min-width:0;isolation:isolate}
+.ad-owned-empty{width:100%;aspect-ratio:5/7;border:1px dashed #826a55;border-radius:4px;opacity:.5}
+.ad-shell .ad-owned-fan .ad-structure{
+ width:100%;min-width:0;min-height:0;height:auto;aspect-ratio:5/7;
+ flex-shrink:0;padding:2px;gap:0;border-width:1px;border-radius:4px;
+ box-shadow:0 -1px 2px #35241645;pointer-events:none;container-type:inline-size;
+}
+.ad-shell .ad-owned-fan .ad-structure+.ad-structure{margin-top:calc(var(--ad-owned-step) - 140%)}
+.ad-shell .ad-owned-fan .ad-card-top{min-height:0;gap:0}
+.ad-shell .ad-owned-fan .ad-card-top .ad-vp{font-size:clamp(10px,25cqi,14px);line-height:1}
+.ad-shell .ad-owned-fan .ad-card-top .ad-energy{min-width:0;padding:0 1px;border-radius:3px;gap:0}
+.ad-shell .ad-owned-fan .ad-card-top .ad-gem{width:clamp(8px,24cqi,13px);height:clamp(8px,24cqi,13px)}
+.ad-shell .ad-owned-dialog{max-width:min(680px,94vw);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+.ad-owned-dialog .ad-header h2{display:flex;align-items:center;gap:7px}
+.ad-owned-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:8px}
+.ad-shell .ad-owned-gallery .ad-structure{
+ width:100%;max-width:156px;min-height:0;height:auto;aspect-ratio:5/7;padding:4px;gap:2px;border-radius:6px;cursor:default
+}
+.ad-shell .ad-owned-gallery .ad-card-top{min-height:0;gap:1px}
+.ad-shell .ad-owned-gallery .ad-card-top .ad-vp{font-size:var(--bgh-text-22)}
+.ad-shell .ad-owned-gallery .ad-card-top .ad-gem{width:20px;height:20px}
+.ad-shell .ad-owned-gallery .ad-cost{gap:2px}
+.ad-shell .ad-owned-gallery .ad-cost .ad-energy{padding:0 3px;font-size:var(--bgh-text-12);gap:2px}
+.ad-shell .ad-owned-gallery .ad-cost .ad-gem{width:17px;height:17px}
+@media(max-width:760px){
+ .ad-shell .ad-inventory{grid-template-columns:minmax(0,3fr) minmax(0,5fr)}
+ .ad-shell .ad-owned-stacks{--ad-owned-step:12px;gap:3px;grid-template-columns:repeat(5,minmax(30px,var(--ad-owned-width)))}
+ .ad-owned-count{gap:2px;font-size:var(--bgh-text-12)}
+ .ad-owned-count .ad-gem{width:10px;height:10px}
+}
+@media(max-width:500px){
+ .ad-shell .ad-inventory{grid-template-columns:minmax(0,1fr)}
 }
