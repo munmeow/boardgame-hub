@@ -40,7 +40,14 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
     };
     for(const [event,fn] of Object.entries(handlers)) handle(event,d=>{
       const [r,m]=current(d);
-      fn(r,m,d); publish(r);
+      const before=r.revision;
+      try { fn(r,m,d); }
+      catch(error) {
+        // An expiry may have advanced the room while rejecting a stale action.
+        if(r.revision!==before)publish(r);
+        throw error;
+      }
+      publish(r);
       return {room:store.view(r,m)};
     });
     handle('leave',d=>{const [r,m]=current(d);store.disconnect(r,m,true);publish(r); return {};});

@@ -29,10 +29,10 @@ export function detailLabel(lang:Language,tier:number){return lang==="vi"?`Thẻ
 export function eventLabel(lang:Language,entry:string,names:readonly string[]){
  if(lang==="en")return entry;
  if(entry==="The jewel market is open.")return "Chợ đá quý đã mở.";
- const name=[...names].sort((a,b)=>b.length-a.length).find(n=>entry.startsWith(n+" ")&&/^(collected |reserved |returned |passed$|purchased |attracted )/.test(entry.slice(n.length+1)));
+ const name=[...names].sort((a,b)=>b.length-a.length).find(n=>entry.startsWith(n+" ")&&/^(collected |reserved |returned |passed$|forfeited$|purchased |attracted )/.test(entry.slice(n.length+1)));
  if(!name)return entry;
  const action=entry.slice(name.length+1);
- const simple:Record<string,string>={"collected gemstones":"lấy đá quý","collected two matching gemstones":"lấy hai đá cùng màu","reserved a development and received gold":"đặt trước thẻ và nhận Vàng","reserved a development":"đặt trước thẻ","returned a token":"trả một token","passed":"bỏ lượt"};
+ const simple:Record<string,string>={"collected gemstones":"lấy đá quý","collected two matching gemstones":"lấy hai đá cùng màu","reserved a development and received gold":"đặt trước thẻ và nhận Vàng","reserved a development":"đặt trước thẻ","returned a token":"trả một token","passed":"bỏ lượt","forfeited":"bỏ cuộc"};
  if(simple[action])return name+" "+simple[action];
  const hidden=action.match(/^reserved a face-down tier ([1-3]) development( and received gold)?$/);
  if(hidden)return name+" đặt trước thẻ úp cấp "+hidden[1]+(hidden[2]?" và nhận Vàng":"");

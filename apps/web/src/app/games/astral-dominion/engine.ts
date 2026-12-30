@@ -16,7 +16,7 @@ type Cost = Record<Color, number>;
 export type Structure = {id:string; name:string; tier:number; bonus:Color; points:number; cost:Cost};
 export type Guardian = {id:string; name:string; points:number; cost:Cost};
 export type Player = {id:string; name:string; tokens:Stock; built:Structure[]; sealed:Structure[]; guardians:Guardian[]};
-export type State = {players:Player[]; bank:Stock; supply:Stock; market:Structure[][]; decks:Structure[][]; guardians:Guardian[]; turn:number; round:number; finalRound:boolean; consecutivePasses:number; endReason?:"target"|"stalemate"; phase:"action"|"return"|"guardian"|"finished"; log:string[]};
+export type State = {players:Player[]; bank:Stock; supply:Stock; market:Structure[][]; decks:Structure[][]; guardians:Guardian[]; turn:number; round:number; finalRound:boolean; consecutivePasses:number; endReason?:"target"|"stalemate"|"forfeit"; withdrawn?:string[]; phase:"action"|"return"|"guardian"|"finished"; log:string[]};
 export type Action = {kind:"gather"; colors:Color[]} | {kind:"focus"; color:Color} | {kind:"seal"; id:string} | {kind:"sealDeck"; tier:number} | {kind:"build"; id:string} | {kind:"return"; color:Energy} | {kind:"guardian"; id:string} | {kind:"pass"};
 export type View = Omit<State,"decks"|"players"> & {players:(Player & {sealedCount:number})[]; deckCounts:number[]};
 const emptyCost = ():Cost => ({diamond:0,ruby:0,sapphire:0,emerald:0,onyx:0});
@@ -83,7 +83,7 @@ export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
 export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=emptyStock();for(const k of COLORS){const need=Math.max(0,c.cost[k]-b[k]);pay[k]=Math.min(need,p.tokens[k]);pay.gold+=need-pay[k];}return {pay,affordable:pay.gold<=p.tokens.gold};}
 export function eligible(s:Pick<State,"players"|"turn"|"guardians">){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
 export function available(s:State):Action[]{
- const p=s.players[s.turn];if(s.phase==="finished")return [];
+ const p=s.players[s.turn];if(s.phase==="finished"||s.withdrawn?.includes(p.id))return [];
  // Overflow is resolved during this turn, before any other action or noble.
  if(s.phase==="return"||excessTokens(p.tokens)>0)return excessTokens(p.tokens)>0?ENERGIES.filter(c=>p.tokens[c]>0).map(color=>({kind:"return",color})):[];
  if(s.phase==="guardian")return eligible(s).map(g=>({kind:"guardian",id:g.id}));
@@ -109,14 +109,43 @@ export function legal(s:State,actor:string,action:unknown):action is Action{
   x.kind==="sealDeck"&&a.kind==="sealDeck"?x.tier===a.tier:
   (x.kind==="build"||x.kind==="seal"||x.kind==="guardian")&&(a.kind===x.kind)?x.id===a.id:x.kind==="pass"));
 }
+const activeCount=(s:State)=>s.players.filter(p=>!s.withdrawn?.includes(p.id)).length;
+function advance(s:State){
+ for(let offset=1;offset<=s.players.length;offset++){
+  const index=(s.turn+offset)%s.players.length;
+  if(s.withdrawn?.includes(s.players[index].id))continue;
+  if(index<=s.turn){
+   if(s.finalRound){s.phase="finished";s.endReason="target";return;}
+   s.round++;
+  }
+  s.turn=index;s.phase="action";return;
+ }
+ s.phase="finished";s.endReason="forfeit";
+}
 function next(s:State){
  if(excessTokens(s.players[s.turn].tokens)>0)throw Error("Token limit exceeded.");
  if(score(s.players[s.turn])>=TARGET)s.finalRound=true;
- // A full cycle of forced passes means no player can change the board.
- // In the final round, preserve equal turns and finish at the normal boundary.
- if(!s.finalRound&&s.consecutivePasses>=s.players.length){s.phase="finished";s.endReason="stalemate";return;}
- if(s.turn===s.players.length-1){if(s.finalRound){s.phase="finished";s.endReason="target";return;}s.round++;}
- s.turn=(s.turn+1)%s.players.length;s.phase="action";
+ // Only continuing players count toward a forced-pass cycle.
+ if(!s.finalRound&&s.consecutivePasses>=activeCount(s)){s.phase="finished";s.endReason="stalemate";return;}
+ advance(s);
+}
+// The server may retire seats after a disconnect grace period. Keep their cards
+// in their original zones for conservation and privacy, but return their tokens.
+export function withdrawPlayers(s:State,ids:readonly string[]):State{
+ if(s.phase==="finished")return s;
+ const retired=new Set(s.withdrawn??[]);
+ const lost=s.players.filter(p=>ids.includes(p.id)&&!retired.has(p.id));
+ if(!lost.length)return s;
+ const n=copy(s);
+ for(const p of n.players.filter(p=>lost.some(q=>q.id===p.id))){
+  retired.add(p.id);
+  for(const c of ENERGIES){n.bank[c]+=p.tokens[c];p.tokens[c]=0;}
+  n.log=[p.name+" forfeited",...n.log].slice(0,20);
+ }
+ n.withdrawn=[...retired];n.consecutivePasses=0;
+ if(activeCount(n)<2){n.phase="finished";n.endReason="forfeit";return n;}
+ if(retired.has(n.players[n.turn].id))advance(n);
+ return n;
 }
 function settle(s:State){if(excessTokens(s.players[s.turn].tokens)>0){s.phase="return";return;}const nobles=eligible(s);if(nobles.length>1){s.phase="guardian";return;}if(nobles.length===1){const g=nobles[0];const p=s.players[s.turn];p.guardians.push(g);s.consecutivePasses=0;s.guardians=s.guardians.filter(x=>x.id!==g.id);s.log=[p.name+" attracted "+g.name,...s.log].slice(0,20);}next(s);}
 function removeMarket(s:State,id:string){for(let i=0;i<s.market.length;i++){const j=s.market[i].findIndex(c=>c.id===id);if(j>=0){const [c]=s.market[i].splice(j,1);const replacement=s.decks[i].shift();if(replacement)s.market[i].splice(j,0,replacement);return c;}}throw Error("Structure not available.");}

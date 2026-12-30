@@ -112,6 +112,7 @@ def shuffle_draws(size, batch):
 
 def audit_token_limit(page):
     page.goto("http://localhost:4173/#/games/astral-dominion")
+    page.evaluate("localStorage.removeItem('bgh.gemstone.local-match.v1')")
     page.reload()
     page.get_by_role("button", name="Start game").click()
     player = page.locator(".ad-players .ad-panel").first
@@ -185,6 +186,7 @@ def audit_token_limit(page):
 
 def audit_language(page):
     page.goto("http://localhost:4173/#/games/astral-dominion")
+    page.evaluate("localStorage.removeItem('bgh.gemstone.local-match.v1')")
     page.reload()
     page.get_by_role("button",name="Tiếng Việt",exact=True).click()
     expect(page.locator(".ad-shell")).to_have_attribute("lang","vi")
@@ -235,6 +237,7 @@ def audit_all_cards(page):
     seen = set()
     for batch in range(10):
         page.goto("http://localhost:4173/#/games/astral-dominion")
+        page.evaluate("localStorage.removeItem('bgh.gemstone.local-match.v1')")
         page.reload()
         page.get_by_role("button", name="Start game").wait_for()
         draws = [draw for size in (40,30,20) for draw in shuffle_draws(size,batch)]
@@ -375,6 +378,13 @@ with sync_playwright() as p:
         assert not errors, errors
         page.goto("http://localhost:4173/#/games/astral-dominion")
         expect(page.get_by_role("heading",name="Gemstone Dynasty")).to_be_visible()
+        # Reload preserves the exact market, turn, bank and reserved cards.
+        saved = page.evaluate("localStorage.getItem('bgh.gemstone.local-match.v1')")
+        assert saved
+        page.reload()
+        expect(page.get_by_text("Player 2’s turn")).to_be_visible()
+        expect(page.locator(".ad-players .ad-panel").nth(0)).to_contain_text("1 reserved")
+        assert page.evaluate("localStorage.getItem('bgh.gemstone.local-match.v1')") == saved
         audit_token_limit(page)
         audit_all_cards(page)
         audit_language(page)

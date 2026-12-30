@@ -3,7 +3,7 @@ import tier1 from "./cards/tier1.json";
 import tier2 from "./cards/tier2.json";
 import tier3 from "./cards/tier3.json";
 import nobles from "./cards/nobles.json";
-import {apply,astralEngine,available,CATALOG,COLORS,ENERGIES,GUARDIANS,legal,results,score,setup,TARGET,total,remainingCapacity,LIMIT,validateTierCards,validateNobles,eligible} from "./engine";
+import {apply,astralEngine,available,CATALOG,COLORS,ENERGIES,GUARDIANS,legal,results,score,setup,TARGET,total,remainingCapacity,LIMIT,validateTierCards,validateNobles,eligible,withdrawPlayers} from "./engine";
 function seed(n:number){return ()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296;};}
 const specs=(n=2)=>Array.from({length:n},(_,i)=>({id:String(i),name:"Player "+i}));
 describe("Gemstone Dynasty demo",()=>{
@@ -327,5 +327,29 @@ describe("forced pass and match termination",()=>{
   s.players[2].built=[{...fixture,points:6}];
   s.players[3].built=[{...fixture,points:5}];
   expect(results(s).map(r=>[r.playerId,r.rank,r.score])).toEqual([["1",1,6],["2",1,6],["0",3,6],["3",4,5]]);
+ });
+});
+
+describe("withdrawn online seats",()=>{
+ it("returns all tokens and skips a withdrawn current player in the return phase",()=>{
+  let s=setup(specs(4),seed(42));
+  for(const c of COLORS){s.bank[c]-=2;s.players[0].tokens[c]=2;}
+  s=apply(s,"0",{kind:"sealDeck",tier:1});expect(s.phase).toBe("return");
+  const before=structuredClone(s);s=withdrawPlayers(s,["0"]);
+  expect(s.withdrawn).toEqual(["0"]);expect(s.turn).toBe(1);expect(s.phase).toBe("action");
+  expect(total(s.players[0].tokens)).toBe(0);expect(s.bank).toEqual(s.supply);
+  expect(s.players[0].sealed).toEqual(before.players[0].sealed);
+  expect(legal(s,"0",{kind:"focus",color:"diamond"})).toBe(false);
+  s=apply(s,"1",{kind:"focus",color:"diamond"});s=apply(s,"2",{kind:"focus",color:"ruby"});s=apply(s,"3",{kind:"focus",color:"emerald"});
+  expect(s.turn).toBe(1);expect(s.round).toBe(2);
+ });
+ it("preserves final-round boundary when last seat has withdrawn",()=>{
+  let s=setup(specs(4),seed(42));s.turn=2;s.finalRound=true;
+  s=withdrawPlayers(s,["3"]);expect(s.phase).toBe("action");
+  s=apply(s,"2",{kind:"sealDeck",tier:1});expect(s.phase).toBe("finished");expect(s.endReason).toBe("target");
+ });
+ it("ends the match if only one continuing player remains",()=>{
+  const s=withdrawPlayers(setup(specs(4),seed(42)),["0","1","3"]);
+  expect(s.phase).toBe("finished");expect(s.endReason).toBe("forfeit");expect(available(s)).toEqual([]);
  });
 });

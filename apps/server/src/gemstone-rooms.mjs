@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { PersistentSeatRooms } from './room-lifecycle.mjs';
 import { registerSeatSocket } from './room-seat-socket.mjs';
 // Build the shared engine to JavaScript before starting the server (including Node 22.16).
-import {astralEngine,available,excessTokens,results,score} from '../dist/gemstone/engine.js';
+import {astralEngine,available,excessTokens,results,score,withdrawPlayers} from '../dist/gemstone/engine.js';
 
 export class GemstoneRooms extends PersistentSeatRooms {
  constructor(path,{now,rng=()=>randomInt(0,2**32)/2**32}={}) {
@@ -28,14 +28,14 @@ export class GemstoneRooms extends PersistentSeatRooms {
  expire(r,now=this.now()) {
   const changed=super.expire(r,now);
   if(r.game&&r.game.phase!=='finished'){
-   const lost=r.members.filter(m=>m.left||this.takeover(m,now));
-   if(lost.length){r.forfeited=lost.map(m=>m.id);r.game={...r.game,phase:'finished'};this.touch(r);return true;}
+   const lost=r.members.filter(m=>(m.left||this.takeover(m,now))&&!(r.forfeited??[]).includes(m.id));
+   if(lost.length){r.game=withdrawPlayers(r.game,lost.map(m=>m.id));r.forfeited=r.game.withdrawn??[];this.touch(r);return true;}
   }
   return changed;
  }
  act(r,m,revision,action,match) {
   this.expire(r);
-  if(!r.game||r.game.phase==='finished'||r.revision!==revision||r.match!==match||r.game.players[r.game.turn].id!==m.id)throw Error('Not your current turn');
+  if(!r.game||r.game.phase==='finished'||r.forfeited?.includes(m.id)||r.revision!==revision||r.match!==match||r.game.players[r.game.turn].id!==m.id)throw Error('Not your current turn');
   let next=r.game;
   if(action?.kind==='returnBatch'){
    const colors=action.colors;
@@ -51,11 +51,11 @@ export class GemstoneRooms extends PersistentSeatRooms {
   const game=r.game, forfeited=r.forfeited??[];
   const rows=game?.phase==='finished'?results(game):[];
   // Remaining players keep the game's normal scoring rules; anyone who forfeits ranks last.
-  const ranked=forfeited.length ? [...results({...game,players:game.players.filter(p=>!forfeited.includes(p.id))}),...game.players.filter(p=>forfeited.includes(p.id)).map(p=>({playerId:p.id,score:score(p),rank:game.players.length-forfeited.length+1,details:{structures:p.built.length,guardians:p.guardians.length}}))] : rows;
+  const ranked=game?.phase==='finished'&&forfeited.length ? [...results({...game,players:game.players.filter(p=>!forfeited.includes(p.id))}),...game.players.filter(p=>forfeited.includes(p.id)).map(p=>({playerId:p.id,score:score(p),rank:game.players.length-forfeited.length+1,details:{structures:p.built.length,guardians:p.guardians.length}}))] : rows;
   return {code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,seat:r.members.indexOf(m),
    members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,left:!!x.left,takeover:this.takeover(x)})),
    game:game?astralEngine.viewFor(game,m.id):null,
-   actions:game&&game.players[game.turn].id===m.id&&m.socket&&!m.left?available(game):[],
+   actions:game&&game.players[game.turn].id===m.id&&m.socket&&!m.left&&!forfeited.includes(m.id)?available(game):[],
    results:ranked,forfeited};
  }
 }
