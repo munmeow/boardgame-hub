@@ -12,7 +12,7 @@ export function validatePlayerName(name, message = 'Name must be 1–24 characte
 export function validateRoomVisibility(visibility) {
   if (visibility !== 'private' && visibility !== 'public') throw Error('Invalid visibility');
 }
-const allowedTables = new Set(['rooms','rail_rooms','mosaic_rooms','gemstone_rooms']);
+const allowedTables = new Set(['rooms','rail_rooms','mosaic_rooms','gemstone_rooms','spl_rooms']);
 
 // Share prepared statements, not snapshot formats: the existing tables are unchanged.
 export class RoomSnapshots {
@@ -41,7 +41,7 @@ export class PersistentSeatRooms {
   constructor(path, {table, capacity, difficulties, graceMs, now}) {
     Object.assign(this, {capacity, difficulties, graceMs, now: now ?? systemClock});
     if (!path) return;
-    this.snapshots = new RoomSnapshots(path, table);
+    this.snapshots = new RoomSnapshots(path, table, {busyTimeout:true,synchronousFull:true});
     for (const room of this.snapshots.load()) {
       for (const member of room.members) {
         member.socket = null;
@@ -152,3 +152,4 @@ export class PersistentSeatRooms {
     return room.members.filter(m=>!m.bot&&!m.left&&!m.socket&&!m.takeover&&m.disconnectedAt!=null).map(m=>m.disconnectedAt+this.graceMs);
   }
 }
+

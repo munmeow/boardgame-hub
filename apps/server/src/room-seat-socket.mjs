@@ -1,4 +1,4 @@
-// Shared transport for the two games with the established code/match/revision protocol.
+// Shared transport for Rail, Mosaic and Gemstone with the established code/match/revision protocol.
 export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
   ns.on('connection', socket=>{
     let count=0, windowStart=store.now();
@@ -25,13 +25,23 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
     handle('list',()=>({rooms:store.listPublic()}));
     handle('join',d=>{ensureFree();const r=store.get(d.code);return enter(r,store.join(r,d.name,socket.id));});
     handle('resume',d=>{
+      const r=store.get(d.code);
+      // A lost resume ACK must not invalidate an already attached seat.
+      const attached=r.members.find(m=>!m.bot&&!m.left&&m.socket===socket.id&&m.token===d.token);
+      if(attached&&typeof d.token==='string') return {room:store.view(r,attached),id:attached.id,token:attached.token};
       ensureFree();
-      const r=store.get(d.code),{m,previous}=store.resume(r,d.token,socket.id);
+      const {m,previous}=store.resume(r,d.token,socket.id);
       if(previous&&previous!==socket.id) {
         const old=ns.sockets.get(previous);
         old?.emit(key+':replaced'); old?.disconnect(true);
       }
       return enter(r,m);
+    });
+    // Read-only, member-scoped state repair; never expose another seat's hand.
+    handle('sync',d=>{
+      const [r,m]=current(d);
+      if(r.match===d.match&&r.revision===d.revision)return {unchanged:true};
+      return {room:store.view(r,m)};
     });
     const handlers={
       ready:(r,m,d)=>store.ready(r,m,d.ready),bot:(r,m,d)=>store.addBot(r,m,d.level),
@@ -59,3 +69,4 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
     });
   });
 }
+

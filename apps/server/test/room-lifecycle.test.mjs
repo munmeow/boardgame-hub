@@ -107,3 +107,29 @@ test('SPL preserves its independent ready and timing policy with the shared cloc
  assert.ok(r.availableAt>now());
  assert.equal(r.deadline,r.availableAt+30_000);
 });
+
+
+test('SPL restores persisted state, sessions and a fresh turn deadline after restart',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'spl-recovery-')),path=join(dir,'rooms.sqlite');
+ let now=1000000,store=new SplRooms({now:()=>now,path});
+ try{
+  const {r,m}=store.create('Host','a'),peer=store.add(r,'Guest','b');
+  peer.ready=true;store.start(r,m);
+  const state=JSON.stringify(r.state),code=r.code,token=m.token,revision=r.revision;
+  store.close();now+=60000;
+  store=new SplRooms({now:()=>now,path});
+  const restored=store.get(code);
+  assert.equal(JSON.stringify(restored.state),state);
+  assert.equal(restored.revision,revision);
+  assert.equal(restored.members[0].socket,null);
+  assert.equal(restored.members[0].disconnectedAt,now);
+  assert.equal(restored.previous,null);assert.equal(restored.timeline,null);
+  assert.equal(restored.deadline,now+30000);
+  const resumed=store.resume(restored,token,'new-a');
+  assert.equal(resumed.id,m.id);assert.equal(resumed.socket,'new-a');
+  const view=store.view(restored,resumed);
+  assert.equal(view.members[0].connected,true);
+  assert.equal('token' in view.members[0],false);
+  store.delete(code);assert.equal(store.snapshots.load().length,0);
+ }finally{store.close();rmSync(dir,{recursive:true,force:true});}
+});

@@ -61,6 +61,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
   let serial = 0;
   let pending: { id: number; kind: string } | null = null;
   let listRequest: number | null = null;
+  let syncRequest: number | null = null;
   let buffered: R | null = null;
 
   function change(patch: Partial<RoomConnectionState<R>>) {
@@ -72,6 +73,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
   function save(next: Session | null) {
     session = next;
     listRequest = null;
+    syncRequest = null;
     try {
       if (next) storage?.setItem(key, JSON.stringify(next));
       else storage?.removeItem(key);
@@ -82,6 +84,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     epoch.rotate();
     pending = null;
     listRequest = null;
+    syncRequest = null;
     buffered = null;
   }
 
@@ -114,7 +117,27 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
   }
 
   function refresh() {
-    if (disposed || replaced || !state.connected || session || pending || listRequest !== null) return;
+    if (disposed || replaced || !state.connected || pending) return;
+    if (session) {
+      if (syncRequest !== null) return;
+      const id = ++serial;
+      const currentConnection = epoch.capture();
+      const code = session.code;
+      syncRequest = id;
+      transport.send("sync", { code, match: state.room?.match, revision: state.room?.revision }, (error, reply) => {
+        if (disposed || !currentConnection() || syncRequest !== id || session?.code !== code) return;
+        syncRequest = null;
+        if (!error && reply?.ok && reply.room) accept(reply.room);
+        // An unrecognized sync event on an older backend is harmless;
+        // only a definite loss of room membership warrants a new resume.
+        if (!error && !pending && !reply?.ok && ["Room not found", "Not a room member"].includes(reply?.error ?? "")) {
+          change({ connected: false, error: "Room connection lost; reconnecting" });
+          transport.reconnect();
+        }
+      });
+      return;
+    }
+    if (listRequest !== null) return;
     const id = ++serial;
     const currentConnection = epoch.capture();
     listRequest = id;
@@ -244,3 +267,4 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     },
   };
 }
+

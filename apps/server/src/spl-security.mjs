@@ -20,7 +20,7 @@ export function validRequest(event, d) {
       if (a.type === 'CHALLENGE') return ['number','flavor'].includes(a.aspect);
       return a.type === 'PLAY' && typeof a.cardId === 'string' && /^(?:(?:salt|pepper|lime)-(?:[1-9]|10)-[1-3]|any-(?:number|flavor)-[1-5])$/.test(a.cardId) && object(a.claim) && Number.isInteger(a.claim.number) && a.claim.number >= 1 && a.claim.number <= 10 && ['salt','pepper','lime'].includes(a.claim.flavor);
     }
-    case 'spl:list': case 'spl:start': case 'spl:leave': case 'spl:rematch': return true;
+    case 'spl:list': case 'spl:sync': case 'spl:start': case 'spl:leave': case 'spl:rematch': return true;
     default: return false;
   }
 }
@@ -39,3 +39,4 @@ export class RequestLimits {
 }
 const expected = new Set(['Room limit reached','Room not found','Room is full or started','Enter a name (1–24 characters)','Not a room member','Match started','Unknown player','Match not finished','Not your challenge','Invalid session','Session ended','Host only','Cannot add bot','Waiting for ready players','Wait for current state','Invalid action','Choose challenge type first','Already in room','Old match','Turn expired or old match','Not your action.','Card not in your hand.','Play or draw during your turn.','No challenge pending.','Choose a challenge or allow.']);
 export function publicError(error) { return error instanceof Error && expected.has(error.message) ? error.message : 'Request failed'; }
+

@@ -20,7 +20,7 @@ const dbPath = process.env.ROOM_DB_PATH || fileURLToPath(new URL('../data/rooms.
 const store = new RoomStore(dbPath);
 const configuredTurnMs = Number(process.env.TURN_MS ?? 45_000);
 const turnMs = Number.isSafeInteger(configuredTurnMs) && configuredTurnMs > 0 ? Math.min(configuredTurnMs, 300_000) : 45_000;
-registerSpl(io);
+registerSpl(io,dbPath);
 registerRail(io,dbPath);
 registerMosaic(io,dbPath);
 registerGemstone(io,dbPath);
@@ -173,3 +173,4 @@ setInterval(() => {
 }, 60_000).unref();
 const port=Number(process.env.PORT||3001);
 http.listen(port,'0.0.0.0',()=>console.log(`Boardgame Hub server listening on ${http.address().port}`));
+

@@ -187,4 +187,49 @@ describe("shared URL namespace session lifecycle", () => {
     expect(h.state).toBe(final);
     expect(h.transport.stop).toHaveBeenCalledOnce();
   });
+  it("repairs missed broadcasts without blocking moves or regressing a newer snapshot", () => {
+    const h = joined("gemstone");
+    h.controller.refresh();
+    const sync = h.take("sync");
+    expect(sync.payload).toEqual({ code: room().code, match: 1, revision: 1 });
+    h.controller.refresh();
+    h.empty();
+    expect(h.state.busy).toBe(false);
+    h.controller.request("action", { revision: 1, match: 1 });
+    const action = h.take("action");
+    h.emit("state", room(4));
+    sync.reply(null, roomReply(room(3)));
+    expect(h.state.room).toEqual(room(4));
+    action.reply(null, roomReply(room(5)));
+    h.controller.refresh();
+    h.take("sync").reply(null, roomReply(room(7)));
+    expect(h.state).toMatchObject({ room: room(7), connected: true, busy: false });
+  });
+
+  it("ignores stale sync acknowledgements after reconnect and repairs a rejected move", () => {
+    const h = joined();
+    h.controller.refresh();
+    const oldSync = h.take("sync");
+    h.emit("disconnect"); h.emit("connect");
+    h.take("resume").reply(null, sessionReply(room(3)));
+    oldSync.reply(null, roomReply(room(100)));
+    expect(h.state.room).toEqual(room(3));
+    h.controller.request("action", { revision: 3, match: 1 });
+    h.take("action").reply(null, { ok: false, error: "Not your current turn" });
+    h.take("sync").reply(null, roomReply(room(6)));
+    expect(h.state).toMatchObject({ room: room(6), busy: false });
+  });
+
+  it("reconnects on confirmed loss of membership, not on a missing legacy sync handler", () => {
+    const h = joined();
+    h.controller.refresh();
+    h.take("sync").reply(new Error("timeout"));
+    expect(h.transport.reconnect).not.toHaveBeenCalled();
+    h.controller.refresh();
+    h.take("sync").reply(null, { ok: false, error: "Not a room member" });
+    expect(h.transport.reconnect).toHaveBeenCalledOnce();
+    expect(h.state.connected).toBe(false);
+  });
+
 });
+

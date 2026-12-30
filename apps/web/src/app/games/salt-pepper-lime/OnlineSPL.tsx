@@ -42,20 +42,36 @@ export default function OnlineSPL(){
    try{session.current=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{session.current=null}
    const s=io((import.meta.env.VITE_GAME_SERVER_URL||'http://localhost:3001').replace(/\/$/,'')+'/spl',{autoConnect:false});
    socket.current=s;
-   let alive=true,listing=false;
+   let alive=true,listing=false,syncing=false,resuming=false;
    const update=(r:Room)=>{
      if(!alive||session.current?.code!==r.code)return;
      setRoom(old=>newerSPLRoom(old,r));
    };
    const clear=(error:string)=>{
      epoch.current.rotate();
-     pending.current=false;listing=false;setBusy(false);
+     pending.current=false;listing=false;syncing=false;resuming=false;setBusy(false);
      session.current=null;
      try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}
      setRoom(null);setId('');setError(error);
    };
    const refresh=()=>{
-     if(!alive||!s.connected||session.current||listing||pending.current)return;
+     if(!alive||!s.connected||resuming||pending.current)return;
+     if(session.current){
+       if(syncing)return;
+       syncing=true;
+       const current=epoch.current.capture(),saved=session.current;
+       s.timeout(8000).emit('spl:sync',{},(err:Error|null,reply:Reply)=>{
+         if(!alive||!current())return;
+         syncing=false;
+         if(session.current!==saved)return;
+         if(!err&&reply?.ok&&reply.room)update(reply.room);
+         else if(!err&&['Room not found','Not a room member'].includes(reply?.error??'')&&!pending.current){
+           setConnected(false);s.disconnect().connect();
+         }
+       });
+       return;
+     }
+     if(listing)return;
      listing=true;
      const current=epoch.current.capture();
      s.timeout(8000).emit('spl:list',{},(err:Error|null,reply:Reply)=>{
@@ -69,22 +85,29 @@ export default function OnlineSPL(){
    s.on('spl:kicked',()=>{if(alive){clear('Removed by host');s.disconnect().connect()}});
    s.on('connect',()=>{
      epoch.current.rotate();
-     listing=false;
+     listing=false;syncing=false;resuming=false;
      const saved=session.current;
      if(!saved){setConnected(true);refresh();return;}
-     setConnected(false);
+     setConnected(false);resuming=true;
      const current=epoch.current.capture();
      s.timeout(8000).emit('spl:resume',saved,(err:Error|null,reply:Reply)=>{
        if(!alive||!current()||session.current!==saved)return;
-       if(!err&&reply?.ok&&reply.room?.code===saved.code){setId(saved.id);update(reply.room);setError('')}
-       else if(reply?.error==='Invalid session'||reply?.error==='Room not found'){clear(reply.error);refresh();}
-       else setError(reply?.error||'Reconnect failed. Leave to join again.');
-       setConnected(true);
+       resuming=false;
+       if(!err&&reply?.ok&&reply.room?.code===saved.code){
+         setId(saved.id);setRoom(newerSPLRoom(null,reply.room));setError('');setConnected(true);
+       }else if(reply?.error==='Invalid session'||reply?.error==='Session ended'||reply?.error==='Room not found'){
+         clear(reply.error);setConnected(true);refresh();
+       }else{
+         setError(reply?.error||'Reconnect failed; retrying');
+         resuming=true;
+         // Retry the seat handshake, never a game action.
+         window.setTimeout(()=>{if(alive&&current()&&session.current===saved)s.disconnect().connect()},1500);
+       }
      });
    });
    s.on('disconnect',()=>{
      epoch.current.rotate();
-     listing=false;pending.current=false;
+     listing=false;syncing=false;resuming=false;pending.current=false;
      if(alive){setConnected(false);setBusy(false);setPublicRooms([]);}
    });
    s.on('connect_error',()=>{if(alive)setError('Cannot connect to game server')});
@@ -132,7 +155,7 @@ export default function OnlineSPL(){
    s.timeout(8000).emit(event,data,(err:Error|null,r:Reply)=>{
      if(done||!current()||socket.current!==s||session.current!==saved)return;
      done=true;pending.current=false;setBusy(false);
-     if(err||!r?.ok){setError(r?.error||'Request timed out');return}
+     if(err||!r?.ok){setError(r?.error||'Request timed out');if(err){setConnected(false);s.disconnect().connect();}return}
      if(r.room&&r.id&&r.token){
        const next=r.room;
        session.current={code:next.code,id:r.id,token:r.token};
@@ -195,3 +218,4 @@ export default function OnlineSPL(){
    </WaitingRoom>}
  </main>;
 }
+
