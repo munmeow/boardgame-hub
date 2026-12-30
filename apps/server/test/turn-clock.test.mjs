@@ -64,12 +64,12 @@ test('Mosaic and Rail enforce a server deadline including Rail opening tickets',
   assert.equal(r.r.game.initialReady[0],true);assert.equal(r.r.turnDeadline,31000);
  }finally{m.s.close();r.s.close();}
 });
-test('SPL and Abyss use their per-room settings; old default remains intact',()=>{
+test('SPL and Abyss honor explicit per-room settings',()=>{
  let now=1000;
  const spl=new SplRooms({now:()=>now});
  const {r,m}=spl.create('Host','a','private',90),b=spl.add(r,'Guest','b');
  b.ready=true;spl.start(r,m);assert.equal(r.deadline-r.availableAt,90000);
- assert.throws(()=>spl.create('No','c','private',0));
+ assert.equal(spl.create('Unlimited','c','private',0).r.turnSeconds,0);
  const abyss=new Rooms({now:()=>now,turnMs:45000});
  const {room}=abyss.create('a','Host','private',60);
  abyss.join('b',room.code,'Guest');abyss.ready('a',room.code,true);abyss.ready('b',room.code,true);
@@ -106,4 +106,36 @@ test('live socket clock expires and advances a connected human seat, without dis
   for(const s of sockets)s.disconnect();
   await new Promise(resolve=>io.close(resolve));store.close();
  }
+});
+
+test('all five games create unlimited rooms by default',()=>{
+ for(const Store of [GemstoneRooms,MosaicRooms,RailRooms]){
+  const s=new Store(undefined,{now:()=>1000});
+  try{const {r}=s.create('Host','a');assert.equal(r.turnSeconds,0);}finally{s.close();}
+ }
+ const spl=new SplRooms({now:()=>1000});
+ assert.equal(spl.create('Host','a').r.turnSeconds,0);
+ const abyss=new Rooms({now:()=>1000,turnMs:45000});
+ assert.equal(abyss.create('a','Host').room.turnSeconds,0);
+});
+test('unlimited SPL does not force a human turn or challenge, but disconnected seats still automate',()=>{
+ let now=1000;const spl=new SplRooms({now:()=>now});
+ const {r,m}=spl.create('Host','a'),b=spl.add(r,'Guest','b');b.ready=true;spl.start(r,m);
+ now=r.availableAt+120000;assert.equal(r.deadline,0);assert.equal(spl.view(r,m).deadline,0);assert.equal(spl.auto(r,m),false);
+ spl.act(r,m.id,r.state.version,{type:'PLAY',cardId:r.state.players[0].hand[0].id,claim:{number:1,flavor:'salt'}},now);
+ now=r.availableAt+120000;assert.equal(spl.auto(r,b),false);spl.begin(r,b,r.state.version,now);
+ assert.equal(r.deadline,0);now+=120000;assert.equal(spl.auto(r,b),false);
+ spl.disconnect(r,b,false,now);assert.equal(spl.auto(r,b),false);assert.ok(Number.isFinite(spl.autoAt(r,b)));
+ now=spl.autoAt(r,b);assert.equal(spl.auto(r,b),true);
+});
+test('unlimited Abyss waits for connected humans and still takes over disconnected seats',()=>{
+ let now=1000;const s=new Rooms({now:()=>now,turnMs:45000});
+ const {room,member}=s.create('a','Host');s.join('b',room.code,'Guest');
+ s.ready('a',room.code,true);s.ready('b',room.code,true);s.start('a',room.code);
+ now+=120000;assert.equal(room.turnDeadline,null);assert.equal(s.takeOver(room),null);
+ s.disconnect('a');now+=59999;assert.equal(s.takeOver(room),null);
+ now++;assert.equal(s.takeOver(room),room);assert.equal(room.takeoverPlayerId,member.playerId);
+ s.botAct(room,room.version,{type:'START_TURN'});assert.equal(room.takeoverPlayerId,member.playerId);
+ s.botAct(room,room.version,{type:'ROLL_DICE'});s.botAct(room,room.version,{type:'SKIP_TREASURE'});
+ assert.equal(room.takeoverPlayerId,null);assert.equal(room.turnDeadline,null);
 });

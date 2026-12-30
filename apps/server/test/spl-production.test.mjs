@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SplRooms} from '../src/spl-rooms.mjs';
 import {legalClaims,recordStats,applyAction,setupGame} from '@boardgame-hub/salt-pepper-lime';
-function setup(){const s=new SplRooms();const {r,m}=s.create('A','a');s.bot(r,m,'expert');s.start(r,m);return {s,r,m,b:r.members[1]};}
+function setup(){const s=new SplRooms();const {r,m}=s.create('A','a','private',30);s.bot(r,m,'expert');s.start(r,m);return {s,r,m,b:r.members[1]};}
 test('server bot sees public reveal history, clients do not',()=>{
  const {s,r,m,b}=setup();
  s.act(r,m.id,0,{type:'PLAY',cardId:r.state.players[0].hand[0].id,claim:legalClaims()[0]},r.availableAt);

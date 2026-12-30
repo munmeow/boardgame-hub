@@ -6,7 +6,7 @@ const name = value => typeof value === 'string' && value.trim().length > 0 && va
 export function validRequest(event, d) {
   if (!object(d)) return false;
   switch (event) {
-    case 'spl:create': return name(d.name) && (d.visibility===undefined || ['private','public'].includes(d.visibility)) && (d.turnSeconds===undefined||[30,45,60,90,120].includes(d.turnSeconds));
+    case 'spl:create': return name(d.name) && (d.visibility===undefined || ['private','public'].includes(d.visibility)) && (d.turnSeconds===undefined||[0,30,45,60,90,120].includes(d.turnSeconds));
     case 'spl:join': return name(d.name) && hex(d.code, 8);
     case 'spl:resume': return hex(d.code, 8) && hex(d.token, 64);
     case 'spl:ready': return typeof d.ready === 'boolean';

@@ -78,16 +78,16 @@ test('Abyss preserves its storage and uses the injected clock for turn deadlines
  let now=42_000;
  const rooms=new Rooms({now:()=>now,turnMs:1000,store});
  try {
-  const {room}=rooms.create('one','Host');
+  const {room}=rooms.create('one','Host','private',30);
   rooms.join('two',room.code,'Guest');
   rooms.ready('one',room.code,true);
   rooms.ready('two',room.code,true);
   rooms.start('one',room.code);
   assert.equal(rooms.view(room).serverNow,42_000);
-  assert.equal(room.turnDeadline,43_000);
-  now=42_999;
+  assert.equal(room.turnDeadline,72_000);
+  now=71_999;
   assert.equal(rooms.takeOver(room),null);
-  now=43_000;
+  now=72_000;
   assert.equal(rooms.takeOver(room),room);
   store.save(room);
   assert.equal(store.load()[0].turnDeadline,null);
@@ -97,7 +97,7 @@ test('Abyss preserves its storage and uses the injected clock for turn deadlines
 test('SPL preserves its independent ready and timing policy with the shared clock',()=>{
  const now=()=>123_456;
  const store=new SplRooms({now});
- const {r,m}=store.create('  Host  ','a');
+ const {r,m}=store.create('  Host  ','a','private',30);
  const peer=store.add(r,'Guest','b');
  assert.equal(m.name,'Host');
  assert.equal(r.touched,now());
@@ -113,7 +113,7 @@ test('SPL restores persisted state, sessions and a fresh turn deadline after res
  const dir=mkdtempSync(join(tmpdir(),'spl-recovery-')),path=join(dir,'rooms.sqlite');
  let now=1000000,store=new SplRooms({now:()=>now,path});
  try{
-  const {r,m}=store.create('Host','a'),peer=store.add(r,'Guest','b');
+  const {r,m}=store.create('Host','a','private',30),peer=store.add(r,'Guest','b');
   peer.ready=true;store.start(r,m);
   const state=JSON.stringify(r.state),code=r.code,token=m.token,revision=r.revision;
   store.close();now+=60000;

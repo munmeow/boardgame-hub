@@ -85,7 +85,7 @@ function schedule(room){
 }
 function scheduleTurnClock(room) {
   const queued = clocks.get(room.code);
-  const deadline = room.turnDeadline;
+  const deadline = rooms.takeoverDeadline(room);
   if (deadline != null && queued?.deadline === deadline) return;
   if (queued) {
     clearTimeout(queued.timer);
@@ -94,7 +94,7 @@ function scheduleTurnClock(room) {
   if (deadline == null || !room.members.some(member => member.socketId)) return;
   const timer = setTimeout(() => {
     clocks.delete(room.code);
-    if (rooms.rooms.get(room.code) !== room || room.turnDeadline !== deadline) return;
+    if (rooms.rooms.get(room.code) !== room || rooms.takeoverDeadline(room) !== deadline) return;
     try {
       const changed = rooms.persist(room.code, () => rooms.takeOver(room) ?? room);
       publish(changed);

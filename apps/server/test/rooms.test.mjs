@@ -19,7 +19,7 @@ test('host can kick disconnected player only before game starts',()=>{const r=ne
 
 test('AFK takeover finishes only the expired turn', () => {
   const rooms = new Rooms({ turnMs: 45_000 });
-  const { room } = rooms.create('host', 'Host', 'public');
+  const { room } = rooms.create('host', 'Host', 'public',45);
   rooms.join('guest', room.code, 'Guest');
   rooms.ready('host', room.code, true);
   rooms.ready('guest', room.code, true);
