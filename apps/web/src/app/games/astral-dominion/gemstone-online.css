@@ -1,0 +1,13 @@
+/* Only palette overrides. OnlineLobbyFrame owns all layout and typography. */
+.bgh-rooms.gemstone-online{
+ --lobby-accent:#ebc78a;
+ --lobby-card:#34252a;
+ --lobby-card-border:#695044;
+ --lobby-field:#271d22;
+ --lobby-field-border:#87694f;
+ --lobby-button:#795343;
+ --lobby-button-border:#87694f;
+ --lobby-member:#291f23;
+ --lobby-rule:#695044;
+}
+.gemstone-online .bgh-eyebrow{color:var(--lobby-accent)}

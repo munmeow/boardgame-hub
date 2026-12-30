@@ -1,3 +1,4 @@
+import {OnlineLobbyFrame} from "../../online/OnlineLobbyFrame";
 import {WaitingRoom} from "../../online/WaitingRoom";
 import {readNickname} from "../../PlayerProfile";
 import {useState} from "react";
@@ -11,12 +12,11 @@ export function RailOnlineLobby({net}:{net:ReturnType<typeof useRailOnline>}){
  const disabled=busy||!connected,me=room?.members[room.seat],host=!!me&&room?.host===me.id;
  const canStart=!!room&&room.members.length>=2&&room.members.every(m=>m.connected&&(m.bot||m.ready||m.id===room.host));
 
- return <main className="bgh-rooms rail-online"><header className="bgh-room-heading"><p className="bgh-eyebrow">RAIL AND TICKET · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?"Connected":"Connecting / offline"}</span></header>
- {error&&<p role="alert" className="bgh-room-error">{error}</p>}
+ return <OnlineLobbyFrame gameName="Rail and Ticket" themeClass="rail-online" status={<span className="bgh-status">{connected?"Connected":"Connecting / offline"}</span>} error={error}>
  {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} maxSeats={5} connected={connected} disabled={disabled} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>request("create",{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>request("join",{code:roomCode,name:name.trim()})}/>:<WaitingRoom code={room.code} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/games/rail-and-ticket/online/"+room.code} maxSeats={5} players={room.members.map(m=>({
    id:m.id,name:m.name,self:m.id===me?.id,connected:m.connected,ready:m.ready||m.id===room.host,
    role:m.bot?(m.level?m.level[0].toUpperCase()+m.level.slice(1)+" Bot":"Bot"):m.id===room.host?"Host":"Player",
    actions:host&&(m.bot||(!m.connected&&m.takeover))&&<button disabled={disabled} onClick={()=>request("remove",{id:m.id})}>Remove</button>,
- }))}><div className="bgh-room-actions"><button disabled={disabled||!me} onClick={()=>request("ready",{ready:!me?.ready})}>{me?.ready?"Not ready":"Ready"}</button><button disabled={disabled} onClick={()=>request("leave")}>Leave room</button></div>{host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={level} onChange={e=>setLevel(e.target.value as Difficulty)}>{difficulties.map(l=><option key={l} value={l}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button disabled={disabled||room.members.length>=5} onClick={()=>request("bot",{level})}>Add bot</button></div><button disabled={disabled||!canStart} onClick={()=>request("start")}>Start match</button></>}</WaitingRoom>}</main>
+ }))}><div className="bgh-room-actions"><button disabled={disabled||!me} onClick={()=>request("ready",{ready:!me?.ready})}>{me?.ready?"Not ready":"Ready"}</button><button disabled={disabled} onClick={()=>request("leave")}>Leave room</button></div>{host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={level} onChange={e=>setLevel(e.target.value as Difficulty)}>{difficulties.map(l=><option key={l} value={l}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button disabled={disabled||room.members.length>=5} onClick={()=>request("bot",{level})}>Add bot</button></div><button disabled={disabled||!canStart} onClick={()=>request("start")}>Start match</button></>}</WaitingRoom>}</OnlineLobbyFrame>
 }
 

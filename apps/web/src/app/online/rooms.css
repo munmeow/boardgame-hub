@@ -42,3 +42,14 @@
 .bgh-public-hint,.bgh-public-empty{color:#a8bdcd;font-size:var(--bgh-text-13)}
 .bgh-public-rooms .bgh-room-members{max-height:420px;overflow:auto}
 @media(max-width:760px){.bgh-rooms{padding:18px 12px}.bgh-room-layout{grid-template-columns:minmax(0,1fr);gap:14px}.bgh-room-card{padding:16px}.bgh-room-heading h1{font-size:var(--bgh-text-28)}}
+
+/* OnlineLobbyFrame: shared heading and optional language/reconnect controls. */
+.bgh-room-heading-line{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.bgh-room-heading-line>div:first-child{min-width:0}
+.bgh-room-heading-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.bgh-room-heading-actions button,.bgh-room-connection button{font:inherit;min-height:32px;padding:5px 10px;border:1px solid var(--lobby-field-border);border-radius:7px;background:var(--lobby-field);color:var(--lobby-text);cursor:pointer}
+.bgh-room-heading-actions button{font-size:var(--bgh-text-12);font-weight:var(--bgh-weight-semibold)}
+.bgh-room-heading-actions button[aria-pressed=true]{background:var(--lobby-accent);border-color:var(--lobby-accent);color:var(--lobby-field)}
+.bgh-room-connection{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bgh-room-connection .bgh-room-error{flex-basis:100%;margin:0}
+@media(pointer:coarse){.bgh-room-heading-actions button,.bgh-room-connection button{min-height:44px}}
