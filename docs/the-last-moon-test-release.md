@@ -10,7 +10,7 @@ Commit: pending | Date: 2026-12-31 | Reviewer: pending | Environment: Preview (n
 - [ ] Narrator: VI/EN text and voice, mute, no secret leakage
 - [ ] Reconnect: pause, 120s grace, same seat restore, expiry abort
 - [ ] Engine contract, unit, simulation
-- [ ] Local end-to-end
+- [ ] Headless complete match (Local UI out of scope)
 - [ ] Online 3–10 clients
 - [ ] Private view, reconnect, stale/duplicate, rematch
 - [ ] VI/EN, How to Play, responsive 390/1440
@@ -26,10 +26,10 @@ Commit: pending | Date: 2026-12-31 | Reviewer: pending | Environment: Preview (n
 |---|---|---|---|
 | GDD | Handbook/template review | Core rules approved | [GDD](the-last-moon.md) |
 | Engine | Fixed seed, actions, card conservation, all endgame cases | Not run | Pending |
-| Secrecy | Private projection and transport metadata, local handoff | Not run | Pending |
+| Secrecy | Private projection and transport metadata | Not run | Pending |
 | Online | 3–10 clients, disconnect, abort, restart, rematch | Not run | Pending |
 | Regression | bash scripts/qa/framework-gate.sh fast; simulations | Not run | Pending |
 ## Exceptions / known issues
-Core rules and selected room policies approved; no implementation or deployments. Chat limits/retention, preset balance, night/vote timeout and room TTL details remain under review; unlimited discussion must not be auto-ended. Night timing and privacy transport feasibility need review. Local pass-and-play is casual privacy only. No AI/history proposed.
+Core rules and selected room policies approved; no implementation or deployments. Chat limits/retention, preset balance, night/vote timeout and room TTL details remain under review; unlimited discussion must not be auto-ended. Night timing and privacy transport feasibility need review. Local mode excluded by owner. No AI/history proposed.
 ## Rollback
 Before release record exact compatible frontend/backend SHAs, deployment IDs and DB backup/migration compatibility. Restore compatible versions and verify hub, health, namespace and isolated room; never reset production DB.
