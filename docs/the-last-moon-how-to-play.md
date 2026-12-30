@@ -1,5 +1,6 @@
 # How to Play — The Last Moon
 Version luật/engine: 1.1.0 / not implemented. Core rules approved.
+Mode: Online only / Chỉ chơi trực tuyến.
 ## Quick Guide (VI / EN)
 VI: 3–10 người nhận một vai trò bí mật, ba thẻ ở giữa. Thực hiện kỹ năng theo vai trò ban đầu trong một đêm, thảo luận rồi bỏ phiếu bí mật. Phe thắng dựa trên vai trò cuối cùng.
 EN: 3–10 players receive one secret role each, with three cards in the center. Perform original-role abilities during one night, discuss, then vote secretly. Victory depends on final roles.
