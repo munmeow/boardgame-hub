@@ -53,7 +53,7 @@ function legal(s:State,id:string,input:unknown):input is Action{
  const simple=(t:string)=>a.type===t&&keys("type");
  const other=(v:unknown)=>typeof v==="string"&&seat(s,v)>=0&&seat(s,v)!==i;
  const center=(v:unknown)=>typeof v==="number"&&Number.isInteger(v)&&v>=0&&v<3;
- const pair=(v:unknown,check:(x:unknown)=>boolean)=>Array.isArray(v)&&v.length===2&&v[0]!==v[1]&&v.every(check);
+ const pair=(v:unknown,check:(x:unknown)=>boolean)=>Array.isArray(v)&&v.length===2&&v[0]!==v[1]&&check(v[0])&&check(v[1]);
  if(s.phase==="reveal")return simple("confirmRole");
  if(s.phase==="discussion")return simple("readyDiscussion");
  if(s.phase==="vote")return a.type==="vote"&&keys("type","target")&&other(a.target);
@@ -94,8 +94,9 @@ export function resolveVotes(roles:readonly Role[],votes:readonly number[]){
  return {eliminated:[...dead].sort((a,b)=>a-b),winners};
 }
 export function createEngine(deck?:readonly Role[]){
+ const configuredDeck=deck===undefined?undefined:[...deck];
  const engine:GameEngine<State,Action,ReturnType<typeof project>>={
- setup(players,rng){const d=deal(players,rng,deck);return {...d,phase:"reveal",step:0,done:[],observations:players.map(()=>[]),votes:players.map(()=>null),eliminated:[],winners:[],swaps:[]};},
+ setup(players,rng){const d=deal(players,rng,configuredDeck);return {...d,phase:"reveal",step:0,done:[],observations:players.map(()=>[]),votes:players.map(()=>null),eliminated:[],winners:[],swaps:[]};},
  decision,isLegalAction:legal,
  applyAction(s,id,a){
  if(!legal(s,id,a))throw new Error("Illegal action");
@@ -124,7 +125,11 @@ export function createEngine(deck?:readonly Role[]){
 function project(s:State,id:string){
  const i=seat(s,id);if(i<0)throw new Error("Unknown player");
  const finished=s.phase==="finished";
- return {viewer:id,players:s.players.map(p=>({...p})),phase:s.phase==="resolve"?"vote":s.phase,deck:s.cards.map(c=>c.role).sort(),originalRole:s.original[i],observations:s.observations[i].map(o=>({...o})),canAct:decision(s).actors.includes(id),ownVote:s.votes[i],discussionReady:s.phase==="discussion"?s.done.length:undefined,
+ const canAct=decision(s).actors.includes(id);
+ const recognition=s.phase==="night"&&canAct? (s.original[i]==="mason"?"mason":s.original[i]==="werewolf"||s.original[i]==="minion"?"werewolf":null):null;
+ const visiblePeers=recognition===null?[]:s.original.flatMap((r,j)=>r===recognition&&j!==i?[j]:[]);
+ const canPeekCenter=s.phase==="night"&&canAct&&s.original[i]==="werewolf"&&visiblePeers.length===0;
+ return {viewer:id,players:s.players.map(p=>({...p})),phase:s.phase==="resolve"?"vote":s.phase,deck:s.cards.map(c=>c.role).sort(),originalRole:s.original[i],observations:s.observations[i].map(o=>({...o})),canAct,visiblePeers,canPeekCenter,ownVote:s.votes[i],discussionReady:s.phase==="discussion"?s.done.length:undefined,
  ...(finished?{originalRoles:[...s.original],finalRoles:s.positions.map((_,j)=>roleAt(s,j)),votes:[...s.votes],eliminated:[...s.eliminated],winners:[...s.winners],swaps:s.swaps.map(p=>[...p])}:{})};
 }
 export const engine=createEngine();
