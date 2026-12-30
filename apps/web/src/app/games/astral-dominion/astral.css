@@ -376,3 +376,83 @@
  .ad-compact-match .ad-player-details .ad-gem{width:10px;height:10px}
  .ad-compact-match .ad-player-details .ad-energy{font-size:9px}
 }
+
+/* Spacious compact table: use the full available width, larger noble tiles and separate public counters. */
+.ad-shell.ad-compact-match .ad-player-summary{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:3px 0 0}
+.ad-shell.ad-compact-match .ad-player-summary>.ad-token-count{flex:0 1 auto;margin:0;font-size:11px;line-height:1.2}
+.ad-player-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0;flex:1}
+.ad-player-stat{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:3px 4px;border:1px solid #8d7254;border-radius:5px;background:#251c20;color:#f3e1c4;line-height:1.1}
+.ad-player-stat b{font-size:15px;color:#f6d494;font-variant-numeric:tabular-nums}
+.ad-player-stat>span{font-size:11px;overflow-wrap:anywhere;text-align:center}
+.ad-compact-match .ad-player-top strong{font-size:13px}
+.ad-compact-match .ad-nobles-panel{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ad-compact-match .ad-guardian{display:flex;flex-direction:column;align-items:stretch;gap:5px;border-radius:7px;padding:6px;min-width:0;background:linear-gradient(145deg,#493239,#2a2024);border-color:#97764e}
+.ad-compact-match .ad-noble-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ad-compact-match .ad-noble-art{display:grid;place-items:center;width:clamp(30px,5dvh,52px);height:clamp(30px,5dvh,52px);font-size:clamp(22px,3.8dvh,38px);line-height:1}
+.ad-compact-match .ad-guardian .ad-noble-points{font-size:clamp(13px,2.1dvh,20px);font-weight:800;color:#f4d69c;white-space:nowrap}
+.ad-compact-match .ad-guardian .ad-noble-content{display:grid;align-content:start;gap:4px;flex:1;min-width:0}
+.ad-compact-match .ad-guardian .ad-cost{justify-content:center;gap:5px;flex-wrap:wrap}
+.ad-compact-match .ad-guardian .ad-energy{padding:2px 4px;gap:2px;font-size:13px;border-radius:5px}
+.ad-compact-match .ad-guardian .ad-gem{width:clamp(17px,2.5dvh,25px);height:clamp(17px,2.5dvh,25px)}
+.ad-compact-match .ad-guardian small{font-size:11px;line-height:1.15}
+.ad-compact-match .ad-guardian .ad-met small{font-weight:700}
+.ad-compact-match .ad-guardian button{min-height:30px;font-size:12px}
+.ad-compact-match .ad-inventory>.ad-panel{min-width:0}
+.ad-compact-match .ad-owned{max-height:140px}
+.ad-compact-match .ad-owned>span{padding:3px 5px;font-size:12px}
+.ad-compact-match .ad-owned .ad-gem{width:20px;height:20px}
+@media(min-width:761px){
+ .ad-shell.ad-compact-match{--ad-card-h:clamp(100px,min(calc((100dvh - 260px)/3),calc((100vw - 305px)*7/25)),220px);max-width:none;padding-inline:12px}
+ .ad-compact-match .ad-board{grid-template-columns:minmax(0,calc(var(--ad-card-h)*25/7 + 24px)) minmax(0,1fr);justify-content:stretch;gap:12px}
+ .ad-compact-match .ad-side{align-self:stretch;grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
+ .ad-compact-match .ad-side .ad-panel{padding:8px}
+ .ad-compact-match .ad-inventory{align-items:stretch}
+ .ad-compact-match h2{font-size:14px}
+ .ad-shell.ad-compact-match .ad-bank-token{min-height:clamp(48px,8.2dvh,82px);padding:3px;gap:2px}
+ .ad-compact-match .ad-bank-token .ad-gem{width:clamp(25px,4dvh,40px);height:clamp(25px,4dvh,40px)}
+ .ad-compact-match .ad-bank-token b{font-size:15px}
+ .ad-shell.ad-compact-match .ad-bank-token>span{font-size:11px}
+ .ad-shell.ad-compact-match .ad-bank-panel .ad-actions button{min-height:32px;font-size:12px}
+ .ad-compact-match .ad-nobles-panel[data-noble-count="1"]{grid-template-columns:1fr}
+ .ad-compact-match .ad-nobles-panel[data-noble-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ad-compact-match .ad-nobles-panel[data-noble-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .ad-compact-match .ad-nobles-panel[data-noble-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .ad-shell.ad-compact-match .ad-sealed{--ad-card-h:clamp(105px,17dvh,155px);--ad-cost-icon:clamp(12px,1.8dvh,18px);max-width:340px}
+ .ad-shell.ad-compact-match .ad-sealed .ad-structure{max-width:110px;min-height:88px}
+ .ad-compact-match .ad-owned{max-height:clamp(85px,20dvh,180px)}
+}
+@media(min-width:1200px){
+ .ad-compact-match .ad-players:has(>article:nth-child(4)) .ad-player-stat{padding-inline:2px;gap:2px}
+ .ad-compact-match .ad-players:has(>article:nth-child(4)) .ad-player-stat>span{font-size:10px}
+ .ad-compact-match .ad-player-details .ad-gem{width:18px;height:18px}
+ .ad-compact-match .ad-player-details .ad-energy{font-size:12px}
+ .ad-compact-match .ad-player-details .ad-resources{margin-block:4px}
+}
+@media(min-width:761px) and (max-width:1100px){
+ .ad-shell.ad-compact-match .ad-player-summary{flex-wrap:wrap;gap:3px}
+ .ad-compact-match .ad-player-stats{max-width:none;flex-basis:100%}
+ .ad-compact-match .ad-player-stat{padding:2px;gap:2px}
+ .ad-compact-match .ad-player-stat>span{font-size:10px}
+ .ad-compact-match .ad-guardian{padding:4px;gap:3px}
+ .ad-compact-match .ad-guardian .ad-cost{gap:2px}
+ .ad-compact-match .ad-guardian .ad-energy{padding:1px 2px;font-size:11px}
+ .ad-compact-match .ad-guardian .ad-gem{width:15px;height:15px}
+ .ad-compact-match .ad-guardian small{font-size:10px}
+}
+@media(max-width:760px){
+ .ad-shell.ad-compact-match .ad-player-summary{display:grid;gap:3px}
+ .ad-shell.ad-compact-match .ad-player-summary>.ad-token-count{font-size:10px}
+ .ad-compact-match .ad-player-stats{gap:2px;width:100%}
+ .ad-compact-match .ad-player-stat{flex-direction:column;gap:1px;padding:2px 1px}
+ .ad-compact-match .ad-player-stat b{font-size:12px}
+ .ad-compact-match .ad-player-stat>span{font-size:9px}
+ .ad-compact-match .ad-player-top strong{font-size:11px}
+ .ad-compact-match .ad-nobles-panel{gap:4px}
+ .ad-compact-match .ad-guardian{gap:3px;padding:4px}
+ .ad-compact-match .ad-noble-art{width:27px;height:27px;font-size:21px}
+ .ad-compact-match .ad-guardian .ad-noble-points{font-size:13px}
+ .ad-compact-match .ad-guardian .ad-cost{gap:2px}
+ .ad-compact-match .ad-guardian .ad-energy{padding:1px 2px;font-size:11px}
+ .ad-compact-match .ad-guardian .ad-gem{width:15px;height:15px}
+ .ad-compact-match .ad-guardian small{font-size:10px}
+}

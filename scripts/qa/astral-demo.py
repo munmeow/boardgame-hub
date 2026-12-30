@@ -61,6 +61,18 @@ def assert_compact_board(page):
     for details in page.locator(".ad-players .ad-player-details").all():
         expect(details).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Board overflows viewport"
+    for player in page.locator(".ad-players .ad-panel").all():
+        for stat in ("purchased", "reserved", "nobles"):
+            expect(player.locator(f'[data-stat="{stat}"] b')).to_be_visible()
+    for noble in page.locator(".ad-nobles-panel .ad-guardian").all():
+        expect(noble.locator(".ad-noble-art")).to_be_visible()
+        expect(noble.locator(".ad-noble-points")).to_have_text("3 VP")
+        assert noble.locator("strong").all_text_contents() == ["3 VP"]
+        assert noble.locator(".ad-energy img").count() in (2,3)
+        assert noble.evaluate("""el => [...el.querySelectorAll('.ad-cost .ad-energy')].every(chip => {
+          const r=el.getBoundingClientRect(), c=chip.getBoundingClientRect();
+          return c.left >= r.left && c.right <= r.right && c.bottom <= r.bottom + 1;
+        })"""), "Noble requirement clipped"
     bounds = page.locator(".ad-market-cards").evaluate_all("""rows => rows.map(row => ({left:row.getBoundingClientRect().left,right:row.getBoundingClientRect().right,bottom:row.getBoundingClientRect().bottom,children:row.children.length}))""")
     assert len(bounds) == 3 and all(r["children"] == 5 and r["left"] >= 0 and r["right"] <= page.viewport_size["width"]+1 for r in bounds), bounds
     if page.viewport_size["width"] >= 1024 and page.viewport_size["height"] >= 678:
@@ -333,7 +345,7 @@ with sync_playwright() as p:
         assert_compact_board(page)
         assert_portrait_cards(page)
         page.close()
-    for size in [{"width":1477,"height":678},{"width":1366,"height":768}]:
+    for size in [{"width":1477,"height":678},{"width":1366,"height":768},{"width":1826,"height":865}]:
         page = browser.new_page(viewport=size)
         page.goto("http://localhost:4173/#/games/astral-dominion")
         page.locator(".ad-setup select").select_option("4")
