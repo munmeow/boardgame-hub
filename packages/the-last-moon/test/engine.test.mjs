@@ -22,9 +22,10 @@ test("complete seeded games, immutable actions and private projections",()=>{
  const before=JSON.stringify(s),view=engine.viewFor(s,id);
  assert.equal("positions" in view,false);assert.equal("votes" in view,false);assert.equal("step" in view,false);
  assert.equal(engine.isLegalAction(s,id,{...a,extra:true}),false);
+ const previous=s;
  s=engine.applyAction(s,id,a,rng);
  assert.equal(new Set(s.positions).size,n+3);
- assert.equal(JSON.stringify(JSON.parse(before)),before);
+ assert.equal(JSON.stringify(previous),before);
  }
  assert.equal(engine.results(s).length,n);
  assert.equal("finalRoles" in engine.viewFor(s,"0"),true);
@@ -32,4 +33,29 @@ test("complete seeded games, immutable actions and private projections",()=>{
 });
 test("custom deck rejects invalid configuration",()=>{
  assert.throws(()=>createEngine(["werewolf"]).setup([{id:"a",name:"A"},{id:"b",name:"B"},{id:"c",name:"C"}],()=>0.5));
+});
+
+test("lone wolf sees peek eligibility only in own night window",()=>{
+ const e=createEngine(["werewolf","seer","robber","villager","villager","villager"]);
+ const players=["a","b","c"].map(id=>({id,name:id}));
+ let s=e.setup(players,()=>0.999);
+ for(const p of players)s=e.applyAction(s,p.id,{type:"confirmRole"},()=>0.5);
+ assert.equal(e.viewFor(s,"a").canPeekCenter,true);
+ assert.equal(e.viewFor(s,"b").canPeekCenter,false);
+ assert.deepEqual(e.viewFor(s,"a").visiblePeers,[]);
+ s=e.applyAction(s,"a",{type:"wolfPeek",center:0},()=>0.5);
+ assert.equal(e.viewFor(s,"a").observations.length,1);
+ assert.equal(e.viewFor(s,"b").observations.length,0);
+ assert.equal(e.isLegalAction(s,"b",{type:"seerCenter",centers:[0,,]}),false);
+});
+test("wolf and mason recognition is private",()=>{
+ const e=createEngine(["werewolf","werewolf","mason","mason","villager","villager","villager"]);
+ const players=["a","b","c","d"].map(id=>({id,name:id}));
+ let s=e.setup(players,()=>0.999);
+ for(const p of players)s=e.applyAction(s,p.id,{type:"confirmRole"},()=>0.5);
+ assert.deepEqual(e.viewFor(s,"a").visiblePeers,[1]);
+ assert.deepEqual(e.viewFor(s,"c").visiblePeers,[]);
+ for(const id of ["a","b"])s=e.applyAction(s,id,{type:"wolfAcknowledge"},()=>0.5);
+ assert.deepEqual(e.viewFor(s,"c").visiblePeers,[3]);
+ assert.deepEqual(e.viewFor(s,"a").visiblePeers,[]);
 });
