@@ -180,6 +180,7 @@ def audit_token_limit(page):
 
 def audit_language(page):
     page.goto("http://localhost:4173/#/games/astral-dominion")
+    page.reload()
     page.get_by_role("button",name="Tiếng Việt",exact=True).click()
     expect(page.locator(".ad-shell")).to_have_attribute("lang","vi")
     expect(page.get_by_role("button",name="Bắt đầu",exact=True)).to_be_visible()
