@@ -52,5 +52,5 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
     };
   }, [protocol, enabled, serverUrl]);
 
-  return { ...(enabled ? state : idleRoomConnection<R>()), request: (event: string, data?: Record<string, unknown>) => controller.current?.request(event, data) };
+  return { ...(enabled ? state : idleRoomConnection<R>()), retry: () => controller.current?.retry(), request: (event: string, data?: Record<string, unknown>) => controller.current?.request(event, data) };
 }

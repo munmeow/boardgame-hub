@@ -1,0 +1,16 @@
+import type {Language} from "./i18n";
+import type {useGemstoneOnline} from "./useGemstoneOnline";
+
+export function GemstoneConnectionNotice({net,lang,inMatch=false}:{net:ReturnType<typeof useGemstoneOnline>;lang:Language;inMatch?:boolean}){
+ const vi=lang==="vi",replaced=net.error==="Session opened elsewhere";
+ const recovering=!net.connected&&net.busy;
+ if(inMatch&&net.connected&&!net.error)return <small className="ad-room-code" role="status">{net.room?.code}{net.busy?" · …":""}</small>;
+ const message=replaced?(vi?"Phiên đã mở ở nơi khác":"Session opened elsewhere"):recovering?(vi?"Đang khôi phục phiên chơi…":"Restoring your session…"):net.connected?(vi?"Đã kết nối":"Connected"):(vi?"Đang kết nối lại…":"Reconnecting…");
+ const errors:Record<string,string>={"Cannot connect to server":"Không kết nối được máy chủ","Reconnect failed; retrying":"Kết nối lại thất bại, đang thử lại","Request timed out":"Yêu cầu quá thời gian","Not your current turn":"Không phải lượt hiện tại","Room not found":"Không tìm thấy phòng","Room full or started":"Phòng đã đầy hoặc ván đã bắt đầu","Invalid session":"Phiên không còn hợp lệ","Waiting for players":"Đang chờ người chơi","Resume failed":"Không thể khôi phục phiên"};
+ return <div className={"ad-connection"+(!net.connected?" ad-connection-offline":"")}>
+  <span role="status" className="ad-connection-message">{message}{inMatch&&!net.connected&&!replaced&&<small>{vi?" Giữ chỗ 60 giây khi mất mạng.":" Your seat is held for 60 seconds after disconnecting."}</small>}</span>
+  {!net.connected&&!recovering&&!replaced&&<button type="button" onClick={net.retry}>{vi?"Thử lại":"Retry"}</button>}
+  {replaced&&<button type="button" onClick={()=>window.location.reload()}>{vi?"Về sảnh":"Back to lobby"}</button>}
+  {net.error&&!replaced&&<span className="ad-connection-error" role="alert">{vi?errors[net.error]??net.error:net.error}</span>}
+ </div>;
+}

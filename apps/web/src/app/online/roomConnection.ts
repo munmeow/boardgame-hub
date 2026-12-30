@@ -189,6 +189,14 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
   return {
     start() { if (!disposed) { render(state); transport.start(); } },
     refresh,
+    // A manual retry only reconnects; it never replays a pending mutation or
+    // reclaims a seat explicitly replaced by another tab.
+    retry() {
+      if (disposed || replaced || state.connected || pending) return;
+      invalidate();
+      change({ error: "", busy: false });
+      transport.reconnect();
+    },
     request(kind: string, data: Record<string, unknown> = {}) {
       if (disposed || replaced || !state.connected || pending) return;
       const attaching = kind === "create" || kind === "join";

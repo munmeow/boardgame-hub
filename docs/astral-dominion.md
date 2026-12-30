@@ -47,3 +47,7 @@ Deploy the Node 24 Socket.IO backend separately in an isolated Preview environme
 
 ## Render runtime compatibility fix
 The Render service runs Node 22.16.0. Its build passed but runtime rejected the raw `.ts` import (`ERR_UNKNOWN_FILE_EXTENSION`) and kept the old deployment live. The server now compiles the same TypeScript engine and JSON data into `apps/server/dist/gemstone/` during `check:engine`, `prestart`, `predev` and `pretest`. The production start command imports only JavaScript; no game data or rules are changed. CI also starts the real server using Node 22.16.0 and checks `/health`. Production Online remains separately gated by `VITE_GEMSTONE_SERVER_URL`.
+
+## Stage 7.4 — Online mobile and quick guide
+
+Production Online was enabled by the production-only Vercel `VITE_GEMSTONE_SERVER_URL` setting and a READY deployment of the Render runtime fix. Preview remains isolated. Four independent browser tabs joined a private production room, started, reserved a face-down card (hidden from peers), collected gems and resumed after reload; the QA players then left. Stage 7.4 adds a bilingual in-page quick guide, a compact connection status and explicit retry that resumes rather than replaying moves, translated room entry/waiting controls, mobile persistent self resources, and offline player indicators. No engine/catalog changes. The server’s 60-second reconnect grace period is unchanged.

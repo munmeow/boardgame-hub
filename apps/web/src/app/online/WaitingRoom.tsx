@@ -12,6 +12,7 @@ export type WaitingPlayer = {
 };
 
 type WaitingRoomProps = {
+  language?: "en" | "vi";
   code: string;
   visibility?: Visibility;
   invitePath: string;
@@ -21,7 +22,8 @@ type WaitingRoomProps = {
   children: ReactNode;
 };
 
-export function WaitingRoom({ code, visibility, invitePath, maxSeats, players, hideEmptyNotice, children }: WaitingRoomProps) {
+export function WaitingRoom({ language = "en", code, visibility, invitePath, maxSeats, players, hideEmptyNotice, children }: WaitingRoomProps) {
+  const vi = language === "vi";
   // Scope feedback to this room, including when joining another room without remounting the page.
   const [feedback, setFeedback] = useState<{ path: string; text: string }>();
   const notice = feedback?.path === invitePath ? feedback.text : "";
@@ -31,27 +33,27 @@ export function WaitingRoom({ code, visibility, invitePath, maxSeats, players, h
     link.hash = invitePath;
     try {
       await navigator.clipboard.writeText(link.href);
-      setFeedback({ path: invitePath, text: "Invite copied" });
+      setFeedback({ path: invitePath, text: vi ? "Đã sao chép lời mời" : "Invite copied" });
     } catch {
-      setFeedback({ path: invitePath, text: "Share room code: " + code });
+      setFeedback({ path: invitePath, text: (vi ? "Chia sẻ mã phòng: " : "Share room code: ") + code });
     }
   }
 
   return (
     <section className="bgh-room-card bgh-room-waiting">
       <div className="bgh-room-top">
-        <div><small>{visibility === "public" ? "PUBLIC ROOM" : "PRIVATE ROOM"}</small><h2>{code}</h2></div>
-        <button onClick={() => void copyInvite()}>Copy invite</button>
+        <div><small>{visibility === "public" ? (vi ? "PHÒNG CÔNG KHAI" : "PUBLIC ROOM") : (vi ? "PHÒNG RIÊNG" : "PRIVATE ROOM")}</small><h2>{code}</h2></div>
+        <button onClick={() => void copyInvite()}>{vi ? "Sao chép lời mời" : "Copy invite"}</button>
       </div>
       {(!hideEmptyNotice || notice) && <p role="status">{notice}</p>}
-      <h3>Players · {players.length}/{maxSeats}</h3>
+      <h3>{vi ? "Người chơi" : "Players"} · {players.length}/{maxSeats}</h3>
       <div className="bgh-room-members">
         {players.map(player => {
           const status = !player.connected ? "offline" : player.ready ? "ready" : "waiting";
-          const label = status === "offline" ? "Offline" : status === "ready" ? "Ready" : "Not ready";
+          const label = status === "offline" ? (vi ? "Mất mạng" : "Offline") : status === "ready" ? (vi ? "Sẵn sàng" : "Ready") : (vi ? "Chưa sẵn sàng" : "Not ready");
           return (
             <div className="bgh-room-member" key={player.id}>
-              <div><strong>{player.name}{player.self ? " (you)" : ""}</strong><small>{player.role}</small></div>
+              <div><strong>{player.name}{player.self ? (vi ? " (bạn)" : " (you)") : ""}</strong><small>{player.role}</small></div>
               <span className={`bgh-member-status bgh-member-status--${status}`}>{label}</span>
               {player.actions}
             </div>

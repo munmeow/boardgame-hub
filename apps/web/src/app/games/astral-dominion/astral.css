@@ -224,3 +224,34 @@
 }
 
 .ad-online-link{display:block;margin-top:12px;color:var(--ad-gold);text-align:center}.ad-online-lobby{--lobby-text:#f7ead6;--lobby-card:#34252a;--lobby-card-border:#695044;--lobby-field:#271d22;--lobby-field-border:#8c6b52;--lobby-button:#50333b;--lobby-button-border:#87694f;--lobby-member:#291f23;--lobby-rule:#695044;--lobby-accent:#ebc78a;max-width:920px;padding:10px 0}.ad-online-lobby .bgh-room-card{min-width:0}.ad-online-lobby h2{margin-bottom:10px}
+
+/* Stage 7.4: compact quick guide, online reconnect and mobile self-hand. */
+.ad-shell .ad-guide{width:min(540px,calc(100vw - 24px));max-width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.ad-guide-steps{list-style:none;display:grid;gap:10px;margin:0;padding:0}
+.ad-guide-steps li{border-top:1px solid #8c6b4c55;padding-top:9px}
+.ad-guide-steps strong{color:#f2d79f;font-size:14px}
+.ad-shell .ad-guide-steps p,.ad-shell .ad-guide-online{margin:4px 0 0;font-size:13px;line-height:1.5}
+.ad-shell .ad-guide-online{border-top:1px solid #8c6b4c55;padding-top:10px;color:#e2cda8}
+.ad-connection{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px;color:#dfd0b5;line-height:1.35;margin:4px 0 8px}
+.ad-connection-message{flex:1;min-width:0}
+.ad-connection-message small{font-size:inherit;color:inherit;display:block}
+.ad-connection-offline{background:#4d3025;border:1px solid #ad8455;border-radius:8px;padding:6px 8px;color:#ffe3ae}
+.ad-shell .ad-connection button{min-height:36px;padding:4px 10px;font-size:12px;flex-shrink:0}
+.ad-connection-error{width:100%;color:#ffc6b7;overflow-wrap:anywhere}
+.ad-room-code{display:block;color:#dcc397;font-size:11px;margin:3px 0}
+.ad-player-offline{color:#ffc391;font-size:.8em;font-weight:500}
+.ad-shell .ad-online-lobby{--lobby-text:#f7ead6;--lobby-card:#34252a;--lobby-card-border:#695044;--lobby-field:#271d22;--lobby-field-border:#8c6b52;--lobby-button:#50333b;--lobby-button-border:#87694f;--lobby-member:#291f23;--lobby-rule:#695044;--lobby-accent:#ebc78a}
+.ad-online-lobby .bgh-room-card small,.ad-online-lobby .bgh-public-hint,.ad-online-lobby .bgh-public-empty{color:#d9c6b3}
+@media(max-width:760px){
+ .ad-shell .ad-online-lobby{padding:6px 0;width:100%}
+ .ad-online-lobby .bgh-room-card{padding:12px;gap:10px}
+ .ad-online-lobby .bgh-room-layout{gap:8px}
+ .ad-online-lobby .bgh-room-card input,.ad-online-lobby .bgh-room-card select{font-size:16px}
+ .ad-online-lobby .bgh-room-top button,.ad-shell .ad-connection button{min-height:44px}
+ .ad-online-match .ad-players:not(.ad-all-players) .ad-panel:not(.ad-self) .ad-player-details{display:none}
+ .ad-online-match .ad-players .ad-self{grid-column:1/-1;order:-2}
+ .ad-online-match .ad-players .ad-self .ad-player-details{display:block}
+ .ad-online-match .ad-players:not(.ad-all-players) .ad-active:not(.ad-self){grid-column:auto;order:-1}
+ .ad-online-match #ad-market,.ad-online-match #ad-gem-bank,.ad-online-match #ad-reserved,.ad-online-match #ad-nobles{scroll-margin-top:150px}
+ @media(prefers-reduced-motion:reduce){.ad-shell *{scroll-behavior:auto}}
+}

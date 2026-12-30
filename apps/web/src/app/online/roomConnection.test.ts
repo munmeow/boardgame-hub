@@ -6,7 +6,7 @@ const room = (revision = 1, match = 1, code = "ABCD1234", seat = 0): Room => ({ 
 const roomReply = (r: Room) => ({ ok: true, room: r });
 const sessionReply = (r = room()) => ({ ...roomReply(r), id: "member-id", token: "seat-token" });
 
-function fixture(protocol: "rail" | "mosaic" = "rail", data = new Map<string, string>()) {
+function fixture(protocol: "rail" | "mosaic" | "gemstone" = "rail", data = new Map<string, string>()) {
   const observers = new Map<string, (...args: never[]) => void>();
   const observer = <T extends (...args: never[]) => void>(event: string) =>
     (listener: T) => { observers.set(event, listener); return () => { observers.delete(event); }; };
@@ -41,14 +41,14 @@ function fixture(protocol: "rail" | "mosaic" = "rail", data = new Map<string, st
   };
 }
 
-function connected(protocol: "rail" | "mosaic" = "rail") {
+function connected(protocol: "rail" | "mosaic" | "gemstone" = "rail") {
   const h = fixture(protocol);
   h.emit("connect");
   h.take("list").reply(null, { ok: true, rooms: [] });
   return h;
 }
 
-function joined(protocol: "rail" | "mosaic" = "rail") {
+function joined(protocol: "rail" | "mosaic" | "gemstone" = "rail") {
   const h = connected(protocol);
   h.controller.request("join", { code: room().code, name: "Guest" });
   h.take("join").reply(null, sessionReply());
@@ -150,6 +150,30 @@ describe("shared URL namespace session lifecycle", () => {
     fresh.take("list").reply(null, { ok: true, rooms: [{ code: "NOW", seats: 2 }] });
     first.reply(null, { ok: true, rooms: [{ code: "OLD", seats: 6 }] });
     expect(fresh.state.publicRooms).toEqual([{ code: "NOW", seats: 2 }]);
+  });
+
+  it("retries a disconnected Gemstone seat without replaying a move or interrupting resume", () => {
+    const h = joined("gemstone");
+    h.controller.request("action", { revision: 1, match: 1, action: { kind: "sealDeck", tier: 1 } });
+    const stale = h.take("action");
+    h.emit("disconnect");
+    h.controller.retry();
+    expect(h.transport.reconnect).toHaveBeenCalledOnce();
+    h.empty();
+    h.emit("connect");
+    const resume = h.take("resume");
+    h.controller.retry();
+    h.empty();
+    expect(h.transport.reconnect).toHaveBeenCalledOnce();
+    stale.reply(null, roomReply(room(100)));
+    resume.reply(null, sessionReply(room(3)));
+    expect(h.state).toMatchObject({ connected: true, busy: false, room: room(3) });
+    h.controller.retry();
+    expect(h.transport.reconnect).toHaveBeenCalledOnce();
+    h.emit("replaced");
+    h.controller.retry();
+    expect(h.transport.reconnect).toHaveBeenCalledOnce();
+    h.empty();
   });
 
   it("ignores delayed replies and detaches listeners at teardown", () => {
