@@ -20,6 +20,10 @@ ROOM_DB_PATH="$scratch/rooms.sqlite" npm run dev -w @boardgame-hub/server
 
 The development web and server use ports 5173 and 3001 by default. For an isolated browser comparison, follow [the QA setup](docs/framework-phase3.md).
 
+## Design Handbook
+
+- **[Bộ tiêu chuẩn thiết kế và phát triển game](docs/standards/README.md)** — đọc trước khi thiết kế game mới; kèm mẫu GDD, How to Play và nghiệm thu.
+
 ## Framework V2
 
 - [Roadmap](docs/framework-roadmap.md)
