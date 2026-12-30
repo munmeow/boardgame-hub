@@ -1,3 +1,4 @@
+import {TurnClock} from "../../online/TurnClock";
 import {dispatchMatchAction} from "../../online/matchController";
 import {MatchResults,ResultsActions} from "../../ui/MatchResults";
 import {readNickname} from "../../PlayerProfile";
@@ -159,7 +160,7 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  if(online&&!net.room?.game)return <RailOnlineLobby net={net}/>;
  if(!online&&!started)return <RailLobby seats={seats} setSeats={setSeats} onStart={startLocal}/>;
  return <main ref={rootRef} className={"vr-prototype"+(online?" vr-prototype--online":"")} style={cardSizing}>
- <header className="vr-header"><div className="vr-title-group"><small>BOARDGAME HUB</small><h1>Rail and Ticket</h1>{online&&<span className="vr-online-status" role="status">{net.connected?"Connected":"Disconnected"}{net.room&&" · Room "+net.room.code}</span>}</div><div><button type="button" aria-pressed={sound} onClick={toggleSound}>Sound {sound?"on":"off"}</button><a href="#/">Game library</a>{!online&&<button onClick={backToLobby}>Back to lobby</button>}{online&&net.room&&<button disabled={!net.connected||net.busy} onClick={()=>net.request("leave")}>Leave room</button>}</div></header>
+ <header className="vr-header"><div className="vr-title-group"><small>BOARDGAME HUB</small><h1>Rail and Ticket</h1>{online&&<span className="vr-online-status" role="status">{net.connected?"Connected":"Disconnected"}{net.room&&" · Room "+net.room.code}</span>}{online&&<TurnClock room={net.room}/>}</div><div><button type="button" aria-pressed={sound} onClick={toggleSound}>Sound {sound?"on":"off"}</button><a href="#/">Game library</a>{!online&&<button onClick={backToLobby}>Back to lobby</button>}{online&&net.room&&<button disabled={!net.connected||net.busy} onClick={()=>net.request("leave")}>Leave room</button>}</div></header>
  {online&&net.error&&<div className="vr-online-error" role="alert">{net.error}</div>}
  <div className={"vr-layout"+(ticketPanelOpen?" vr-layout--tickets":"")}><div className="vr-map"><svg viewBox="140 170 995 610" aria-label="Rail and Ticket prototype board">
  <defs><linearGradient id="vr-paper" x2="0" y2="1"><stop stopColor="#f3eee1"/><stop offset="1" stopColor="#e5decb"/></linearGradient></defs>
@@ -185,3 +186,4 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  {flight&&<div className="vr-flight" style={{left:flight.x,top:flight.y,transform:`translate(${flight.dx}px,${flight.dy}px)`}}>{flight.card?<TrainArt card={flight.card}/>:<CardBack/>}</div>}
  </main>
 }
+

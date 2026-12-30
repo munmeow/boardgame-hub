@@ -12,6 +12,12 @@ export function validatePlayerName(name, message = 'Name must be 1–24 characte
 export function validateRoomVisibility(visibility) {
   if (visibility !== 'private' && visibility !== 'public') throw Error('Invalid visibility');
 }
+export const TURN_SECONDS = Object.freeze([0,30,45,60,90,120]);
+export function validateTurnSeconds(value, fallback=0, allowUnlimited=true) {
+  if(value===undefined)return fallback;
+  if(!TURN_SECONDS.includes(value)||(!allowUnlimited&&value===0))throw Error('Invalid turn limit');
+  return value;
+}
 const allowedTables = new Set(['rooms','rail_rooms','mosaic_rooms','gemstone_rooms','spl_rooms']);
 
 // Share prepared statements, not snapshot formats: the existing tables are unchanged.
@@ -48,6 +54,7 @@ export class PersistentSeatRooms {
         if (!member.bot && !member.left) member.disconnectedAt ??= this.now();
         if (!room.game) member.ready = !!member.bot;
       }
+      room.turnKey=null;room.turnDeadline=null;
       this.rooms.set(room.code, room);
     }
   }
@@ -71,18 +78,42 @@ export class PersistentSeatRooms {
     if(!member) throw Error('Not a room member');
     return member;
   }
+  // A decision clock differs from the disconnected-seat grace period.
+  // Keep the same deadline throughout an active seat's multi-step turn.
+  turnKey(room) { return null; }
+  updateTurnClock(room) {
+    const key=room.turnSeconds&&room.members.some(m=>m.socket)?this.turnKey(room):null;
+    if(key==null){room.turnKey=null;room.turnDeadline=null;return;}
+    if(room.turnKey!==key||room.turnDeadline==null){
+      room.turnKey=key;room.turnDeadline=this.now()+room.turnSeconds*1000;
+    }
+  }
+  timedOut(room,member,now=this.now()) {
+    return !!member.socket&&room.turnDeadline!=null&&now>=room.turnDeadline;
+  }
+  automated(room,member,now=this.now()) {
+    return !!member&&(member.bot||this.takeover(member,now)||this.timedOut(room,member,now));
+  }
+  clockDue(room,now=this.now()) {
+    return room.turnDeadline!=null&&room.turnDeadline>now?room.turnDeadline:Infinity;
+  }
+  clockView(room) {
+    return {turnSeconds:room.turnSeconds??0,turnDeadline:room.turnDeadline??null,serverNow:this.now()};
+  }
   touch(room) {
+    this.updateTurnClock(room);
     room.revision++;
     room.touched=this.now();
     if(this.rooms.has(room.code)) this.save(room);
   }
   host(room,member) { if(room.host!==member.id) throw Error('Host only'); }
-  create(name,socket,visibility='private') {
+  create(name,socket,visibility='private',turnSeconds) {
     validateRoomVisibility(visibility);
+    const limit=validateTurnSeconds(turnSeconds);
     if(this.rooms.size>=250) throw Error('Room limit');
     let code;
     do { code=randomBytes(4).toString('hex').toUpperCase(); } while(this.rooms.has(code));
-    const r={code,visibility,members:[],game:null,revision:0,match:0,touched:this.now()};
+    const r={code,visibility,turnSeconds:limit,members:[],game:null,revision:0,match:0,touched:this.now()};
     const m=this.join(r,name,socket);
     r.host=m.id;
     this.rooms.set(code,r);
@@ -152,4 +183,5 @@ export class PersistentSeatRooms {
     return room.members.filter(m=>!m.bot&&!m.left&&!m.socket&&!m.takeover&&m.disconnectedAt!=null).map(m=>m.disconnectedAt+this.graceMs);
   }
 }
+
 

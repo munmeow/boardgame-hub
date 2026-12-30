@@ -12,6 +12,7 @@ export class GemstoneRooms extends PersistentSeatRooms {
   super(path,{table:'gemstone_rooms',capacity:4,difficulties,graceMs,now});
   this.rng=rng;
  }
+ turnKey(r) {return r.game&&r.game.phase!=='finished'?String(r.match)+':'+r.game.turn:null;}
  start(r,m) {
   this.assertStartable(r,m);
   r.game=astralEngine.setup(r.members.map(x=>({id:x.id,name:x.name})),this.rng);
@@ -31,7 +32,7 @@ export class GemstoneRooms extends PersistentSeatRooms {
  }
  act(r,m,revision,action,match,automated=false) {
   this.expire(r);
-  if(automated?!(m.bot||this.takeover(m)):(!m.socket||m.bot||m.left))throw Error('Seat not controlled by this actor');
+  if(automated?!this.automated(r,m):(!m.socket||m.bot||m.left||this.timedOut(r,m)))throw Error('Seat not controlled by this actor');
   if(!r.game||r.game.phase==='finished'||r.revision!==revision||r.match!==match||r.game.players[r.game.turn].id!==m.id)throw Error('Not your current turn');
   let next=r.game;
   if(action?.kind==='returnBatch'){
@@ -49,10 +50,10 @@ export class GemstoneRooms extends PersistentSeatRooms {
   const rows=game?.phase==='finished'?results(game):[];
   // Remaining players keep the game's normal scoring rules; anyone who forfeits ranks last.
   const ranked=forfeited.length ? [...results({...game,players:game.players.filter(p=>!forfeited.includes(p.id))}),...game.players.filter(p=>forfeited.includes(p.id)).map(p=>({playerId:p.id,score:score(p),rank:game.players.length-forfeited.length+1,details:{structures:p.built.length,guardians:p.guardians.length}}))] : rows;
-  return {code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,seat:r.members.indexOf(m),
+  return {...this.clockView(r),code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,seat:r.members.indexOf(m),
    members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.bot||!!x.socket,bot:!!x.bot,level:x.level,left:!!x.left,takeover:this.takeover(x),disconnectedAt:x.disconnectedAt??null})),
    game:game?astralEngine.viewFor(game,m.id):null,
-   actions:game&&game.players[game.turn].id===m.id&&m.socket&&!m.left&&!m.bot?available(game):[],
+   actions:game&&game.players[game.turn].id===m.id&&m.socket&&!m.left&&!m.bot&&!this.timedOut(r,m)?available(game):[],
    results:ranked,forfeited};
  }
 }
@@ -69,18 +70,18 @@ export function registerGemstone(io,path,options){
   // Do not simulate abandoned rooms while no human is connected.
   if(!r.members.some(m=>m.socket))return;
   const now=store.now(),game=r.game,m=game?.phase!=='finished'?r.members[game?.turn]:null;
-  const actor=m&&(m.bot||store.takeover(m,now));
+  const actor=store.automated(r,m,now);
   const botDue=actor&&!pending?now+thinkingMs:Infinity;
-  const due=Math.min(botDue,...store.graceDeadlines(r));
+  const due=Math.min(botDue,store.clockDue(r,now),...store.graceDeadlines(r));
   if(!Number.isFinite(due))return;
   const revision=r.revision,match=r.match;
   jobs.set(r.code,setTimeout(()=>{
    jobs.delete(r.code);
    if(store.rooms.get(r.code)!==r||r.revision!==revision)return;
    if(store.expire(r)){publish(r);return;}
-   if(actor&&botDue<=store.now()&&(m.bot||store.takeover(m))){
+   if(actor&&botDue<=store.now()&&store.automated(r,m)){
     const isCurrent=()=>store.rooms.get(r.code)===r&&r.revision===revision&&r.match===match&&r.game===game&&
-      game.phase!=='finished'&&r.members[game.turn]===m&&r.members.some(x=>x.socket)&&(m.bot||store.takeover(m));
+      game.phase!=='finished'&&r.members[game.turn]===m&&r.members.some(x=>x.socket)&&store.automated(r,m);
     const finish=(error,action)=>{
      if(!isCurrent())return;
      if(error?.code==='queue-full'||error?.code==='queue-timeout'||error?.code==='timeout'){schedule(r);return;}
@@ -105,3 +106,4 @@ export function registerGemstone(io,path,options){
  const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);for(const timer of jobs.values())clearTimeout(timer);bots.close();jobs.clear();store.rooms.clear();close();};
  return store;
 }
+

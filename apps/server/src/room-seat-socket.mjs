@@ -21,7 +21,7 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
     const ensureFree=()=>{
       if([...store.rooms.values()].some(r=>r.members.some(m=>m.socket===socket.id))) throw Error('Leave current room first');
     };
-    handle('create',d=>{ensureFree();const {r,m}=store.create(d.name,socket.id,d.visibility);return enter(r,m);});
+    handle('create',d=>{ensureFree();const {r,m}=store.create(d.name,socket.id,d.visibility,d.turnSeconds);return enter(r,m);});
     handle('list',()=>({rooms:store.listPublic()}));
     handle('join',d=>{ensureFree();const r=store.get(d.code);return enter(r,store.join(r,d.name,socket.id));});
     handle('resume',d=>{
@@ -46,7 +46,7 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
     const handlers={
       ready:(r,m,d)=>store.ready(r,m,d.ready),bot:(r,m,d)=>store.addBot(r,m,d.level),
       remove:(r,m,d)=>store.remove(r,m,d.id),start:(r,m)=>store.start(r,m),
-      rematch:(r,m)=>store.rematch(r,m),action:(r,m,d)=>store.act(r,m,d.revision,d.action,d.match),
+      rematch:(r,m)=>store.rematch(r,m),action:(r,m,d)=>{if(store.timedOut(r,m))throw Error('Turn expired. A bot will finish this turn');store.act(r,m,d.revision,d.action,d.match);},
     };
     for(const [event,fn] of Object.entries(handlers)) handle(event,d=>{
       const [r,m]=current(d);
@@ -69,4 +69,5 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
     });
   });
 }
+
 

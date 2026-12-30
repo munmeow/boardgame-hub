@@ -17,12 +17,13 @@ type WaitingRoomProps = {
   visibility?: Visibility;
   invitePath: string;
   maxSeats: number;
+  turnSeconds?: number;
   players: readonly WaitingPlayer[];
   hideEmptyNotice?: boolean;
   children: ReactNode;
 };
 
-export function WaitingRoom({ language = "en", code, visibility, invitePath, maxSeats, players, hideEmptyNotice, children }: WaitingRoomProps) {
+export function WaitingRoom({ language = "en", code, visibility, invitePath, maxSeats, players, hideEmptyNotice, turnSeconds, children }: WaitingRoomProps) {
   const vi = language === "vi";
   // Scope feedback to this room, including when joining another room without remounting the page.
   const [feedback, setFeedback] = useState<{ path: string; text: string }>();
@@ -46,6 +47,7 @@ export function WaitingRoom({ language = "en", code, visibility, invitePath, max
         <button onClick={() => void copyInvite()}>{vi ? "Sao chép lời mời" : "Copy invite"}</button>
       </div>
       {(!hideEmptyNotice || notice) && <p role="status">{notice}</p>}
+      {turnSeconds!==undefined&&<small>{vi?"Giới hạn lượt: ":"Turn time: "}{turnSeconds===0?(vi?"Không giới hạn":"Unlimited"):(vi?turnSeconds+" giây":turnSeconds+" seconds")}</small>}
       <h3>{vi ? "Người chơi" : "Players"} · {players.length}/{maxSeats}</h3>
       <div className="bgh-room-members">
         {players.map(player => {
@@ -64,3 +66,4 @@ export function WaitingRoom({ language = "en", code, visibility, invitePath, max
     </section>
   );
 }
+

@@ -122,7 +122,7 @@ io.on('connection',socket=>{
   });
   const save = (d, operation) => rooms.persist(d.code, operation);
   const enter=({room,member})=>{socket.join(room.code);publish(room);return {memberId:member.id,token:member.token,room:rooms.view(room)};};
-  handle('room:create',d=>enter(rooms.persist(null, () => rooms.create(socket.id,d.name,d.visibility))));
+  handle('room:create',d=>enter(rooms.persist(null, () => rooms.create(socket.id,d.name,d.visibility,d.turnSeconds))));
   handle('room:list', () => ({ rooms: rooms.publicRooms() }));
   handle('room:join',d=>enter(save(d, () => rooms.join(socket.id,d.code,d.name))));
   handle('room:resume',d=>{
@@ -173,4 +173,5 @@ setInterval(() => {
 }, 60_000).unref();
 const port=Number(process.env.PORT||3001);
 http.listen(port,'0.0.0.0',()=>console.log(`Boardgame Hub server listening on ${http.address().port}`));
+
 

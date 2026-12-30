@@ -6,7 +6,7 @@ const name = value => typeof value === 'string' && value.trim().length > 0 && va
 export function validRequest(event, d) {
   if (!object(d)) return false;
   switch (event) {
-    case 'spl:create': return name(d.name) && (d.visibility===undefined || ['private','public'].includes(d.visibility));
+    case 'spl:create': return name(d.name) && (d.visibility===undefined || ['private','public'].includes(d.visibility)) && (d.turnSeconds===undefined||[30,45,60,90,120].includes(d.turnSeconds));
     case 'spl:join': return name(d.name) && hex(d.code, 8);
     case 'spl:resume': return hex(d.code, 8) && hex(d.token, 64);
     case 'spl:ready': return typeof d.ready === 'boolean';
@@ -39,4 +39,5 @@ export class RequestLimits {
 }
 const expected = new Set(['Room limit reached','Room not found','Room is full or started','Enter a name (1–24 characters)','Not a room member','Match started','Unknown player','Match not finished','Not your challenge','Invalid session','Session ended','Host only','Cannot add bot','Waiting for ready players','Wait for current state','Invalid action','Choose challenge type first','Already in room','Old match','Turn expired or old match','Not your action.','Card not in your hand.','Play or draw during your turn.','No challenge pending.','Choose a challenge or allow.']);
 export function publicError(error) { return error instanceof Error && expected.has(error.message) ? error.message : 'Request failed'; }
+
 

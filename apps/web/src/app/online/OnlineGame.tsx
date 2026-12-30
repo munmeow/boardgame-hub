@@ -15,7 +15,7 @@ import '../games/deep-sea-adventure/styles/game.css';
 type HiddenBundle = Omit<TreasureBundle,'treasures'> & { treasures: Omit<Treasure,'value'>[] };
 type PublicState = Omit<GameState,'track'|'players'> & {track: (Omit<TrackTile,'bundle'> & {bundle:HiddenBundle|null})[];players:(Omit<Player,'cargo'> & {cargo:HiddenBundle[]})[]};
 type Animation = {version:number;before:PublicState;until:number;playerId:string;position:number} & ({kind:'turn'}|{kind:'roll';direction:'outward'|'inward';path:number[];dice:DiceResult;cargoCount:number;rollDuration:number});
-export type OnlineRoom = {code:string;hostId:string;version:number;state:PublicState|null;members:{id:string;name:string;playerId:string|null;isBot:boolean;connected:boolean;difficulty?:string}[];animation:Animation|null;availableAt:number;serverNow:number;botError?:string|null;previousTreasureCounts:Record<string,number>;visibility?:'public'|'private';turnDeadline?:number|null;takeoverPlayerId?:string|null;log?:ActionEntry[]};
+export type OnlineRoom = {code:string;hostId:string;version:number;state:PublicState|null;members:{id:string;name:string;playerId:string|null;isBot:boolean;connected:boolean;difficulty?:string}[];animation:Animation|null;availableAt:number;serverNow:number;botError?:string|null;previousTreasureCounts:Record<string,number>;visibility?:'public'|'private';turnSeconds?:number;turnDeadline?:number|null;takeoverPlayerId?:string|null;log?:ActionEntry[]};
 type Props = {room:OnlineRoom;memberId:string;connected:boolean;busy:boolean;error:string;onAction:(a:GameAction,duration?:number)=>void;onRestart:()=>void;onRematch:()=>void};
 // UI adapter only: never used for simulation, scoring of cargo, or game decisions.
 function displayState(state:PublicState):GameState {
@@ -81,3 +81,4 @@ function OnlineBoard({room,memberId,connected,busy,error,onAction,onRestart,onRe
     {!animating&&state.phase!=='playing'&&state.phase!=='setup'&&<ScoreBoard key={state.round} state={state} previousTreasureCounts={room.previousTreasureCounts} hostControlsDisabled={!host||blocked} onNextRound={()=>onAction({type:'NEXT_ROUND'})} onRestart={onRematch} restartLabel="Rematch"/>}
   </main>;
 }
+

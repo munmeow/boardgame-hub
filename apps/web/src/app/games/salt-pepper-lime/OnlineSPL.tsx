@@ -22,7 +22,7 @@ type PlayerView=Omit<EnginePlayerView,'publicReveals'>;
 type Step={kind:string;playerId:string|null;count:number;offset:number;duration:number};
 type Timeline={version:number;startAt:number;endAt:number;steps:Step[]};
 type Member={id:string;name:string;bot:boolean;level?:BotLevel;ready:boolean;connected:boolean;takeover?:boolean};
-type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|null;previous?:PlayerView|null;code:string;visibility?:Visibility;host:string;matchId:number;deadline:number;revision:number;deckCount:number;availableAt:number;serverNow:number;choosing:string|null;members:Member[];game:PlayerView|null;result:ReturnType<typeof results>|null};
+type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|null;previous?:PlayerView|null;code:string;visibility?:Visibility;host:string;matchId:number;turnSeconds?:number;deadline:number;revision:number;deckCount:number;availableAt:number;serverNow:number;choosing:string|null;members:Member[];game:PlayerView|null;result:ReturnType<typeof results>|null};
 type Session={code:string;id:string;token:string};
 type Reply={ok:boolean;error?:string;room?:Room;rooms?:PublicRoom[];id?:string;token?:string};
 const KEY='bgh-spl-online-session';
@@ -208,7 +208,7 @@ export default function OnlineSPL(){
  return <main className="bgh-rooms spl-online">
    <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
    {error&&<p className="bgh-room-error" role="alert">{error}</p>}
-   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} onCreate={()=>send('spl:create',{name:name.trim(),visibility})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{epoch.current.rotate();pending.current=false;setBusy(false);session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<WaitingRoom code={room.code} visibility={room.visibility} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={6} hideEmptyNotice players={room.members.map(m=>({
+   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} turnOptions={[30,45,60,90,120]} defaultTurnSeconds={30} onCreate={turnSeconds=>send('spl:create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{epoch.current.rotate();pending.current=false;setBusy(false);session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<WaitingRoom code={room.code} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={6} hideEmptyNotice players={room.members.map(m=>({
    id:m.id,name:m.name,self:m.id===id,connected:m.connected,ready:m.ready||m.id===room.host,
    role:m.bot?(m.level??"normal").replace(/^./,c=>c.toUpperCase())+" Bot":m.id===room.host?"Host":"Player",
    actions:host&&m.id!==id&&!game&&<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>{if(m.bot||window.confirm("Kick "+m.name+" from the room?"))send("spl:remove",{id:m.id})}}>{m.bot?"Remove":"Kick"}</button>,
@@ -218,4 +218,5 @@ export default function OnlineSPL(){
    </WaitingRoom>}
  </main>;
 }
+
 

@@ -1,5 +1,5 @@
 import {saveNickname} from "../PlayerProfile";
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import './rooms.css';
 
 export type PublicRoom = { code:string; seats:number };
@@ -9,16 +9,19 @@ type EntryProps = {
   name:string; onName:(name:string)=>void; code:string; onCode:(code:string)=>void;
   visibility:Visibility; onVisibility:(v:Visibility)=>void; codeLength:number; maxSeats?:number;
   connected:boolean; disabled:boolean; rooms:PublicRoom[];
-  onCreate:()=>void; onJoin:(code:string)=>void; extra?:ReactNode;
+  turnOptions?:readonly number[]; defaultTurnSeconds?:number;
+  onCreate:(turnSeconds?:number)=>void; onJoin:(code:string)=>void; extra?:ReactNode;
 };
-export function RoomEntry({language='en',name,onName,code,onCode,visibility,onVisibility,codeLength,maxSeats=6,connected,disabled,rooms,onCreate,onJoin,extra}:EntryProps){
+export function RoomEntry({language='en',name,onName,code,onCode,visibility,onVisibility,codeLength,maxSeats=6,connected,disabled,rooms,onCreate,onJoin,extra,turnOptions,defaultTurnSeconds=0}:EntryProps){
   const vi=language==='vi';
+  const [turnSeconds,setTurnSeconds]=useState(defaultTurnSeconds);
   const canJoin=!disabled&&!!name.trim();
   return <div className="bgh-room-layout">
     <section className="bgh-room-card bgh-room-entry">
       <label>{vi?"Tên người chơi":"Nickname"}<input maxLength={24} value={name} onChange={e=>onName(e.target.value)} placeholder={vi?"Tên của bạn":"Your name"}/></label>
       <label>{vi?"Loại phòng":"Room visibility"}<select value={visibility} onChange={e=>onVisibility(e.target.value==='public'?'public':'private')}><option value="private">{vi?"Riêng tư · mã mời":"Private · invite code"}</option><option value="public">{vi?"Công khai · trong danh sách":"Public · listed below"}</option></select></label>
-      <button disabled={!canJoin} onClick={()=>{saveNickname(name);onCreate()}}>{vi?"Tạo phòng":"Create room"}</button>
+      {turnOptions&&<label>{vi?"Giới hạn lượt":"Turn time limit"}<select value={turnSeconds} onChange={e=>setTurnSeconds(Number(e.target.value))}>{turnOptions.map(seconds=><option key={seconds} value={seconds}>{seconds===0?(vi?"Không giới hạn":"Unlimited"):(vi?seconds+" giây":seconds+" seconds")}</option>)}</select></label>}
+      <button disabled={!canJoin} onClick={()=>{saveNickname(name);onCreate(turnOptions?turnSeconds:undefined)}}>{vi?"Tạo phòng":"Create room"}</button>
       <hr/>
       <form onSubmit={e=>{e.preventDefault();if(canJoin&&code.trim().length===codeLength){saveNickname(name);onJoin(code.trim())}}}>
         <label>{vi?"Mã phòng":"Room code"}<input maxLength={codeLength} autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={code} onChange={e=>onCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder={codeLength===8?'A1B2C3D4':'ABC123'}/></label>
@@ -32,3 +35,4 @@ export function RoomEntry({language='en',name,onName,code,onCode,visibility,onVi
     </aside>
   </div>;
 }
+
