@@ -7,18 +7,13 @@ import sapphireImage from "./gems/sapphire.webp";
 import emeraldImage from "./gems/emerald.webp";
 import onyxImage from "./gems/onyx.webp";
 import goldImage from "./gems/gold.webp";
+import {DevelopmentArt} from "./DevelopmentArt";
 import "./astral.css";
 
 const LABEL:Record<Energy,string>={diamond:"Diamond",ruby:"Ruby",sapphire:"Sapphire",emerald:"Emerald",onyx:"Onyx",gold:"Gold"};
 const GEM_IMAGES:Record<Energy,string>={diamond:diamondImage,ruby:rubyImage,sapphire:sapphireImage,emerald:emeraldImage,onyx:onyxImage,gold:goldImage};
 function GemArt({color}:{color:Energy}){return <img className="ad-gem" data-gem={color} src={GEM_IMAGES[color]} alt="" aria-hidden="true" draggable={false}/>;}
 function Gem({color,count}:{color:Energy;count?:number}){return <span className={"ad-energy ad-"+color} title={LABEL[color]}><GemArt color={color}/>{count!==undefined&&<b>{count}</b>}<span className="ad-sr">{LABEL[color]}</span></span>;}
-function DevelopmentArt({card,detail=false}:{card:Structure;detail?:boolean}){
- const variant=Number(card.id.split("-")[2]);
- return <span className={"ad-art ad-scene-"+card.tier+" ad-scene-v"+variant+" ad-"+card.bonus+(detail?" ad-detail-art":"")} aria-hidden="true">
-  <span className="ad-scene"><i className="ad-scene-sun"/><i className="ad-scene-backdrop"/><i className="ad-scene-ground"/><i className="ad-scene-building"/><i className="ad-scene-roof"/><i className="ad-scene-opening"/><i className="ad-scene-foreground"/><i className="ad-scene-accent"/></span>
- </span>;
-}
 function Card({card,inspect,ready}:{card:Structure;inspect:()=>void;ready:boolean}){
  return <button className={"ad-structure ad-"+card.bonus+(ready?" ad-affordable":"")} data-card-id={card.id} data-tier={card.tier} onClick={inspect} aria-label={"Inspect "+card.name+(ready?" (available to buy)":"")}>
  <span className="ad-card-top">{card.points>0&&<strong className="ad-vp">{card.points} VP</strong>}<Gem color={card.bonus}/></span>

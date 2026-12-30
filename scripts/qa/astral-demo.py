@@ -31,7 +31,7 @@ def assert_portrait_cards(page):
         const top = card.querySelector(".ad-card-top").getBoundingClientRect();
         return {id:card.dataset.cardId, width:r.width, height:r.height,
             face:getComputedStyle(card).backgroundImage, artImage:getComputedStyle(art).backgroundImage,
-            scene:art.classList.contains("ad-scene-"+card.dataset.tier) && scene.querySelectorAll("i").length===8 && j.width>=40 && j.height>=40 && a.width>=r.width-5 && a.height>=r.height-5,
+            scene:art.classList.contains("ad-scene-"+card.dataset.tier) && scene.tagName.toLowerCase()==="svg" && scene.classList.contains("ad-isometric") && scene.dataset.art===card.dataset.tier+"-"+card.dataset.cardId.split("-")[2]+"-"+card.querySelector(".ad-card-top img").dataset.gem && scene.querySelectorAll("polygon").length>=6 && j.width>=40 && j.height>=40 && a.width>=r.width-5 && a.height>=r.height-5,
             names:card.querySelectorAll(".ad-card-name,.ad-card-hint").length,
             footerInside:f.left >= r.left && f.right <= r.right && f.top >= top.bottom-1 && f.bottom <= r.bottom,
             costs:Array.from(card.querySelectorAll(".ad-cost .ad-energy")).map(g=>({x:g.getBoundingClientRect().left,y:g.getBoundingClientRect().top,bottom:g.getBoundingClientRect().bottom,width:g.querySelector("img").getBoundingClientRect().width,inside:g.getBoundingClientRect().right<=f.right}))

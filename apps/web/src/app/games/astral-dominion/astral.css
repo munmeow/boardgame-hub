@@ -103,44 +103,15 @@
 .ad-structure .ad-card-top .ad-energy{margin-left:auto;padding:3px 5px;background:#211a18f5;border-color:var(--ad-accent);border-radius:7px}
 .ad-structure .ad-card-top .ad-gem{width:27px;height:27px}
 .ad-structure>.ad-art{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;display:block;overflow:hidden;box-shadow:none;background:none;border:0;border-radius:7px;pointer-events:none;z-index:-1}
-.ad-art{--scene-ink:color-mix(in srgb,var(--gem-dark) 80%,#493f37);--scene-mid:color-mix(in srgb,var(--ad-accent) 70%,#94826e);--scene-light:color-mix(in srgb,var(--ad-accent) 48%,#f2e5d0);--scene-paper:#f0e3c9}
-.ad-art .ad-scene{position:absolute;inset:19% -4% 0 18%;display:block;filter:none;overflow:hidden}
-.ad-art .ad-scene i{display:block;position:absolute;border:0;border-radius:0;opacity:1;transform:none;width:auto;height:auto;box-shadow:none}
-.ad-art .ad-scene-sun{width:30%!important;aspect-ratio:1;top:5%;right:12%;border-radius:50%!important;background:var(--scene-light)}
-.ad-art .ad-scene-backdrop{inset:23% 0 0 0;background:var(--scene-light);clip-path:polygon(0 69%,27% 23%,49% 50%,76% 3%,100% 38%,100% 100%,0 100%)}
-.ad-art .ad-scene-ground{inset:74% 0 0;background:var(--scene-mid);clip-path:polygon(0 28%,100% 0,100% 100%,0 100%)}
-.ad-art .ad-scene-building{background:var(--scene-mid)}
-.ad-art .ad-scene-roof,.ad-art .ad-scene-opening,.ad-art .ad-scene-foreground{background:var(--scene-ink)}
-.ad-art .ad-scene-accent{background:var(--scene-paper)}
-/* Tier 1: mountain shaft, quarry and mine cart. */
-.ad-scene-1 .ad-scene-building{inset:27% -3% 12% 4%;clip-path:polygon(0 100%,15% 50%,41% 4%,66% 37%,78% 23%,100% 82%,100% 100%)}
-.ad-scene-1 .ad-scene-roof{inset:40% 19% 15% 31%;clip-path:polygon(0 100%,0 34%,20% 0,80% 0,100% 34%,100% 100%)}
-.ad-scene-1 .ad-scene-opening{inset:48% 25% 16% 37%;background:color-mix(in srgb,var(--scene-ink) 85%,#120e0d);border-radius:40% 40% 0 0!important}
-.ad-scene-1 .ad-scene-foreground{inset:80% 9% 0 17%;clip-path:polygon(46% 0,65% 0,99% 100%,80% 100%,58% 10%,40% 100%,17% 100%)}
-.ad-scene-1 .ad-scene-accent{inset:64% 8% 16% 66%;clip-path:polygon(0 0,100% 0,86% 64%,70% 64%,70% 100%,52% 100%,52% 64%,27% 64%,27% 100%,10% 100%,10% 64%);background:var(--scene-ink)}
-.ad-scene-1.ad-scene-v1 .ad-scene-building,.ad-scene-1.ad-scene-v5 .ad-scene-building{clip-path:polygon(0 100%,0 40%,28% 40%,28% 18%,55% 18%,55% 0,100% 0,100% 100%)}
-.ad-scene-1.ad-scene-v2 .ad-scene-backdrop,.ad-scene-1.ad-scene-v6 .ad-scene-backdrop{transform:scaleX(-1)}
-.ad-scene-1.ad-scene-v3 .ad-scene-roof,.ad-scene-1.ad-scene-v7 .ad-scene-roof{clip-path:polygon(0 100%,0 25%,50% 0,100% 25%,100% 100%)}
-.ad-scene-1.ad-scene-v4 .ad-scene-sun,.ad-scene-1.ad-scene-v7 .ad-scene-sun{right:43%}
-/* Tier 2: cutting workshop, foundry, appraisal shop. */
-.ad-scene-2 .ad-scene-building{inset:46% 5% 15% 10%;background:var(--scene-mid)}
-.ad-scene-2 .ad-scene-roof{inset:28% 0 49% 5%;clip-path:polygon(0 100%,15% 28%,59% 0,100% 100%)}
-.ad-scene-2 .ad-scene-opening{inset:58% 30% 14% 49%;border-radius:30% 30% 0 0!important}
-.ad-scene-2 .ad-scene-foreground{inset:56% 64% 29% 16%;border:3px solid var(--scene-ink)!important;background:var(--scene-paper)}
-.ad-scene-2 .ad-scene-accent{inset:20% 13% 51% 76%;background:var(--scene-ink);clip-path:polygon(0 0,100% 0,100% 100%,0 80%)}
-.ad-scene-2.ad-scene-v1 .ad-scene-roof,.ad-scene-2.ad-scene-v4 .ad-scene-roof{clip-path:polygon(0 100%,0 30%,36% 0,36% 36%,69% 0,69% 36%,100% 0,100% 100%)}
-.ad-scene-2.ad-scene-v2 .ad-scene-accent,.ad-scene-2.ad-scene-v5 .ad-scene-accent{inset:45% 0 44% 5%;background:repeating-linear-gradient(90deg,var(--scene-paper) 0 12%,var(--scene-ink) 12% 24%);clip-path:polygon(7% 0,93% 0,100% 100%,0 100%)}
-.ad-scene-2.ad-scene-v3 .ad-scene-opening{inset:58% 58% 14% 21%}
-.ad-scene-2.ad-scene-v3 .ad-scene-foreground{inset:56% 13% 29% 65%}
-/* Tier 3: trading hall, guild pavilion and exchange. */
-.ad-scene-3 .ad-scene-building{inset:44% 2% 16% 4%;background:var(--scene-mid)}
-.ad-scene-3 .ad-scene-roof{inset:23% -4% 54% 0;clip-path:polygon(0 100%,50% 0,100% 100%)}
-.ad-scene-3 .ad-scene-opening{inset:47% 13% 16% 15%;background:repeating-linear-gradient(90deg,var(--scene-ink) 0 16%,var(--scene-light) 16% 31%)}
-.ad-scene-3 .ad-scene-foreground{inset:84% -2% 5% 0;clip-path:polygon(0 36%,100% 36%,100% 100%,0 100%);background:var(--scene-ink)}
-.ad-scene-3 .ad-scene-accent{inset:10% 38% 75% 49%;background:var(--scene-ink);clip-path:polygon(0 0,100% 0,75% 36%,0 36%,0 100%,20% 100%,20% 28%,0 28%)}
-.ad-scene-3.ad-scene-v1 .ad-scene-roof{clip-path:polygon(0 100%,8% 30%,26% 30%,26% 10%,75% 10%,75% 30%,92% 30%,100% 100%)}
-.ad-scene-3.ad-scene-v2 .ad-scene-opening{background:repeating-linear-gradient(90deg,var(--scene-ink) 0 12%,var(--scene-light) 12% 21%)}
-.ad-scene-3.ad-scene-v3 .ad-scene-roof{background:repeating-linear-gradient(90deg,var(--scene-ink) 0 14%,var(--scene-mid) 14% 28%);clip-path:polygon(0 100%,13% 0,87% 0,100% 100%)}
+/* Original isometric illustrations: flat vector faces, consistent parallel projection. */
+.ad-art{--iso-sand:#d7c9a7;--iso-earth:#9e8968;--iso-water:#82abb6;--iso-gold:#c6a15d;--iso-shadow:#2b302b;--iso-light:#b7c7c9;--iso-mid:#819fa1;--iso-shade:#536e73;--iso-dark:#374c52;--iso-roof:#91a6a9;--iso-gem:#e3f0f3}
+.ad-art.ad-diamond{--iso-light:#c0d0d9;--iso-mid:#8dabb8;--iso-shade:#5d7c89;--iso-dark:#3f5867;--iso-roof:#92afbd;--iso-gem:#f8ffff}
+.ad-art.ad-ruby{--iso-light:#dca79e;--iso-mid:#bd7775;--iso-shade:#8f4d56;--iso-dark:#64343e;--iso-roof:#ad5d65;--iso-gem:#ec405a}
+.ad-art.ad-sapphire{--iso-light:#adc2e1;--iso-mid:#779aca;--iso-shade:#4c6daa;--iso-dark:#304b7a;--iso-roof:#6385b7;--iso-gem:#4280e3}
+.ad-art.ad-emerald{--iso-light:#b2c9af;--iso-mid:#81a889;--iso-shade:#527762;--iso-dark:#355749;--iso-roof:#6d977c;--iso-gem:#35b77d}
+.ad-art.ad-onyx{--iso-light:#b5b9bb;--iso-mid:#818b90;--iso-shade:#535f67;--iso-dark:#303a43;--iso-roof:#6a747c;--iso-gem:#4a5059}
+.ad-art .ad-isometric{position:absolute;display:block;top:16%;left:12%;width:91%;height:81%;overflow:visible;filter:none;pointer-events:none}
+@media(max-width:760px){.ad-art .ad-isometric{top:14%;left:10%;width:94%;height:79%}}
 .ad-card-footer{position:relative;z-index:2;margin-top:auto;align-self:flex-start;display:flex;flex-direction:column;flex-shrink:0;padding:0;max-width:100%}
 .ad-structure .ad-cost{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex-wrap:nowrap}
 .ad-structure .ad-cost .ad-energy{min-width:0;justify-content:space-between;gap:5px;padding:2px 5px;background:#20191cf5;color:#fff7e6;border:1px solid var(--ad-accent);border-radius:6px;font-size:14px;line-height:1;font-variant-numeric:tabular-nums}
