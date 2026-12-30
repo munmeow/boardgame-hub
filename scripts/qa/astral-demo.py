@@ -31,7 +31,7 @@ def assert_portrait_cards(page):
         const top = card.querySelector(".ad-card-top").getBoundingClientRect();
         return {id:card.dataset.cardId, width:r.width, height:r.height,
             face:getComputedStyle(card).backgroundImage, artImage:getComputedStyle(art).backgroundImage,
-            scene:art.classList.contains("ad-scene-"+card.dataset.tier) && scene.tagName.toLowerCase()==="svg" && scene.classList.contains("ad-isometric") && scene.dataset.art===card.dataset.tier+"-"+card.dataset.cardId.split("-")[2]+"-"+card.querySelector(".ad-card-top img").dataset.gem && scene.querySelectorAll("polygon").length>=6 && j.width>=40 && j.height>=40 && a.width>=r.width-5 && a.height>=r.height-5,
+            scene:art.classList.contains("ad-scene-"+card.dataset.tier) && scene.tagName.toLowerCase()==="svg" && scene.classList.contains("ad-isometric") && scene.dataset.art===card.dataset.tier+"-"+card.dataset.cardId.split("-")[2]+"-"+card.querySelector(".ad-card-top img").dataset.gem && scene.querySelectorAll("polygon").length>=6 && j.width>=30 && j.height>=30 && a.width>=r.width-5 && a.height>=r.height-5,
             names:card.querySelectorAll(".ad-card-name,.ad-card-hint").length,
             footerInside:f.left >= r.left && f.right <= r.right && f.top >= top.bottom-1 && f.bottom <= r.bottom,
             costs:Array.from(card.querySelectorAll(".ad-cost .ad-energy")).map(g=>({x:g.getBoundingClientRect().left,y:g.getBoundingClientRect().top,bottom:g.getBoundingClientRect().bottom,width:g.querySelector("img").getBoundingClientRect().width,inside:g.getBoundingClientRect().right<=f.right}))
@@ -42,7 +42,7 @@ def assert_portrait_cards(page):
         assert c["height"] > c["width"] * 1.18, c
         assert "linear-gradient" in c["face"] and "url(" not in c["face"] and c["artImage"] == "none", c
         assert c["scene"] and c["footerInside"] and c["names"] == 0, c
-        assert all(g["width"] >= 21 and g["inside"] for g in c["costs"]), c
+        assert all(g["width"] >= 10 and g["inside"] for g in c["costs"]), c
         assert all(abs(g["x"]-c["costs"][0]["x"])<1 for g in c["costs"]), c
         assert all(b["y"]>=a["bottom"] for a,b in zip(c["costs"],c["costs"][1:])), c
     decks = page.locator(".ad-market-cards").evaluate_all("""rows => rows.map(row => {
@@ -54,27 +54,17 @@ def assert_portrait_cards(page):
         assert d["first"] and abs(d["width"]-d["cardWidth"])<2 and abs(d["height"]-d["cardHeight"])<2 and "gradient" in d["face"], d
         assert "gold" not in d["info"].lower(), d
         if page.viewport_size["width"] <= 760:
-            assert 110 <= d["width"] <= 150 and d["height"] <= 215 and d["scroll"] > d["client"] and d["overflow"] == "auto", d
+            assert 48 <= d["width"] <= 150 and d["height"] <= 215 and d["scroll"] <= d["client"] + 1, d
 
-def assert_mobile_navigation(page):
-    nav = page.locator(".ad-mobile-nav")
-    if page.viewport_size["width"] > 760:
-        expect(nav).not_to_be_visible()
-        return
-    expect(nav).to_be_visible()
-    expect(page.locator(".ad-players .ad-active .ad-player-details")).to_be_visible()
-    opponent = page.locator(".ad-players .ad-panel:not(.ad-active)").first.locator(".ad-player-details")
-    expect(opponent).not_to_be_visible()
-    page.get_by_role("button", name="Show all player details").click()
-    expect(opponent).to_be_visible()
-    page.get_by_role("button", name="Hide other player details").click()
-    expect(opponent).not_to_be_visible()
-    for name, target in [("Market", "ad-market"), ("Reserved", "ad-reserved"), ("Nobles", "ad-nobles"), ("Gems", "ad-gem-bank")]:
-        nav.get_by_role("button", name=name, exact=True).click()
-        heading = page.locator("#" + target + " h2").first
-        expect(heading).to_be_focused()
-        expect(heading).to_be_in_viewport()
+def assert_compact_board(page):
+    expect(page.locator(".ad-compact-match")).to_be_visible()
+    for details in page.locator(".ad-players .ad-player-details").all():
+        expect(details).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Board overflows viewport"
+    bounds = page.locator(".ad-market-cards").evaluate_all("""rows => rows.map(row => ({left:row.getBoundingClientRect().left,right:row.getBoundingClientRect().right,bottom:row.getBoundingClientRect().bottom,children:row.children.length}))""")
+    assert len(bounds) == 3 and all(r["children"] == 5 and r["left"] >= 0 and r["right"] <= page.viewport_size["width"]+1 for r in bounds), bounds
+    if page.viewport_size["width"] >= 1024 and page.viewport_size["height"] >= 678:
+        assert page.evaluate("""() => ['.ad-market','#ad-gem-bank','#ad-nobles','#ad-reserved','.ad-players'].every(s => document.querySelector(s).getBoundingClientRect().bottom <= innerHeight + 1)"""), "Core board is below desktop viewport"
 
 def assert_card_costs(page):
     actual = page.locator(".ad-market .ad-structure").evaluate_all("""cards => cards.map(card => ({
@@ -132,7 +122,7 @@ def audit_token_limit(page):
     expect(page.locator(".ad-overflow")).to_contain_text("Return 3 tokens")
     if page.viewport_size["width"] <= 760:
         expect(page.locator("#ad-gem-bank h2")).to_be_focused()
-        expect(page.locator(".ad-mobile-nav").get_by_role("button",name="Return gems")).to_be_visible()
+        expect(page.locator("#ad-gem-bank")).to_be_visible()
     expect(page.get_by_role("button", name="Reserve face-down tier 2")).to_be_disabled()
     expect(page.get_by_role("button", name="Confirm return")).to_be_disabled()
     for color in ["Gold","Diamond","Ruby"]:
@@ -262,7 +252,7 @@ with sync_playwright() as p:
         assert_gem_images(page)
         assert_card_costs(page)
         assert_portrait_cards(page)
-        assert_mobile_navigation(page)
+        assert_compact_board(page)
         expect(page.locator(".ad-players").get_by_text("0 / 15 VP",exact=True)).to_have_count(2)
         expect(page.get_by_role("button",name="Exchange for gold")).to_have_count(0)
         expect(page.get_by_text("Player 1’s turn")).to_be_visible()
@@ -334,13 +324,21 @@ with sync_playwright() as p:
     assert_gem_images(page)
     assert_card_costs(page)
     assert_portrait_cards(page)
-    assert_mobile_navigation(page)
+    assert_compact_board(page)
     page.close()
     for width in (430, 760):
         page = browser.new_page(viewport={"width":width,"height":900})
         page.goto("http://localhost:4173/#/games/astral-dominion")
         page.get_by_role("button",name="Start game").click()
-        assert_mobile_navigation(page)
+        assert_compact_board(page)
+        assert_portrait_cards(page)
+        page.close()
+    for size in [{"width":1477,"height":678},{"width":1366,"height":768}]:
+        page = browser.new_page(viewport=size)
+        page.goto("http://localhost:4173/#/games/astral-dominion")
+        page.locator(".ad-setup select").select_option("4")
+        page.get_by_role("button",name="Start game").click()
+        assert_compact_board(page)
         assert_portrait_cards(page)
         page.close()
     browser.close()

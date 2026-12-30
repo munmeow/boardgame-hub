@@ -249,3 +249,130 @@
  .ad-online-match #ad-market,.ad-online-match #ad-gem-bank,.ad-online-match #ad-reserved,.ad-online-match #ad-nobles{scroll-margin-top:150px}
  @media(prefers-reduced-motion:reduce){.ad-shell *{scroll-behavior:auto}}
 }
+
+
+/* Compact play surface: all tiers, public player resources and the bank stay together.
+   The setup, lobby, results and purchase dialog retain their original dimensions. */
+.ad-shell.ad-compact-match{
+ --ad-card-h:clamp(100px,min(calc((100dvh - 250px)/3),calc((100vw - 305px)*7/25)),210px);
+ --ad-cost-icon:clamp(13px,calc(var(--ad-card-h)*.122),21px);
+ width:100%;max-width:1440px;min-height:0;padding:6px 12px 8px;margin:0 auto;
+ border-radius:0;display:grid;grid-template-columns:auto minmax(0,1fr);
+ gap:6px 12px;align-content:start;font-size:13px;line-height:1.3;
+}
+.ad-compact-match>.ad-header{grid-column:1;grid-row:1;align-self:center;margin:0;gap:5px;flex-wrap:nowrap}
+.ad-compact-match>.ad-header a{display:none}
+.ad-compact-match>.ad-header h1{line-height:1.2;font-family:inherit;font-size:15px;font-weight:700;white-space:nowrap}
+.ad-compact-match>.ad-header .ad-language button{min-width:28px;min-height:26px;padding:2px 4px;font-size:11px}
+.ad-compact-match>.ad-match-nav{grid-column:2;grid-row:1;position:relative;top:auto;background:none;box-shadow:none;padding:0;margin:0;align-self:center;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ad-compact-match .ad-toolbar{flex:1;display:flex;flex-wrap:nowrap;margin:0;gap:8px}
+.ad-compact-match .ad-toolbar>strong{min-width:0;overflow-wrap:anywhere;text-align:center;font-size:13px}
+.ad-compact-match .ad-toolbar>span{white-space:nowrap;font-size:12px}
+.ad-compact-match .ad-toolbar>button{min-height:30px;padding:4px 8px;font-size:12px;white-space:nowrap}
+.ad-compact-match .ad-room-code{font-size:10px;margin:0}
+.ad-compact-match .ad-connection{width:100%;margin:0}
+.ad-shell.ad-compact-match .ad-mobile-nav,.ad-shell.ad-compact-match .ad-player-toggle{display:none}
+.ad-compact-match>.ad-players,.ad-compact-match>.ad-board,.ad-compact-match>.ad-event-log{grid-column:1/-1}
+.ad-compact-match .ad-players{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:5px;margin:0}
+.ad-compact-match .ad-players .ad-panel{grid-column:auto;order:0;margin:0;padding:5px 7px;border-radius:7px}
+.ad-compact-match .ad-players .ad-self{outline:1px solid #a99a83;outline-offset:-2px}
+.ad-compact-match .ad-players .ad-player-details{display:block}
+.ad-compact-match .ad-player-top{gap:4px;flex-wrap:nowrap}
+.ad-compact-match .ad-player-top h3{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-compact-match .ad-player-top strong{font-size:11px;white-space:nowrap}
+.ad-compact-match .ad-player-details .ad-resources{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:3px 0}
+.ad-compact-match .ad-player-details .ad-resources>div{gap:0;min-width:0}
+.ad-compact-match .ad-player-details .ad-energy{min-width:0;gap:1px;padding:1px 2px;font-size:11px}
+.ad-compact-match .ad-player-details .ad-gem{width:15px;height:15px}
+.ad-compact-match .ad-player-details small{font-size:10px;line-height:1.15}
+.ad-shell.ad-compact-match .ad-token-count{display:inline-block;margin:0 6px 0 0}
+.ad-compact-match .ad-board{display:grid;grid-template-columns:minmax(0,auto) minmax(260px,1fr);gap:12px;align-items:start}
+.ad-compact-match .ad-market{width:min(100%,calc(var(--ad-card-h)*25/7 + 24px));min-width:0}
+.ad-compact-match h2{font-family:inherit;font-weight:700;font-size:13px;line-height:1.2;margin:0 0 4px}
+.ad-compact-match .ad-tier{margin:2px 0 3px}
+.ad-compact-match .ad-tier h3{font-size:11px;line-height:1.1}
+.ad-compact-match .ad-market-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto;grid-auto-flow:row;grid-auto-columns:auto;gap:5px;margin:0 0 4px;padding:0;overflow:visible;scroll-snap-type:none}
+.ad-shell.ad-compact-match :is(.ad-market-cards,.ad-sealed) :is(.ad-structure,.ad-deck){min-height:0;height:auto;width:100%;aspect-ratio:5/7;border-width:1px;border-radius:6px;padding:3px;gap:2px}
+.ad-compact-match .ad-market-cards .ad-card-top,.ad-compact-match .ad-sealed .ad-card-top{min-height:0;gap:1px}
+.ad-compact-match .ad-structure .ad-card-top .ad-vp{font-size:clamp(10px,calc(var(--ad-card-h)*.085),17px)}
+.ad-compact-match .ad-structure .ad-card-top .ad-energy{min-width:0;padding:1px 2px;border-radius:4px}
+.ad-compact-match .ad-structure .ad-card-top .ad-gem{width:calc(var(--ad-cost-icon) + 2px);height:calc(var(--ad-cost-icon) + 2px)}
+.ad-shell.ad-compact-match :is(.ad-market-cards,.ad-sealed) .ad-cost{gap:1px}
+.ad-shell.ad-compact-match :is(.ad-market-cards,.ad-sealed) .ad-cost .ad-energy{min-width:0;padding:0 2px;gap:2px;font-size:clamp(10px,calc(var(--ad-card-h)*.08),14px);border-radius:3px;line-height:1}
+.ad-shell.ad-compact-match :is(.ad-market-cards,.ad-sealed) .ad-cost .ad-gem{width:var(--ad-cost-icon);height:var(--ad-cost-icon)}
+.ad-compact-match .ad-deck-level{font-size:clamp(24px,calc(var(--ad-card-h)*.25),54px)}
+.ad-shell.ad-compact-match .ad-deck-info{font-size:10px;left:3px;right:3px;bottom:5px;line-height:1.1}
+.ad-shell.ad-compact-match .ad-deck::before{inset:4px}
+.ad-shell.ad-compact-match .ad-deck:disabled,.ad-shell.ad-compact-match .ad-bank-token:disabled{opacity:.8}
+.ad-compact-match .ad-side{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:5px;min-width:0}
+.ad-compact-match .ad-side .ad-panel{padding:6px;margin:0;border-radius:7px}
+.ad-compact-match .ad-side p{font-size:11px;line-height:1.25}
+.ad-shell.ad-compact-match .ad-hand-limit{margin:0 0 4px;font-size:11px}
+.ad-shell.ad-compact-match .ad-bank{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.ad-shell.ad-compact-match .ad-bank-token{min-height:46px;padding:2px;gap:1px;font-size:10px;border-radius:6px}
+.ad-compact-match .ad-bank-token .ad-gem{width:24px;height:24px}
+.ad-compact-match .ad-bank-token b{font-size:12px;line-height:1}
+.ad-shell.ad-compact-match .ad-bank-token>span{min-height:0;font-size:10px}
+.ad-compact-match .ad-selection-title{display:none}
+.ad-compact-match .ad-picked{margin:4px 0 0;gap:4px}
+.ad-shell.ad-compact-match .ad-picked button,.ad-compact-match .ad-empty{width:25px;height:25px;min-height:25px}
+.ad-compact-match .ad-picked .ad-gem{width:20px;height:20px}
+.ad-shell.ad-compact-match .ad-bank-panel .ad-actions{margin-top:4px;gap:4px}
+.ad-compact-match .ad-bank-panel .ad-actions button{min-height:28px;font-size:11px;padding:3px 6px}
+.ad-compact-match .ad-overflow{padding:4px;margin:0 0 4px}
+.ad-compact-match .ad-overflow p{margin:0}
+.ad-compact-match .ad-overflow strong{font-size:12px}
+.ad-compact-match .ad-nobles-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ad-compact-match .ad-nobles-panel h2{grid-column:1/-1;margin:0}
+.ad-compact-match .ad-guardian{border:1px solid #705348;border-radius:5px;margin:0;padding:3px;gap:3px;align-items:center;font-size:10px}
+.ad-compact-match .ad-noble-art{width:24px;height:28px;font-size:20px}
+.ad-compact-match .ad-guardian>div:last-child{gap:2px}
+.ad-compact-match .ad-guardian strong{font-size:10px;line-height:1.1;overflow-wrap:anywhere}
+.ad-compact-match .ad-guardian .ad-cost{gap:2px}
+.ad-compact-match .ad-guardian .ad-energy{min-width:0;padding:0 2px;gap:1px;font-size:10px}
+.ad-compact-match .ad-guardian .ad-gem{width:14px;height:14px}
+.ad-compact-match .ad-guardian small{font-size:9px;line-height:1.1}
+.ad-compact-match .ad-guardian button{min-height:25px;padding:2px 4px;font-size:10px}
+.ad-compact-match .ad-inventory{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;min-width:0}
+.ad-shell.ad-compact-match .ad-sealed{--ad-card-h:105px;--ad-cost-icon:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0;max-width:234px}
+.ad-shell.ad-compact-match .ad-sealed .ad-structure{max-width:74px;min-height:88px}
+.ad-compact-match .ad-owned{gap:3px;max-height:85px;overflow:auto}
+.ad-compact-match .ad-owned>span{padding:2px 3px;font-size:10px;gap:1px}
+.ad-compact-match .ad-owned .ad-gem{width:15px;height:15px}
+.ad-compact-match>.ad-event-log{margin:0;padding:3px 7px;font-size:11px}
+.ad-compact-match>.ad-event-log summary{min-height:0;line-height:1.4}
+.ad-compact-match .ad-log{margin:4px 0;max-height:100px;overflow:auto}
+@media(min-width:761px){
+ .ad-compact-match .ad-board{justify-content:center;grid-template-columns:minmax(0,calc(var(--ad-card-h)*25/7 + 24px)) minmax(260px, min(45%,560px))}
+}
+@media(max-width:760px){
+ .ad-shell.ad-compact-match{--ad-card-h:clamp(78px,calc((100vw - 32px)*7/25),160px);--ad-cost-icon:clamp(10px,calc(var(--ad-card-h)*.12),18px);display:flex;flex-direction:column;gap:5px;padding:5px 6px 7px}
+ .ad-compact-match>.ad-header{width:100%;justify-content:space-between}
+ .ad-compact-match>.ad-match-nav{width:100%;gap:4px}
+ .ad-compact-match .ad-players{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .ad-compact-match .ad-players .ad-panel{padding:3px 4px;grid-column:auto;order:0}
+ .ad-compact-match .ad-player-details .ad-resources{gap:1px;margin:2px 0}
+ .ad-compact-match .ad-player-details .ad-energy{padding:0 1px;font-size:10px}
+ .ad-compact-match .ad-player-details .ad-gem{width:12px;height:12px}
+ .ad-compact-match .ad-player-details small{font-size:9px}
+ .ad-compact-match .ad-player-top h3,.ad-compact-match .ad-player-top strong{font-size:10px}
+ .ad-compact-match .ad-board{grid-template-columns:minmax(0,1fr);gap:4px}
+ .ad-compact-match .ad-market{width:min(100%,calc(var(--ad-card-h)*25/7 + 12px));justify-self:center}
+ .ad-compact-match .ad-market-heading h2{margin:0}
+ .ad-compact-match .ad-market-cards{gap:3px;margin:0 0 3px}
+ .ad-shell.ad-compact-match .ad-market-cards :is(.ad-structure,.ad-deck){padding:2px;gap:1px}
+ .ad-compact-match .ad-side{gap:4px}
+ .ad-compact-match .ad-side .ad-panel{padding:4px}
+ .ad-shell.ad-compact-match .ad-bank-token{min-height:43px}
+ .ad-shell.ad-compact-match .ad-bank-token>span{font-size:9px;min-height:0}
+ .ad-compact-match .ad-noble-art{display:none}
+ .ad-compact-match .ad-guardian{padding:2px}
+ .ad-compact-match .ad-guardian strong{font-size:9px}
+ .ad-compact-match .ad-deck-info{font-size:8px}
+ #ad-market,#ad-gem-bank,#ad-reserved,#ad-nobles{scroll-margin-top:4px}
+}
+@media(max-width:370px){
+ .ad-shell.ad-compact-match .ad-market-cards .ad-cost .ad-energy{padding:0 1px;font-size:9px}
+ .ad-compact-match .ad-player-details .ad-gem{width:10px;height:10px}
+ .ad-compact-match .ad-player-details .ad-energy{font-size:9px}
+}
