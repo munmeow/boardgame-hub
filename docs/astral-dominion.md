@@ -26,3 +26,6 @@ Original gemstone imagery uses a compact WebP sprite: brilliant diamond, oval ru
 
 ## Mobile board
 On screens up to 760px, the sticky turn/navigation bar jumps to market, gems, reserved cards and nobles. The current player's resources stay expanded; other players' scores remain visible and their resources can be expanded together. Mandatory token returns and noble choices navigate to their relevant panel. Card illustrations, portrait sizes, vertical costs, data and engine remain unchanged; each market row is horizontally scrollable.
+
+## Language and reduced clutter
+The EN/VI switch is available during setup and play; preference is stored locally. Switching languages preserves the current match and player names. The board shows compact status labels and required return counts; detailed rules and the event log are expandable. Card and noble proper names remain unchanged.

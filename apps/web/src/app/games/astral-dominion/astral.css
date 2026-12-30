@@ -205,3 +205,20 @@
  .ad-player-details .ad-gem{width:16px;height:16px}
  .ad-player-top{flex-wrap:wrap}
 }
+
+/* Language selection and low-clutter board controls. */
+.ad-header-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ad-language{display:flex;gap:3px}
+.ad-shell .ad-language button{min-width:40px;min-height:36px;padding:5px 8px;font-size:12px}
+.ad-shell .ad-language button[aria-pressed=true]{background:#eac48b;border-color:#eac48b;color:#291b20;font-weight:700}
+.ad-event-log summary{cursor:pointer;color:var(--ad-gold);font-weight:600}
+.ad-event-log[open] summary{margin-bottom:8px}
+.ad-selection-warning{color:#f2d79f!important;font-size:12px}
+.ad-shell .ad-bank-token>span{max-width:100%;line-height:1.2;overflow-wrap:anywhere;text-align:center}
+@media(max-width:760px){
+ .ad-header-actions{gap:5px}
+ .ad-shell .ad-language button,.ad-header-actions>button{min-height:44px}
+ .ad-shell[lang="vi"] .ad-bank-token>span{min-height:2.4em;display:flex;align-items:center;justify-content:center}
+ .ad-shell[lang="vi"] .ad-mobile-nav button{white-space:normal;overflow-wrap:normal}
+ .ad-event-log summary{min-height:36px;display:list-item}
+}
