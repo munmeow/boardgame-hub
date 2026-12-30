@@ -15,7 +15,7 @@ Tests: npm run test:framework; npm exec -w web -- vitest run src/app/games/astra
 The 90 development cards are stored individually in [tier1.json](../apps/web/src/app/games/astral-dominion/cards/tier1.json), [tier2.json](../apps/web/src/app/games/astral-dominion/cards/tier2.json) and [tier3.json](../apps/web/src/app/games/astral-dominion/cards/tier3.json). The engine validates the JSON and uses it directly. See the [editing guide](../apps/web/src/app/games/astral-dominion/cards/README.md).
 
 ### Custom balance pass
-Each bonus color has 8/6/4 cards. Per-color PV distributions: tier 1 has seven 0 PV and one 1 PV; tier 2 has two 1 PV, three 2 PV and one 3 PV; tier 3 has one 3 PV, two 4 PV and one 5 PV. Tier 1 and 2 costs remain unchanged (3–6 and 6–9 gemstones). Tier 3 uses the supplied revised cost configuration (7–14 gemstones). This is an initial balance pass, not a verified competitive balance; playtesting is required.
+Each bonus color has 8/6/4 cards. Per-color PV distributions: tier 1 has seven 0 PV and one 1 PV; tier 2 has two 1 PV, three 2 PV and one 3 PV; tier 3 has one 3 PV, two 4 PV and one 5 PV. Tier 1 costs remain unchanged (3–6 gemstones). Tier 2 and 3 use the supplied revised cost configurations (5–8 and 7–14 gemstones respectively). This is an initial balance pass, not a verified competitive balance; playtesting is required.
 
 ## Editable nobles
 The ten noble conditions are stored in [nobles.json](../apps/web/src/app/games/astral-dominion/cards/nobles.json). Each awards 3 PV; thresholds use permanent bonus counts. Existing noble names, IDs, artwork and acquisition rules are unchanged.
