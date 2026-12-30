@@ -56,7 +56,7 @@ test('two sockets create, join, start, synchronize and resume',async()=>{
  assert.ok(first.ok);assert.equal((await call(b,'list',{})).rooms[0].code,code);
  assert.ok((await call(b,'join',{code,name:'B'})).ok);assert.ok((await call(b,'ready',{code,ready:true})).ok);
  const start=await call(a,'start',{code});assert.ok(start.ok);const revision=start.room.revision,match=start.room.match;
- const broadcast=new Promise(resolve=>b.once('gemstone:state',resolve));
+ const broadcast=new Promise((resolve,reject)=>{const handler=state=>{if(state.match!==match||state.revision<=revision)return;clearTimeout(timer);b.off('gemstone:state',handler);resolve(state);};const timer=setTimeout(()=>{b.off('gemstone:state',handler);reject(Error('No action revision broadcast'));},3000);b.on('gemstone:state',handler);});
  const move=await call(a,'action',{code,revision,match,action:{kind:'sealDeck',tier:1}});assert.ok(move.ok);
  const other=await broadcast;assert.equal(other.game.turn,1);assert.equal(other.game.players[0].sealed.length,0);
  a.disconnect();await new Promise(r=>setTimeout(r,30));a=await open(url);const resumed=await call(a,'resume',{code,token:first.token});assert.ok(resumed.ok);assert.equal(resumed.room.game.players[0].sealed.length,1);
