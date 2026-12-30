@@ -562,3 +562,15 @@
 @media(pointer:coarse){.shared-lobby .sl-lobby-player-top input,.shared-lobby .sl-lobby-player-top select,.shared-lobby .sl-bot-select-row select,.shared-lobby .sl-remove-player,.shared-lobby .sl-add-player-button,.shared-lobby .sl-start-adventure-button{min-height:44px}}
 
 .shared-lobby[data-theme=mosaic]{--sl-accent:#eacb83;--sl-panel-border:#426766;--sl-panel:#173b3c;--sl-border:#456b65;--sl-card:#214746;--sl-input-border:#557970;--sl-input:#102d2d;--sl-hover:#2b5551;--sl-star-muted:#466a61;--sl-dashed:#557970;--sl-start:#9f8249;--sl-start-end:#806638}
+
+/* Gemstone uses the shared lobby layout and its own palette only. */
+.shared-lobby[data-theme=gemstone]{--sl-accent:#ebc78a;--sl-panel-border:#695044;--sl-panel:#34252a;--sl-border:#785a4e;--sl-card:#453037;--sl-input-border:#87694f;--sl-input:#291e23;--sl-hover:#50333b;--sl-star-muted:#6e5154;--sl-dashed:#87694f;--sl-start:#a27741;--sl-start-end:#805632}
+.shared-lobby .sl-lobby-navigation{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.shared-lobby .sl-lobby-navigation .sl-back{margin:0}
+.shared-lobby .sl-header-actions{display:flex;gap:6px;align-items:center}
+.shared-lobby .sl-language-switch{display:flex;gap:4px}
+.shared-lobby .sl-language-switch button{font:inherit;font-size:var(--bgh-text-12);font-weight:var(--bgh-weight-semibold);min-height:32px;padding:5px 9px;border:1px solid var(--sl-input-border);border-radius:7px;background:var(--sl-input);color:var(--sl-accent);cursor:pointer}
+.shared-lobby .sl-language-switch button[aria-pressed=true]{background:var(--sl-accent);color:var(--sl-input)}
+.shared-lobby .sl-online-link{display:block;text-align:center;color:var(--sl-accent);font-size:var(--bgh-type-control);text-decoration:none;padding:8px}
+.shared-lobby .sl-online-link:hover{text-decoration:underline}
+@media(pointer:coarse){.shared-lobby .sl-language-switch button{min-height:44px}}

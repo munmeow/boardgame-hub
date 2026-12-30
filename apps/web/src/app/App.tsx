@@ -268,8 +268,8 @@ export default function App() {
                   <p className="bgh-eyebrow">{game.category}</p>
                   <h3>{game.name}</h3>
                   <p>{game.description}</p>
-                  <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>{game.id==="astral-dominion"?"Local demo":"Local & bots"}</span></div>
-                  <a className="bgh-primary" href={game.localRoute}>{game.id==="astral-dominion"?"Play demo":"Play local"}</a>
+                  <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>Local & bots</span></div>
+                  <a className="bgh-primary" href={game.localRoute}>Play local</a>
                   {"onlineRoute" in game && game.onlineRoute && (game.id!=="astral-dominion"||!!gemstoneServerUrl) && <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>}
                   {game.id==="abyss-relay"?<QuickStart/>:game.id==="salt-pepper-lime"?<SPLQuickStart/>:game.id==="rail-and-ticket"?<RailQuickStart/>:game.id==="astral-dominion"?<LibraryQuickStart kind="gemstone"/>:game.id==="mosaic"?<LibraryQuickStart kind="mosaic"/>:null}
                 </div>

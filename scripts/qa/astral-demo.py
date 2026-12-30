@@ -189,7 +189,7 @@ def audit_language(page):
     page.evaluate("localStorage.removeItem('bgh.gemstone.local-match.v1')")
     page.reload()
     page.get_by_role("button",name="Tiếng Việt",exact=True).click()
-    expect(page.locator(".ad-shell")).to_have_attribute("lang","vi")
+    expect(page.locator(".shared-lobby[data-theme=gemstone]")).to_have_attribute("lang","vi")
     expect(page.get_by_role("button",name="Bắt đầu",exact=True)).to_be_visible()
     page.reload()
     expect(page.get_by_role("button",name="Bắt đầu",exact=True)).to_be_visible()
@@ -308,7 +308,7 @@ with sync_playwright() as p:
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto("http://localhost:4173/")
         expect(page.get_by_text("Gemstone Dynasty", exact=True)).to_be_visible()
-        page.get_by_role("link", name="Play demo").click()
+        page.locator(".bgh-game-card").filter(has=page.get_by_role("heading", name="Gemstone Dynasty", exact=True)).get_by_role("link", name="Play local", exact=True).click()
         expect(page.get_by_role("heading",name="Gemstone Dynasty")).to_be_visible()
         page.get_by_role("button",name="Start game").click()
         expect(page.locator(".ad-market .ad-structure")).to_have_count(12)
@@ -408,7 +408,8 @@ with sync_playwright() as p:
     for size in [{"width":1477,"height":678},{"width":1366,"height":768},{"width":1826,"height":865}]:
         page = browser.new_page(viewport=size)
         page.goto("http://localhost:4173/#/games/astral-dominion")
-        page.locator(".ad-setup select").select_option("4")
+        for _ in range(2):
+            page.get_by_role("button", name="+ Add Player", exact=True).click()
         page.get_by_role("button",name="Start game").click()
         for gem in ("diamond", "ruby", "sapphire", "emerald", "onyx", "gold"):
             token = page.locator(".ad-bank-token").filter(has=page.locator(f'img[data-gem="{gem}"]'))
@@ -418,7 +419,7 @@ with sync_playwright() as p:
         page.close()
     bot_page = browser.new_page(viewport={"width":1440,"height":900})
     bot_page.goto("http://localhost:4173/#/games/astral-dominion")
-    bot_page.get_by_role("button", name="Human", exact=True).click()
+    bot_page.get_by_role("combobox", name="Player 2 type").select_option("bot")
     bot_page.get_by_role("combobox", name="Bot difficulty 2").select_option("normal")
     bot_page.get_by_role("button", name="Start game").click()
     bot_page.get_by_role("button", name="Reserve face-down tier 1").click()

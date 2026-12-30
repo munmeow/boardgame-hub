@@ -14,7 +14,8 @@ import "./astral.css";
 import {useGemstoneOnline,gemstoneServerUrl} from "./useGemstoneOnline";
 import {GemstoneConnectionNotice} from "./GemstoneConnectionNotice";
 import {GemstoneLobby} from "./GemstoneLobby";
-import {difficulties,chooseBotAction,difficultyGuide,difficultyGuideVI,type Difficulty} from "./bot";
+import {SharedLobby} from "../../components/lobby/SharedLobby";
+import {chooseBotAction,difficultyGuide,difficultyGuideVI,type Difficulty} from "./bot";
 import {readLocalMatch,writeLocalMatch} from "./localMatch";
 import {useGemstoneFeedback} from "./useGemstoneFeedback";
 import {dispatchMatchAction} from "../../online/matchController";
@@ -125,9 +126,29 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const ranked=s?.phase==="finished"?(online?net.room?.results??[]:results(s)):[];
  const buildAction=inspected?find("build",inspected.id):undefined;
  const reserveAction=inspected?find("seal",inspected.id):undefined;
+ if(!online&&!s)return <SharedLobby
+  theme="gemstone" language={lang} title="Gemstone Dynasty"
+  subtitle={lang==="vi"?"Thu thập đá quý, mua thẻ phát triển và đạt 15 VP.":"Collect gems, purchase developments and reach 15 VP."}
+  heading={lang==="vi"?"Bàn chơi":"Your Table"} max={4}
+  seats={names.slice(0,count).map((name,i)=>({
+   name,isBot:!!levels[i],difficulty:levels[i]??"normal",
+   placeholder:levels[i]?levelLabel(levels[i]!)+" Bot":t.player+" "+(i+1),
+   onName:value=>setNames(old=>old.map((x,j)=>i===j?value:x)),
+   onType:i===0?undefined:bot=>setLevels(old=>old.map((x,j)=>i===j?(bot?x??"normal":null):x)),
+   onDifficulty:level=>setLevels(old=>old.map((x,j)=>i===j?level:x)),
+   onRemove:i===0?undefined:()=>{if(count<=2)return;setNames(old=>[...old.slice(0,i),...old.slice(i+1),""]);setLevels(old=>[...old.slice(0,i),...old.slice(i+1),null]);setCount(n=>Math.max(2,n-1));},
+   removeDisabled:count<=2,
+  }))}
+  descriptions={lang==="vi"?difficultyGuideVI:difficultyGuide}
+  addLabel={lang==="vi"?"+ Thêm người chơi":"+ Add Player"}
+  onAdd={()=>setCount(n=>Math.min(4,n+1))}
+  startLabel={t.start} onStart={start} valid={count>=2&&count<=4}
+  headerActions={<div className="sl-language-switch" aria-label={lang==="vi"?"Ngôn ngữ":"Language"}><button type="button" lang="en" aria-label="English" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>EN</button><button type="button" lang="vi" aria-label="Tiếng Việt" aria-pressed={lang==="vi"} onClick={()=>setLang("vi")}>VI</button></div>}
+  extras={gemstoneServerUrl?<a className="sl-online-link" href="#/games/gemstone-dynasty/online">{lang==="vi"?"Chơi trực tuyến":"Play online"}</a>:undefined}
+ />;
  return <main ref={tableRef} className={"ad-shell"+(online?" ad-online-match":"")+(s&&s.phase!=="finished"?" ad-compact-match":"")} lang={lang}>
  <header className="ad-header"><div><a href="#/">← {t.library}</a><h1>Gemstone Dynasty</h1></div><div className="ad-header-actions"><div className="ad-language" aria-label="Language"><button lang="en" aria-label="English" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>EN</button><button lang="vi" aria-label="Tiếng Việt" aria-pressed={lang==="vi"} onClick={()=>setLang("vi")}>VI</button></div></div></header>
- {online&&!s?<GemstoneLobby net={net} lang={lang}/>:!s||!current||!hand?<section className="ad-setup ad-panel"><div className="ad-hero"/><h2>{t.local}</h2><label>{t.players} <select value={count} onChange={e=>setCount(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><div className="ad-names">{names.slice(0,count).map((n,i)=><label key={i}>{t.player} {i+1}<input maxLength={24} placeholder={levels[i]?levelLabel(levels[i]!)+" Bot":t.player+" "+(i+1)} value={n} onChange={e=>setNames(old=>old.map((x,j)=>i===j?e.target.value:x))}/>{i>0&&<button type="button" aria-pressed={!!levels[i]} onClick={()=>setLevels(old=>old.map((x,j)=>i===j?(x?null:"normal"):x))}>{levels[i]?"Bot":lang==="vi"?"Người":"Human"}</button>}{levels[i]&&<select aria-label={(lang==="vi"?"Độ khó bot ":"Bot difficulty ")+(i+1)} title={(lang==="vi"?difficultyGuideVI:difficultyGuide)[levels[i]!]} value={levels[i]!} onChange={e=>setLevels(old=>old.map((x,j)=>i===j?e.target.value as Difficulty:x))}>{difficulties.map(l=><option key={l} value={l}>{levelLabel(l)}</option>)}</select>}</label>)}</div><button className="ad-primary" onClick={start}>{t.start}</button>{gemstoneServerUrl&&<a className="ad-online-link" href="#/games/gemstone-dynasty/online">{lang==="vi"?"Chơi trực tuyến":"Play online"}</a>}</section>:<>
+ {online&&!s?<GemstoneLobby net={net} lang={lang}/>:!s||!current||!hand?null:<>
  <TurnNotice turnKey={s.phase==="finished"?null:matchKey+":"+s.round+":"+s.turn} eligible={!botTurn&&(!online||net.connected&&self?.id===current.id)} name={current.name} online={online} language={lang}/>
  <div className="ad-match-nav"><div className="ad-toolbar"><span>{t.round} {s.round}{s.finalRound?" · "+t.finalRound:""}</span><strong aria-live="polite">{s.phase==="finished"?t.complete:turnLabel(lang,current.name)}{botTurn?" · "+(lang==="vi"?"Bot đang suy nghĩ":"Bot thinking"):""}</strong>{online&&<TurnClock room={net.room} language={lang}/>}<div className="bgh-inline-match-tools"><MatchInfo language={lang} players={s.players.map((p,i)=>({id:p.id,name:p.name,active:s.phase!=="finished"&&i===s.turn,stats:[{label:"VP",value:score(p)},{label:lang==="vi"?"Token":"Tokens",value:total(p.tokens)+" / "+LIMIT},{label:lang==="vi"?"Đặt trước":"Reserved",value:"sealedCount" in p?Number(p.sealedCount):p.sealed.length},{label:lang==="vi"?"Quý tộc":"Nobles",value:p.guardians.length},...ENERGIES.map(color=>({label:GEM_LABELS[lang][color],value:<><Gem color={color} count={p.tokens[color]} lang={lang}/>{color!=="gold"&&<small> +{bonuses(p)[color]}</small>}</>}))],details:<><h3>{lang==="vi"?"Thẻ đã mua":"Purchased developments"} · {p.built.length}</h3><div className="bgh-match-items">{p.built.map(c=><span key={c.id}><Gem color={c.bonus} lang={lang}/> {lang==="vi"?"Cấp":"Tier"} {c.tier}{c.points>0?" · "+c.points+" VP":""}</span>)}</div>{p.guardians.length>0&&<><h3>{lang==="vi"?"Quý tộc":"Nobles"}</h3><div className="bgh-match-items">{p.guardians.map(g=><span key={g.id}>{g.points} VP {COLORS.filter(c=>g.cost[c]>0).map(c=><Gem key={c} color={c} count={g.cost[c]} lang={lang}/>)}</span>)}</div></>}</>}))} events={s.log.slice(0,50).map((l,i)=>({id:i,text:eventLabel(lang,l,s.players.map(p=>p.name))}))}/></div>{s.phase==="finished"&&!showResults&&<button onClick={()=>setShowResults(true)}>{t.results}</button>}<button disabled={online&&(!net.connected||net.busy)} onClick={()=>{if(window.confirm(online?(lang==="vi"?"Rời phòng? Bot Thường sẽ tiếp quản ghế.":"Leave room? A Normal Bot will take over your seat."):t.endPrompt)){if(online)net.request("leave");else setState(null);reset();}}}>{online?(lang==="vi"?"Rời phòng":"Leave room"):t.newMatch}</button></div>
  {online&&<GemstoneConnectionNotice net={net} lang={lang} inMatch/>}{online&&s.phase!=="finished"&&activeMember&&!activeMember.connected&&!activeMember.takeover&&<small role="status">{lang==="vi"?"Đang chờ người chơi kết nối lại (60 giây).":"Waiting for player to reconnect (60 seconds)."}</small>}
