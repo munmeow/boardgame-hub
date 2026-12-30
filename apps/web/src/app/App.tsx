@@ -9,6 +9,7 @@ import { calculateMovement } from "@boardgame-hub/abyss-relay/engine/movement";
 import { TREASURE_LEVELS } from "@boardgame-hub/abyss-relay/rules/constants";
 import DeepSeaAdventure from "./games/deep-sea-adventure/components/DeepSeaAdventure";
 import "./hub.css";
+import {LibraryQuickStart} from "./LibraryGameGuides";
 import PrivateRooms from "./online/PrivateRooms";
 import FullscreenButton from "./FullscreenButton";
 import {PlayerProfile} from "./PlayerProfile";
@@ -269,7 +270,7 @@ export default function App() {
                   <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>{game.id==="astral-dominion"?"Local demo":"Local & bots"}</span></div>
                   <a className="bgh-primary" href={game.localRoute}>{game.id==="astral-dominion"?"Play demo":"Play local"}</a>
                   {"onlineRoute" in game && game.onlineRoute && (game.id!=="astral-dominion"||!!gemstoneServerUrl) && <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>}
-                  {game.id==="abyss-relay"?<QuickStart/>:game.id==="salt-pepper-lime"?<SPLQuickStart/>:game.id==="rail-and-ticket"?<RailQuickStart/>:null}
+                  {game.id==="abyss-relay"?<QuickStart/>:game.id==="salt-pepper-lime"?<SPLQuickStart/>:game.id==="rail-and-ticket"?<RailQuickStart/>:game.id==="astral-dominion"?<LibraryQuickStart kind="gemstone"/>:game.id==="mosaic"?<LibraryQuickStart kind="mosaic"/>:null}
                 </div>
               </article>)}
             </div>

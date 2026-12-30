@@ -194,3 +194,18 @@ html:has(.bgh-rules[open]) { overflow:hidden; }
 .bgh-rail-entry .bgh-primary{background:#946b3c;color:white}
 .bgh-rail-entry .bgh-primary:hover{background:#ac8049}
 .bgh-rail-rules .bgh-rule-number{background:#50402d;color:#efcb86}
+
+/* Library quick starts use the same dialog, cards and responsive grid as other games. */
+.bgh-guide-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.bgh-guide-language{display:flex;border:1px solid #355164;border-radius:8px;overflow:hidden}
+.bgh-guide-language button{padding:6px 9px;min-height:42px;border:0;background:#0a1929;color:#a8bdcd;font:inherit;font-size:12px;cursor:pointer}
+.bgh-guide-language button[aria-pressed="true"]{background:#164057;color:#67e8f9}
+.bgh-guide-language button:focus-visible{outline:2px solid #67e8f9;outline-offset:-2px}
+.bgh-guide-example{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;min-height:48px;font-size:13px}
+.bgh-guide-gems,.bgh-guide-tiles{display:inline-flex;align-items:center;gap:3px}
+.bgh-guide-gems img{width:26px;height:26px;object-fit:contain}
+.bgh-guide-tiles .mo-tile,.bgh-guide-cross .mo-tile{width:25px;height:25px;flex:none;aspect-ratio:1}
+.bgh-guide-chip{border:1px solid #355164;border-radius:6px;padding:5px 7px;color:#dcebf4;background:#102a3a;text-align:center;font-weight:650}
+.bgh-guide-deck{display:grid;place-items:center;width:30px;height:42px;border:1px solid #b9a06f;border-radius:5px;color:#f2d79f;background:#332b43}
+.bgh-guide-cross{display:grid;grid-template-columns:repeat(3,25px);gap:2px}
+@media(max-width:420px){.bgh-guide-controls{gap:4px}.bgh-guide-language button{padding:5px 7px}.bgh-library-guide .bgh-rules-header{gap:6px}.bgh-guide-example{gap:4px}.bgh-guide-tiles .mo-tile,.bgh-guide-cross .mo-tile{width:22px;height:22px}.bgh-guide-cross{grid-template-columns:repeat(3,22px)}}
