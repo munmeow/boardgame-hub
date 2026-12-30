@@ -1,6 +1,14 @@
 # Test & Release — the-last-moon
 Commit: pending | Date: 2026-12-31 | Reviewer: pending | Environment: Preview (not provisioned)
-- [ ] GDD và luật biên duyệt
+- [x] GDD v1.1 — core rules and owner settings approved
+- [ ] Remaining technical policies and preset balance reviewed
+- [ ] Custom deck: 15-card inventory, 11 roles, N+3, wolf minimum, Mason pair, Insomniac dependency
+- [ ] Night: eight role groups, lone wolf peek always available, no Doppelgänger
+- [ ] Vote: editable before confirmation, sealed after, tied maximum >1, no deaths at maximum 1, Hunter and all eliminated roles resolved
+- [ ] Unlimited discussion; unanimous ready only; no automatic deadline
+- [ ] Integrated discussion text chat: room isolation, safe rendering, rate/length limits
+- [ ] Narrator: VI/EN text and voice, mute, no secret leakage
+- [ ] Reconnect: pause, 120s grace, same seat restore, expiry abort
 - [ ] Engine contract, unit, simulation
 - [ ] Local end-to-end
 - [ ] Online 3–10 clients
@@ -16,12 +24,12 @@ Commit: pending | Date: 2026-12-31 | Reviewer: pending | Environment: Preview (n
 ## Evidence
 | Check | Command/scenario | Result | Evidence/seed |
 |---|---|---|---|
-| GDD | Handbook/template review | Draft | [GDD](the-last-moon.md) |
+| GDD | Handbook/template review | Core rules approved | [GDD](the-last-moon.md) |
 | Engine | Fixed seed, actions, card conservation, all endgame cases | Not run | Pending |
 | Secrecy | Private projection and transport metadata, local handoff | Not run | Pending |
 | Online | 3–10 clients, disconnect, abort, restart, rematch | Not run | Pending |
 | Regression | bash scripts/qa/framework-gate.sh fast; simulations | Not run | Pending |
 ## Exceptions / known issues
-Rules and room policies await owner approval; no implementation or deployments. Night timing and privacy transport feasibility need review. Local pass-and-play is casual privacy only. No AI/history proposed.
+Core rules and selected room policies approved; no implementation or deployments. Chat limits/retention, preset balance, night/vote timeout and room TTL details remain under review; unlimited discussion must not be auto-ended. Night timing and privacy transport feasibility need review. Local pass-and-play is casual privacy only. No AI/history proposed.
 ## Rollback
 Before release record exact compatible frontend/backend SHAs, deployment IDs and DB backup/migration compatibility. Restore compatible versions and verify hub, health, namespace and isolated room; never reset production DB.
