@@ -264,3 +264,52 @@ describe("full-hand reservation with an empty Gold bank",()=>{
   }
  });
 });
+
+describe("forced pass and match termination",()=>{
+ const blocked=(count=3)=>{
+  const s=setup(specs(count),seed(33));
+  // Isolated terminal-board fixture: no available gems, developments or nobles.
+  s.market=[[],[],[]];s.decks=[[],[],[]];s.guardians=[];
+  for(const c of COLORS)s.bank[c]=0;
+  return s;
+ };
+ it("ends a blocked game only after every player has been forced to pass",()=>{
+  let s=blocked();const original=s;
+  expect(available(s)).toEqual([{kind:"pass"}]);
+  s=apply(s,"0",{kind:"pass"});expect(s.phase).toBe("action");expect(s.consecutivePasses).toBe(1);
+  s=apply(s,"1",{kind:"pass"});expect(s.phase).toBe("action");expect(s.consecutivePasses).toBe(2);
+  s=apply(s,"2",{kind:"pass"});expect(s.phase).toBe("finished");expect(s.endReason).toBe("stalemate");
+  expect(results(s).map(r=>r.rank)).toEqual([1,1,1]);expect(available(s)).toEqual([]);
+  expect(legal(s,"2",{kind:"pass"})).toBe(false);expect(original.consecutivePasses).toBe(0);
+ });
+ it("resets the pass streak if a player purchases their reserved development",()=>{
+  let s=blocked();
+  const free={id:"fixture-free",name:"Free fixture",tier:1,bonus:"diamond" as const,points:0,cost:{diamond:0,ruby:0,sapphire:0,emerald:0,onyx:0}};
+  s.players[1].sealed=[free];
+  s=apply(s,"0",{kind:"pass"});expect(s.consecutivePasses).toBe(1);
+  expect(legal(s,"1",{kind:"pass"})).toBe(false);
+  s=apply(s,"1",{kind:"build",id:free.id});expect(s.consecutivePasses).toBe(0);
+  s=apply(s,"2",{kind:"pass"});expect(s.phase).toBe("action");expect(s.consecutivePasses).toBe(1);
+ });
+ it("resets the pass streak when a noble joins on an otherwise blocked turn",()=>{
+  let s=blocked();
+  s.guardians=[{id:"fixture-noble",name:"Fixture noble",points:3,cost:{diamond:0,ruby:0,sapphire:0,emerald:0,onyx:0}}];
+  s=apply(s,"0",{kind:"pass"});
+  expect(s.players[0].guardians).toHaveLength(1);expect(s.consecutivePasses).toBe(0);expect(s.phase).toBe("action");
+ });
+ it("keeps the target finish reason and the final-round boundary",()=>{
+  let s=blocked();s.finalRound=true;
+  s=apply(s,"0",{kind:"pass"});expect(s.phase).toBe("action");
+  s=apply(s,"1",{kind:"pass"});expect(s.phase).toBe("action");
+  s=apply(s,"2",{kind:"pass"});expect(s.phase).toBe("finished");expect(s.endReason).toBe("target");
+ });
+ it("ranks equal scores by development count, then shares equal ranks",()=>{
+  const s=blocked(4);s.phase="finished";
+  const fixture={id:"fixture",name:"Fixture",tier:1,bonus:"diamond" as const,points:0,cost:{diamond:0,ruby:0,sapphire:0,emerald:0,onyx:0}};
+  s.players[0].built=[{...fixture,points:4},{...fixture,id:"fixture2",points:2}];
+  s.players[1].built=[{...fixture,points:6}];
+  s.players[2].built=[{...fixture,points:6}];
+  s.players[3].built=[{...fixture,points:5}];
+  expect(results(s).map(r=>[r.playerId,r.rank,r.score])).toEqual([["1",1,6],["2",1,6],["0",3,6],["3",4,5]]);
+ });
+});

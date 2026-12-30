@@ -16,7 +16,7 @@ type Cost = Record<Color, number>;
 export type Structure = {id:string; name:string; tier:number; bonus:Color; points:number; cost:Cost};
 export type Guardian = {id:string; name:string; points:number; cost:Cost};
 export type Player = {id:string; name:string; tokens:Stock; built:Structure[]; sealed:Structure[]; guardians:Guardian[]};
-export type State = {players:Player[]; bank:Stock; supply:Stock; market:Structure[][]; decks:Structure[][]; guardians:Guardian[]; turn:number; round:number; finalRound:boolean; phase:"action"|"return"|"guardian"|"finished"; log:string[]};
+export type State = {players:Player[]; bank:Stock; supply:Stock; market:Structure[][]; decks:Structure[][]; guardians:Guardian[]; turn:number; round:number; finalRound:boolean; consecutivePasses:number; endReason?:"target"|"stalemate"; phase:"action"|"return"|"guardian"|"finished"; log:string[]};
 export type Action = {kind:"gather"; colors:Color[]} | {kind:"focus"; color:Color} | {kind:"seal"; id:string} | {kind:"sealDeck"; tier:number} | {kind:"build"; id:string} | {kind:"return"; color:Energy} | {kind:"guardian"; id:string} | {kind:"pass"};
 export type View = Omit<State,"decks"|"players"> & {players:(Player & {sealedCount:number})[]; deckCounts:number[]};
 const emptyCost = ():Cost => ({diamond:0,ruby:0,sapphire:0,emerald:0,onyx:0});
@@ -78,7 +78,7 @@ export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
  const decks=[1,2,3].map(t=>shuffle(CATALOG.filter(c=>c.tier===t),rng));
  const market=decks.map(d=>d.splice(0,4));
  const supply=emptyStock(); for(const c of COLORS)supply[c]=specs.length+2; supply.gold=5;
- return {players:specs.map(p=>({id:p.id,name:p.name,tokens:emptyStock(),built:[],sealed:[],guardians:[]})),bank:copy(supply),supply,market,decks,guardians:shuffle(GUARDIANS,rng).slice(0,specs.length+1),turn:0,round:1,finalRound:false,phase:"action",log:["The jewel market is open."]};
+ return {players:specs.map(p=>({id:p.id,name:p.name,tokens:emptyStock(),built:[],sealed:[],guardians:[]})),bank:copy(supply),supply,market,decks,guardians:shuffle(GUARDIANS,rng).slice(0,specs.length+1),turn:0,round:1,finalRound:false,consecutivePasses:0,phase:"action",log:["The jewel market is open."]};
 }
 export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=emptyStock();for(const k of COLORS){const need=Math.max(0,c.cost[k]-b[k]);pay[k]=Math.min(need,p.tokens[k]);pay.gold+=need-pay[k];}return {pay,affordable:pay.gold<=p.tokens.gold};}
 export function eligible(s:State){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
@@ -109,12 +109,21 @@ export function legal(s:State,actor:string,action:unknown):action is Action{
   x.kind==="sealDeck"&&a.kind==="sealDeck"?x.tier===a.tier:
   (x.kind==="build"||x.kind==="seal"||x.kind==="guardian")&&(a.kind===x.kind)?x.id===a.id:x.kind==="pass"));
 }
-function next(s:State){if(excessTokens(s.players[s.turn].tokens)>0)throw Error("Token limit exceeded.");if(score(s.players[s.turn])>=TARGET)s.finalRound=true;if(s.turn===s.players.length-1){if(s.finalRound){s.phase="finished";return;}s.round++;}s.turn=(s.turn+1)%s.players.length;s.phase="action";}
-function settle(s:State){if(excessTokens(s.players[s.turn].tokens)>0){s.phase="return";return;}const nobles=eligible(s);if(nobles.length>1){s.phase="guardian";return;}if(nobles.length===1){const g=nobles[0];const p=s.players[s.turn];p.guardians.push(g);s.guardians=s.guardians.filter(x=>x.id!==g.id);s.log=[p.name+" attracted "+g.name,...s.log].slice(0,20);}next(s);}
+function next(s:State){
+ if(excessTokens(s.players[s.turn].tokens)>0)throw Error("Token limit exceeded.");
+ if(score(s.players[s.turn])>=TARGET)s.finalRound=true;
+ // A full cycle of forced passes means no player can change the board.
+ // In the final round, preserve equal turns and finish at the normal boundary.
+ if(!s.finalRound&&s.consecutivePasses>=s.players.length){s.phase="finished";s.endReason="stalemate";return;}
+ if(s.turn===s.players.length-1){if(s.finalRound){s.phase="finished";s.endReason="target";return;}s.round++;}
+ s.turn=(s.turn+1)%s.players.length;s.phase="action";
+}
+function settle(s:State){if(excessTokens(s.players[s.turn].tokens)>0){s.phase="return";return;}const nobles=eligible(s);if(nobles.length>1){s.phase="guardian";return;}if(nobles.length===1){const g=nobles[0];const p=s.players[s.turn];p.guardians.push(g);s.consecutivePasses=0;s.guardians=s.guardians.filter(x=>x.id!==g.id);s.log=[p.name+" attracted "+g.name,...s.log].slice(0,20);}next(s);}
 function removeMarket(s:State,id:string){for(let i=0;i<s.market.length;i++){const j=s.market[i].findIndex(c=>c.id===id);if(j>=0){const [c]=s.market[i].splice(j,1);const replacement=s.decks[i].shift();if(replacement)s.market[i].splice(j,0,replacement);return c;}}throw Error("Structure not available.");}
 export function apply(s:State,actor:string,a:Action):State{
  if(!legal(s,actor,a))throw Error("Illegal action");
  const n=copy(s),p=n.players[n.turn];let message="";
+ n.consecutivePasses=a.kind==="pass"?(n.consecutivePasses??0)+1:0;
  const take=(c:Energy,count:number)=>{if(n.bank[c]-count<0||p.tokens[c]+count<0)throw Error("Insufficient tokens.");n.bank[c]-=count;p.tokens[c]+=count;};
  switch(a.kind){
  case "gather":for(const c of a.colors)take(c,1);message="collected gemstones";break;

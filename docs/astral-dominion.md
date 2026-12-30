@@ -6,7 +6,7 @@ Original Renaissance gem-merchant engine-building game. Two to four people share
 - Reserve up to three developments, either from the visible market or the top of any nonempty tier deck, and receive one gold if available; there is no gold exchange action.
 - Inspect a development to see the gems required or payable after discounts, then buy or reserve.
 - Select surplus tokens individually and confirm returns. A single eligible noble joins automatically; choose among several.
-- 15 victory points trigger the last round; score then fewer purchased developments determine rank.
+- 15 victory points trigger the last round; score then fewer purchased developments determine rank. If all players are forced to pass consecutively with no intervening action or noble award, the match ends in a stalemate and ranks are calculated normally. The final round always finishes at its normal boundary.
 - Minimalist icon-based cards with 18 original motifs and five color variants; individual names and cost vectors. Original deck is not a duplicate of a commercial card set. The 40/30/20 distribution has not undergone full balance benchmarking. No online rooms, bots or saved-match persistence in this release.
 - The pure engine implements GameEngine and is separate from React; workspace and shared controller integration are future work.
 Tests: npm run test:framework; npm exec -w web -- vitest run src/app/games/astral-dominion; scripts/qa/astral-demo.py.
