@@ -20,6 +20,6 @@ Background #10141F; card #1B2331; village #B4C9DB; wolf #E28B8B; neutral #BCA2D9
 | villager | Plain tunic and simple cottage silhouette |
 | back | Symmetric diamond frame and crescent |
 ## Delivery
-Original SVG paths, shared viewBox, 2–3 flat colors, no embedded fonts, scripts, external links or commercial artwork. Store under scoped game assets when local UI is implemented. Repeated roles reuse same illustration. Record authorship/provenance at creation. No artwork files delivered yet.
+Original SVG paths, shared viewBox, 2–3 flat colors, no embedded fonts, scripts, external links or commercial artwork. Store under scoped game assets when online UI is implemented. Repeated roles reuse same illustration. Record authorship/provenance at creation. No artwork files delivered yet.
 ## Acceptance
 Recognizable at small mobile size; role and team accessible in VI/EN; WCAG AA text contrast; identical hidden backs; no secret role asset prefetch or markup; keyboard-accessible detail panel; 390/1440 viewport checks; reduced motion. No global CSS or existing game changes.
