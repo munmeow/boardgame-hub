@@ -77,3 +77,7 @@
 .spl-v74 .spl-player .spl-stat-label{font-size:8px}
 .spl-v74 .spl-local-seat{top:87%}
 }
+
+/* Settings and public details remain available on the fixed table. */
+@media(max-width:800px){.spl-v74 .spl-header{flex-wrap:wrap;gap:3px}.spl-v74 .spl-header h1{font-size:clamp(15px,4vw,22px)}.spl-v74 .spl-experience-header{max-width:100%;flex-wrap:wrap}.spl-v74 .spl-table-workspace{min-height:0}.spl-v74 .spl-score-wrap{max-width:100%;overflow-x:auto}}
+@media(max-height:480px) and (max-width:800px){.spl.spl-v74{overflow-y:auto;grid-template-rows:auto minmax(215px,1fr) auto auto}.spl-v74 .spl-experience-header button{padding:3px 5px}}

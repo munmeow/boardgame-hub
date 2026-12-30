@@ -25,7 +25,7 @@ export function TurnTimer({ milliseconds }: { milliseconds: number }) {
   return <span className="dsa-turn-timer" data-urgent={seconds <= 10} role="timer">{seconds}s left</span>;
 }
 
-function describe(entry: ActionEntry) {
+export function describeActionEntry(entry: ActionEntry) {
   switch (entry.type) {
     case 'AFK': return 'ran out of time. Bot took over';
     case 'START_TURN': return 'started the turn';
@@ -47,7 +47,7 @@ export function ActionLog({ entries, open, onOpenChange }: { entries: ActionEntr
       <ol>
         {entries.slice().reverse().map(entry => (
           <li key={entry.version}>
-            <strong>{entry.player}</strong> {describe(entry)}{entry.automated && ' (bot)'}
+            <strong>{entry.player}</strong> {describeActionEntry(entry)}{entry.automated && ' (bot)'}
           </li>
         ))}
       </ol>

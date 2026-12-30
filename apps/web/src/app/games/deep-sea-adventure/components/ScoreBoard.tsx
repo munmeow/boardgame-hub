@@ -1,4 +1,4 @@
-import {MatchResults} from "../../../ui/MatchResults";
+import {MatchResults,RankMark} from "../../../ui/MatchResults";
 
 import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
@@ -383,13 +383,7 @@ export default function ScoreBoard({
                     "--player-color": color,
                   } as CSSProperties}
                 >
-                  <span
-                    className={
-                      `dsa-result-rank dsa-result-rank--${rank}`
-                    }
-                  >
-                    {rank}
-                  </span>
+                  <RankMark rank={rank}/>
 
                   <span className="dsa-result-player-color" />
 
@@ -521,6 +515,6 @@ export default function ScoreBoard({
         </footer>
       </MatchResults>
     </div>,
-    document.querySelector(".bgh-shell") ?? document.body,
+    document.querySelector(".bgh-shell") ?? document.querySelector(".bgh-shell")??document.body,
   );
 }

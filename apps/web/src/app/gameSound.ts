@@ -1,4 +1,4 @@
-export type SoundCue = "roll" | "splash" | "victory";
+export type SoundCue = "roll" | "splash" | "victory" | "turn" | "play" | "draw" | "flip" | "trophy";
 
 export function playGameSound(cue: SoundCue) {
   window.dispatchEvent(new CustomEvent<SoundCue>("bgh-game-sound", { detail: cue }));

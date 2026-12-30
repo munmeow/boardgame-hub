@@ -2132,3 +2132,5 @@
   .dsa-game--vertical .dsa-compact-stat strong { font-size:15px; }
   .dsa-game--vertical .dsa-collected-treasures,.dsa-game--vertical .dsa-cargo-treasures { max-height:32px; }
 }
+
+@media(max-width:800px){.dsa-header .bgh-inline-match-tools{flex-wrap:wrap;justify-content:flex-end}.dsa-header>div:first-child{min-width:0}.dsa-header h1{overflow-wrap:anywhere}.dsa-header .bgh-match-info-trigger{min-height:36px}}

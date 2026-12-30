@@ -1,3 +1,5 @@
+import {MatchInfo,TurnNotice} from "../ui/MatchExperience";
+import {abyssPublicPlayers} from "../games/deep-sea-adventure/components/abyssMatchInfo";
 import { useEffect, useState } from 'react';
 import type { GameState, DiceResult, Treasure, TreasureBundle, TrackTile, Player } from '@boardgame-hub/abyss-relay/types';
 import type { GameAction } from '@boardgame-hub/abyss-relay/engine/actions';
@@ -8,7 +10,7 @@ import ActionPanel from '../games/deep-sea-adventure/components/ActionPanel';
 import DiceRoller from '../games/deep-sea-adventure/components/DiceRoller';
 import ScoreBoard from '../games/deep-sea-adventure/components/ScoreBoard';
 import { useDiverAnimation } from '../games/deep-sea-adventure/hooks/useDiverAnimation';
-import { ActionLog, TurnTimer, type ActionEntry } from './TurnDetails';
+import { ActionLog, TurnTimer, describeActionEntry, type ActionEntry } from './TurnDetails';
 import { playGameSound } from '../gameSound';
 import '../games/deep-sea-adventure/styles/game.css';
 
@@ -25,7 +27,8 @@ function displayState(state:PublicState):GameState {
 export default function OnlineGame(props:Props){
   const [logOpen, setLogOpen] = useState(false);
   // Animation version identifies a committed action, not presence updates.
-  return <OnlineBoard key={`${props.room.code}:${props.room.animation?.version??'idle'}`} {...props} logOpen={logOpen} setLogOpen={setLogOpen}/>;
+  const state=props.room.state,actor=state?.players[state.currentPlayerIndex],me=props.room.members.find(m=>m.id===props.memberId);
+  return <><TurnNotice turnKey={state?.phase==="playing"?props.room.code+":"+state.round+":"+state.currentPlayerIndex:null} eligible={props.connected&&me?.playerId===actor?.id&&props.room.takeoverPlayerId!==actor?.id} online name={actor?.name}/><OnlineBoard key={`${props.room.code}:${props.room.animation?.version??'idle'}`} {...props} logOpen={logOpen} setLogOpen={setLogOpen}/></>;
 }
 function OnlineBoard({room,memberId,connected,busy,error,onAction,onRestart,onRematch,logOpen,setLogOpen}:Props & {logOpen:boolean;setLogOpen:(open:boolean)=>void}){
   const [initial]=useState(()=>({animation:room.animation,remaining:Math.max(0,room.availableAt-room.serverNow)}));
@@ -69,12 +72,12 @@ function OnlineBoard({room,memberId,connected,busy,error,onAction,onRestart,onRe
   const takenOver=room.takeoverPlayerId===current?.id;
   const dice=a?.kind==='roll'&&animating?a.dice:state.diceResult;
   return <main className={`dsa-game dsa-game--vertical ${state.phase!=='playing'?'dsa-summary-active':''}`}>
-    <header className="dsa-header"><div><h1>Abyss Relay</h1><p>Room {room.code} · Dive {state.round}/3 · {connected?'Online':'Reconnecting…'}</p></div>{host&&<button disabled={blocked} onClick={onRestart}>Back to lobby</button>}</header>
+    <header className="dsa-header"><div><h1>Abyss Relay</h1><p>Room {room.code} · Dive {state.round}/3 · {connected?'Online':'Reconnecting…'}</p></div><div className="bgh-inline-match-tools"><MatchInfo players={abyssPublicPlayers(displayState(room.state))} events={(room.log??[]).slice().reverse().map(e=>({id:e.version,player:e.player,text:describeActionEntry(e)+(e.automated?" (bot)":"")}))}/>{host&&<button disabled={blocked} onClick={onRestart}>Back to lobby</button>}</div></header>
     <div className="dsa-game-layout"><div className="dsa-main-board"><div className="dsa-table-layout"><PlayerPanel state={state} side="left"/><div className="dsa-table-center"><GameBoard state={state} animation={animation}/></div><PlayerPanel state={state} side="right"/></div></div>
     <aside className="dsa-sidebar"><OxygenMeter oxygen={state.oxygen}/>{state.lastTurn&&state.phase==='playing'&&<div className="dsa-warning">Oxygen depleted. Final turn.</div>}
       {state.phase==='playing'&&<div className="dsa-control-card"><div className="dsa-current-turn"><span className="dsa-turn-indicator"/><div><span className="dsa-turn-label">{yourTurn?'YOUR TURN':'CURRENT TURN'}</span><h2>{current?.name}</h2>{member?.isBot&&<span className="dsa-bot-level">{member.difficulty?.toUpperCase()} BOT</span>}{!animating&&connected&&room.turnDeadline!=null&&<TurnTimer key={room.turnDeadline} milliseconds={room.turnDeadline-room.serverNow}/>}</div></div>
       {(state.turnStage!=='breathe'||animating)&&<DiceRoller rolling={phase==='rolling'} moving={phase==='moving'} turning={phase==='turning'} rollDuration={a?.kind==='roll'?a.rollDuration:900} result={phase==='rolling'?null:dice} cargoCount={a?.kind==='roll'&&animating?a.cargoCount:current?.cargo.length??0}/>}
-      {blocked?<p role="status">{!connected?'Reconnecting…':animating?'Playing animation…':'Waiting for server…'}</p>:takenOver?<p role="status">Bot is finishing this turn.</p>:yourTurn?<ActionPanel state={state} isBot={false} isRolling={false} onAction={onAction}/>:<p role="status">{member?.isBot?'Bot is thinking…':member?.connected?'Waiting for player…':'Player disconnected. Waiting until the turn timer expires…'}</p>}</div>}
+      {blocked?<p role="status">{!connected?'Reconnecting…':animating?'Playing animation…':'Waiting for server…'}</p>:takenOver?<p role="status">Bot is finishing this turn.</p>:yourTurn?<ActionPanel state={state} isBot={false} isRolling={false} onAction={onAction}/>:<p role="status">{member?.isBot?'Bot is thinking…':member?.connected?'Waiting for player…':'Player disconnected. Waiting for reconnect or bot takeover…'}</p>}</div>}
       <ActionLog entries={room.log ?? []} open={logOpen} onOpenChange={setLogOpen}/>
       {(error||room.botError)&&<p role="alert" className="dsa-error">{error||room.botError}</p>}
     </aside></div>

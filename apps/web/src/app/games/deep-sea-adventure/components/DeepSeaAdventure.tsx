@@ -1,3 +1,7 @@
+import {MatchInfo,TurnNotice,type PublicMatchEvent} from "../../../ui/MatchExperience";
+import {abyssPublicPlayers} from "./abyssMatchInfo";
+import {describeActionEntry} from "../../../online/TurnDetails";
+import {presentationDuration} from "../../../experience/preferences";
 
 import {
   useState,
@@ -90,6 +94,13 @@ export default function DeepSeaAdventure() {
   const [botLevels, setBotLevels] =
     useState<Partial<Record<string, BotDifficulty>>>(restored?.botLevels ?? {});
 
+  const [matchEvents,setMatchEvents]=useState<PublicMatchEvent[]>([]);
+  const eventSerial=useRef(0);
+  const logAction=(before:GameState,action:GameAction,total?:number)=>{
+    const player=before.players[before.currentPlayerIndex];
+    const entry={version:++eventSerial.current,player:player.name,type:action.type,total,turnBack:action.type==="DECLARE_DIRECTION"?action.turnBack:undefined};
+    setMatchEvents(old=>[{id:entry.version,player:entry.player,text:describeActionEntry(entry)},...old].slice(0,50));
+  };
   const [error, setError] =
     useState<string | null>(null);
 
@@ -119,7 +130,7 @@ export default function DeepSeaAdventure() {
     animateMovement,
     cancelAnimation,
     clearAnimation,
-  } = useDiverAnimation();
+  } = useDiverAnimation(true);
 
   const isBusy =
     animationPhase !== "idle" ||
@@ -198,6 +209,7 @@ export default function DeepSeaAdventure() {
 
           observeBotOpponentAction(state, action);
 
+          logAction(state,action);
           setState(nextState);
 
           clearAnimation();
@@ -242,9 +254,10 @@ export default function DeepSeaAdventure() {
           writeLocalSave({ state: nextState, botLevels, previousTreasureCounts });
           setAnimationPhase("rolling");
 
-          const duration = requestedDuration === undefined || !Number.isFinite(requestedDuration)
+          const rawDuration = requestedDuration === undefined || !Number.isFinite(requestedDuration)
             ? DICE_ROLL_CONFIG.BOT_ROLL_DURATION
             : Math.max(DICE_ROLL_CONFIG.MIN_ROLL_DURATION, Math.min(DICE_ROLL_CONFIG.MAX_ROLL_DURATION, requestedDuration));
+          const duration=presentationDuration(rawDuration);
           setRollDuration(duration);
           await wait(duration);
 
@@ -260,7 +273,7 @@ export default function DeepSeaAdventure() {
           );
 
           await wait(
-            DIVER_ANIMATION.DICE_RESULT_DELAY,
+            presentationDuration(DIVER_ANIMATION.DICE_RESULT_DELAY),
           );
 
           if (!isCurrent()) return;
@@ -289,13 +302,14 @@ export default function DeepSeaAdventure() {
             }
 
             // Hold briefly at the landing position.
-            await wait(180);
+            await wait(presentationDuration(180));
 
             if (!isCurrent()) return;
           }
 
           recordCommittedRoll(state, { type: "ROLL_DICE", dice });
 
+          logAction(state,action,dice.total);
           setState(nextState);
 
           clearAnimation();
@@ -320,6 +334,7 @@ if (action.type === "NEXT_ROUND") {
 
 observeBotOpponentAction(state, action);
 
+logAction(state,action);
 setState(nextState);
 
 clearAnimation();
@@ -393,7 +408,7 @@ if (
       resetOpponentModel();
       setBotLevels(levels);
 
-      setState(newState);
+      setMatchEvents([]);eventSerial.current=0;setState(newState);
 
       setError(null);
     } catch (err) {
@@ -421,7 +436,7 @@ if (
     setDiceDisplay(null);
 
     writeLocalSave(null);
-    setState(null);
+    setMatchEvents([]);setState(null);
 
     setBotLevels({});
 
@@ -512,11 +527,9 @@ if (
           </p>
         </div>
 
-        <button onClick={handleRestart}>
-          Back to lobby
-        </button>
+        <div className="bgh-inline-match-tools"><MatchInfo players={abyssPublicPlayers(state)} events={matchEvents}/><button onClick={handleRestart}>Back to lobby</button></div>
       </header>
-
+      <TurnNotice turnKey={state.phase==="playing"?state.round+":"+state.currentPlayerIndex:null} eligible={!isBotTurn} name={currentPlayer?.name}/>
       <div className="dsa-game-layout">
         {/* LEFT: GAME BOARD */}
 

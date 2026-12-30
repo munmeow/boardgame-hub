@@ -1,3 +1,5 @@
+import {InTableSettings,MatchInfo,TurnNotice,useObservedMatchEvents} from "../../ui/MatchExperience";
+import {useMatchPreferences} from "../../experience/preferences";
 import {createConnectionEpoch} from "../../online/connectionEpoch";
 import {WaitingRoom} from "../../online/WaitingRoom";
 import {readNickname} from "../../PlayerProfile";
@@ -34,8 +36,9 @@ function newerSPLRoom(old:Room|null,next:Room){
 export default function OnlineSPL(){
  const [room,setRoom]=useState<Room|null>(null),[id,setId]=useState(''),[name,setName]=useState(readNickname),[code,setCode]=useState(()=>window.location.hash.split('/')[4]||''),[connected,setConnected]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
  const [visibility,setVisibility]=useState<Visibility>('private'),[publicRooms,setPublicRooms]=useState<PublicRoom[]>([]);
- const [settings,setSettings]=useState(readSettings);
- useEffect(()=>writeSettings(settings),[settings]);
+ const [handSettings,setSettings]=useState(readSettings);
+ const prefs=useMatchPreferences();const settings={...handSettings,sound:prefs.sound};
+ useEffect(()=>writeSettings(handSettings),[handSettings]);
  const socket=useRef<Socket|null>(null),session=useRef<Session|null>(null),pending=useRef(false);
  const epoch=useRef(createConnectionEpoch());
  useEffect(()=>{
@@ -121,6 +124,10 @@ export default function OnlineSPL(){
  },[]);
  const live=room?.game,locked=!!room&&clock<room.availableAt;
  const timeline=room?.timeline;
+ const first=timeline?.steps[0];
+ const logActor=first?.kind==="pause"?room?.previous?.actorId:first?.playerId;
+ const logScope=(room?.code??"")+":"+(room?.matchId??0);
+ const matchEvents=useObservedMatchEvents(logScope,timeline&&timeline.version>0&&first?{id:timeline.version,player:room?.members.find(m=>m.id===logActor)?.name,text:first.kind==="announce"?"Challenged":first.kind==="play"?"Played a card":first.kind==="draw"?"Drew a card":"Resolved an action"}:null);
  const elapsed=timeline&&room?clock-room.availableAt+(timeline.endAt-timeline.startAt):Infinity;
  const step=locked&&timeline?timeline.steps.find(s=>elapsed<s.offset+s.duration):undefined;
  const game=live&&locked&&room?.previous?room.previous:live;
@@ -191,7 +198,8 @@ export default function OnlineSPL(){
  const challengeMessage=revealStage===0?`${label(challenger)} challenges!`:revealStage===1?`${label(challenger)} challenges the ${reveal?.challenge}!`:'Revealing card…';
  const total=game.players.length*6;const dealtCount=dealing?timeline.steps.filter(s=>s.offset+s.duration<=elapsed).length:total;
  return <main className="spl spl-game spl-v72 spl-v74 spl-v75 spl-online-match" data-dealing={dealing} data-challenge-sequence={showReveal||!!room.choosing||moving}>
- <header className="spl-header"><div><p className="spl-kicker">ONLINE · ROOM {room.code}</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><ExperienceSettings value={settings} onChange={setSettings} online/><span role="status">{connected?'Connected':'Disconnected · reconnecting'}</span><button disabled={busy||!connected} onClick={()=>send('spl:leave')}>Leave room</button></div></header>
+ <header className="spl-header"><div><p className="spl-kicker">ONLINE · ROOM {room.code}</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><InTableSettings online/><ExperienceSettings value={settings} onChange={setSettings} online/><MatchInfo limitedLog players={game.players.map(p=>({id:p.id,name:p.name,active:p.id===actor,stats:[{label:"Hand",value:p.handCount},{label:"Captured",value:p.captured},{label:"Trophies",value:p.trophies}]}))} events={matchEvents}/><span role="status">{connected?'Connected':'Disconnected · reconnecting'}</span><button disabled={busy||!connected} onClick={()=>send('spl:leave')}>Leave room</button></div></header>
+ <TurnNotice turnKey={finished?null:logScope+":"+actor+":"+game.version} eligible={own&&connected&&!locked&&!room.choosing} online name={local.name}/>
  <div className="spl-table-workspace"><SharedBoard players={game.players.map(p=>{const m=room.members.find(x=>x.id===p.id);return {id:p.id,name:p.name,title:m?.bot?`${p.name} · ${(m.level??'normal').replace(/^./,c=>c.toUpperCase())}`:p.name,count:handCount(p.id,p.handCount),captured:p.captured,trophies:p.trophies,connection:m&&!m.bot&&!m.connected?(m.takeover?'Bot takeover':'Disconnected'):undefined}})} localId={id} actor={actor} active={!locked} challenge={challenge} deckCount={dealing?room.deckCount+total-dealtCount:locked?(room.previousDeckCount??room.deckCount):room.deckCount} pileCount={game.pileCount} topClaim={game.topClaim} trophiesLeft={game.trophiesLeft} worldEnd={game.endReason==='world-end'} reveal={showReveal?reveal:undefined} stage={revealStage} revealKey={revealKey} pileKey={game.pileCount?`${game.pileCount}:${game.topClaim?.number}:${game.topClaim?.flavor}`:'empty'}/>
  </div>
     <SharedStatus title={moving?'Moving cards…':room.choosing?`${label(room.choosing)} challenges!`:showReveal?'Challenge in progress':dealing?'Dealing cards…':finished?'Match finished':actorMember?.bot?`${label(actor??'')} is thinking…`:challenge?`${label(actor??'')}: Challenge or allow`:`${label(actor??'')}'s turn`} message={moving?'Please wait…':room.choosing?'Waiting for challenge type…':showReveal?challengeMessage:dealing?`${dealtCount} / ${total} cards dealt`:game.event.text} window={game.window} challenge={challenge} playerName={label} next={!dealing&&!challenge&&!finished?`Next action: ${label(game.turnId)}${!game.topClaim?' · Open a new pile':''}`:undefined} error={error} timer={!locked&&!finished&&room.deadline>0?<span>Time remaining: {Math.max(0,Math.ceil((room.deadline-clock)/1000))}s</span>:undefined}/>

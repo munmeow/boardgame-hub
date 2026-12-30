@@ -1,3 +1,4 @@
+import {presentationDuration} from "../../../experience/preferences";
 
 import {
   useState,
@@ -40,7 +41,7 @@ interface PendingWait {
   resolve: (completed: boolean) => void;
 }
 
-export function useDiverAnimation() {
+export function useDiverAnimation(localPresentation=false) {
   const [animation, setAnimation] =
     useState<DiverAnimationState | null>(null);
 
@@ -133,11 +134,11 @@ export function useDiverAnimation() {
         direction: "inward",
         isJumping: false,
         isTurning: true,
-        duration: DIVER_ANIMATION.TURN_DURATION,
+        duration: localPresentation?presentationDuration(DIVER_ANIMATION.TURN_DURATION):DIVER_ANIMATION.TURN_DURATION,
       });
 
       const completed = await wait(
-        DIVER_ANIMATION.TURN_DURATION,
+        localPresentation?presentationDuration(DIVER_ANIMATION.TURN_DURATION):DIVER_ANIMATION.TURN_DURATION,
       );
 
       if (
@@ -161,7 +162,7 @@ export function useDiverAnimation() {
 
       return true;
     },
-    [wait],
+    [wait,localPresentation],
   );
 
   const animateMovement = useCallback(
@@ -208,10 +209,11 @@ export function useDiverAnimation() {
           position - previousPosition,
         );
 
-        const duration =
+        const baseDuration =
           distance > 1
             ? DIVER_ANIMATION.LONG_JUMP_DURATION
             : DIVER_ANIMATION.JUMP_DURATION;
+        const duration=localPresentation?presentationDuration(baseDuration):baseDuration;
 
         // Move to the next landing position.
         setAnimation({
@@ -245,7 +247,7 @@ export function useDiverAnimation() {
         previousPosition = position;
 
         const landed = await wait(
-          DIVER_ANIMATION.LANDING_DELAY,
+          localPresentation?presentationDuration(DIVER_ANIMATION.LANDING_DELAY):DIVER_ANIMATION.LANDING_DELAY,
         );
 
         if (
@@ -261,7 +263,7 @@ export function useDiverAnimation() {
 
       return true;
     },
-    [wait],
+    [wait,localPresentation],
   );
 
   const clearAnimation = useCallback(() => {

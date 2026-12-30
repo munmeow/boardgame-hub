@@ -468,3 +468,14 @@
 @keyframes adTurnNotice{0%{opacity:0;transform:translate(-50%,-8px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 @media(max-width:760px){.ad-shell.ad-compact-match .ad-sound-toggle{min-width:32px;min-height:28px}.ad-compact-match .ad-sound-label{display:none}.ad-turn-toast{padding:9px 13px;gap:6px;top:70px}.ad-turn-toast strong{font-size:13px}.ad-turn-toast-name{font-size:12px;max-width:105px}}
 @media(prefers-reduced-motion:reduce){.ad-turn-toast{animation:none}}
+
+/* Keep match info accessible at every viewport without hiding player identity. */
+.ad-toolbar .bgh-inline-match-tools{flex:0 0 auto}
+.ad-result .bgh-match-standings{margin-block:12px}
+.ad-result .ad-actions{justify-content:center;flex-wrap:wrap}
+@media(max-width:760px){
+ .ad-shell.ad-compact-match .ad-toolbar,.ad-shell .ad-toolbar{display:flex;flex-wrap:wrap;gap:4px 6px}
+ .ad-toolbar>strong{flex:1 1 120px;min-width:0;text-align:start!important;white-space:normal!important;overflow-wrap:anywhere}
+ .ad-toolbar>button,.ad-toolbar .bgh-match-info-trigger{min-height:36px}
+ .ad-result .bgh-match-standings td{overflow-wrap:anywhere}
+}

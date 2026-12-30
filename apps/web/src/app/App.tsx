@@ -14,6 +14,7 @@ import PrivateRooms from "./online/PrivateRooms";
 import FullscreenButton from "./FullscreenButton";
 import {PlayerProfile} from "./PlayerProfile";
 import GameSoundButton from "./GameSoundButton";
+import {MatchSettings} from "./ui/MatchExperience";
 import SpicyAid from "./tools/spicy/SpicyAid";
 import CardPlaytest from "./games/card-playtest/CardPlaytest";
 import SaltPepperLime from "./games/salt-pepper-lime/SaltPepperLime";
@@ -126,7 +127,7 @@ function SPLQuickStart() {
     <button className="bgh-rules-link" type="button" aria-haspopup="dialog" aria-controls="spl-how-to-play" onClick={() => dialog.current?.showModal()}>How to play</button>
     <dialog ref={dialog} className="bgh-rules bgh-spl-rules" id="spl-how-to-play" aria-labelledby="spl-rules-title" onClick={event => {if(event.target === event.currentTarget) event.currentTarget.close();}}>
       <header className="bgh-rules-header"><div><p className="bgh-eyebrow">QUICK START · SALT, PEPPER, LIME</p><h2 id="spl-rules-title">How to play</h2></div><button type="button" className="bgh-rules-close" onClick={() => dialog.current?.close()}>Close</button></header>
-      <div className="bgh-rules-body"><div className="bgh-rules-grid">{rules.map(([title,summary,detail],index)=><article key={title} className="bgh-rule"><header className="bgh-rule-heading"><span className="bgh-rule-number">0{index+1}</span><div className="bgh-rule-copy"><h3>{title}</h3><p>{summary}</p></div></header><div className="bgh-spl-rule-detail"><div className="bgh-rule-visual"><SPLGuideVisual step={index}/></div><p>{detail}</p></div></article>)}</div><p className="bgh-rules-tip"><strong>Tip:</strong> Remember the cards and claims yourself. There is no game log.</p></div>
+      <div className="bgh-rules-body"><div className="bgh-rules-grid">{rules.map(([title,summary,detail],index)=><article key={title} className="bgh-rule"><header className="bgh-rule-heading"><span className="bgh-rule-number">0{index+1}</span><div className="bgh-rule-copy"><h3>{title}</h3><p>{summary}</p></div></header><div className="bgh-spl-rule-detail"><div className="bgh-rule-visual"><SPLGuideVisual step={index}/></div><p>{detail}</p></div></article>)}</div><p className="bgh-rules-tip"><strong>Tip:</strong> Remember the cards and claims yourself. The action log does not record card faces or declarations.</p></div>
     </dialog>
   </>;
 }
@@ -244,7 +245,7 @@ export default function App() {
           <span className="bgh-logo" aria-hidden="true">◆</span>
           <span>Boardgame Hub</span>
         </a>
-        {hubTools && <div className="bgh-game-tools"><GameSoundButton /><FullscreenButton /></div>}
+        {selected && <div className="bgh-game-tools"><GameSoundButton /><MatchSettings online={online}/><FullscreenButton /></div>}
         {hubTools && <a className="bgh-back" href="#/">Game library</a>}
       </header>
       {gameId==="astral-dominion" ? <AstralDominion key={online?"online":"local"} online={online}/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (

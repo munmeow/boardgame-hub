@@ -176,3 +176,10 @@
 .mo-game.mo-table-2 .mo-opponent-boards{--mo-cell:clamp(12px,min(calc((100cqw - 43px)/10),36px),36px)}
 }
 @media(max-width:650px){.mo-game .mo-own-board .mo-bonus-key{padding:2px 4px;gap:1px}.mo-game .mo-own-board .mo-bonus-key svg{width:30px;height:20px}.mo-game .mo-own-board .mo-bonus-key b{font-size:14px}}
+
+.mo-game .mo-arrive .mo-tile,.mo-game .mo-floor .mo-arrive .mo-tile{animation-duration:calc(.85s / var(--bgh-motion-speed,1));animation-delay:calc(var(--delay,0ms) / var(--bgh-motion-speed,1))}
+.mo-game .mo-wall-flight{animation-duration:calc(1.05s / var(--bgh-motion-speed,1))}
+.mo-game .mo-score-delta{animation-duration:calc(1.35s / var(--bgh-motion-speed,1))}
+.mo-game .mo-floor-scoring{animation-duration:calc(1.2s / var(--bgh-motion-speed,1))}
+.mo-game .mo-scored-cell{animation-duration:calc(1.3s / var(--bgh-motion-speed,1))}
+@media(max-width:650px){.mo-header-actions{max-width:100%;flex-wrap:wrap}.mo-game .mo-header-actions button{min-height:36px}.mo-opponent-boards{overflow:hidden}.mo-results-actions{flex-wrap:wrap}.mo-results-table-wrap{overscroll-behavior-x:contain}}

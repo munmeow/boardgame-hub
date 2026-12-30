@@ -1,3 +1,5 @@
+import {InTableSettings,MatchInfo,TurnNotice,useObservedMatchEvents,type PublicMatchEvent} from "../../ui/MatchExperience";
+import {useMatchPreferences} from "../../experience/preferences";
 import {readNickname} from "../../PlayerProfile";
 import {SharedLobby} from "../../components/lobby/SharedLobby";
 import { SharedBoard, SharedHandActions, SharedStatus, SharedResult, SharedChallengeChoice, SharedChallengeResult } from './SharedGameTable';
@@ -27,8 +29,13 @@ function persist(s: Save | null) { try { if(s) localStorage.setItem(STORAGE, JSO
 export default function SaltPepperLime() {
   const [save,setSave] = useState<Save|null>(restore);
   const [count,setCount] = useState(3);
-  const [settings,setSettings] = useState(readSettings);
-  useEffect(()=>writeSettings(settings),[settings]);
+  const [handSettings,setSettings] = useState(readSettings);
+  const prefs=useMatchPreferences();
+  const settings={...handSettings,sound:prefs.sound,motionSpeed:prefs.motionSpeed};
+  useEffect(()=>writeSettings(handSettings),[handSettings]);
+  const [logScope,setLogScope]=useState("local");
+  const [lastEvent,setLastEvent]=useState<PublicMatchEvent|null>(null);
+  const matchEvents=useObservedMatchEvents(logScope,lastEvent);
   function cue(kind: Parameters<typeof playCue>[0]) { if(settings.sound) playCue(kind); }
   const [levels,setLevels] = useState<BotLevel[]>(Array(6).fill('normal'));
   const [names,setNames] = useState<string[]>(()=>[readNickname(),...Array<string>(5).fill('')]);
@@ -67,6 +74,7 @@ export default function SaltPepperLime() {
   },[revealPending,resolved,stage,moving,settings.motionSpeed]);
   function advance(s:Save,id:string,action:Action):Save {
     const game=applyAction(s.game,id,action);
+    setLastEvent({id:game.version,player:s.game.players.find(p=>p.id===id)?.name,text:({PLAY:"Played a card",DRAW:"Drew a card",ALLOW:"Allowed",CHALLENGE:"Challenged"} as const)[action.type]});
     return {...s,stats:recordStats(s.stats,s.game,id,action,game),beforeChallenge:action.type==='CHALLENGE'?s.game:undefined,game};
   }
   const botTurn = save?.mode === 'bots' && !!actor && actor !== 'p0';
@@ -87,6 +95,7 @@ export default function SaltPepperLime() {
     return ()=>window.clearTimeout(timer);
   },[save,actor,botTurn,dealing,moving,revealPending,choosingChallenge,error,settings.botDelay]);
   function start() {
+    setLogScope("local:"+Date.now());setLastEvent(null);
     cue('draw');
     setChallengeChoice(null);setMotion(null);
     const next: Save={mode:'bots',stats:{},botLevels:Object.fromEntries(levels.slice(1,count).map((level,i)=>[`p${i+1}`,level])),game:setupGame(Array.from({length:count},(_,i)=>({id:`p${i}`,name:names[i].trim()||(i>0?`Bot ${i}`:'You')})))};
@@ -114,7 +123,8 @@ export default function SaltPepperLime() {
   function acknowledgeReveal(){if(!save||!resolved||stage!==4||moving||busy.current)return;busy.current=true;const next={...save,beforeChallenge:undefined,acknowledgedReveal:resolved.version};queueMotion(save.beforeChallenge??resolved,next);}
 
   return <main className="spl spl-game spl-v72 spl-v74 spl-v75" data-dealing={dealing} data-challenge-sequence={revealPending||choosingChallenge||moving}>
-    <header className="spl-header"><div><p className="spl-kicker">BLUFF · CHALLENGE · WIN</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><ExperienceSettings value={settings} onChange={setSettings}/><button onClick={reset}>Back to lobby</button></div></header>
+    <header className="spl-header"><div><p className="spl-kicker">BLUFF · CHALLENGE · WIN</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><InTableSettings/><ExperienceSettings value={settings} onChange={setSettings}/><MatchInfo limitedLog players={game.players.map(p=>({id:p.id,name:p.name,active:actor===p.id,stats:[{label:"Hand",value:p.hand.length},{label:"Captured",value:p.captured.length},{label:"Trophies",value:p.trophies}]}))} events={matchEvents}/><button onClick={reset}>Back to lobby</button></div></header>
+    <TurnNotice turnKey={game.phase==="finished"?null:logScope+":"+actor+":"+game.version} eligible={canAct} name={visiblePlayer.name}/>
     <div className="spl-table-workspace"><SharedBoard players={game.players.map(p=>({id:p.id,name:p.name,title:`${p.name} · ${labelBot(save.botLevels?.[p.id]??'normal')}`,count:shownCount(p.id,p.hand.length),captured:p.captured.length,trophies:p.trophies}))} localId={visibleId} actor={actor} active={!dealing&&!moving} challenge={challenge} deckCount={Math.max(0,game.deck.length-1)+(dealt===null?0:game.players.length*6-dealt)} pileCount={game.pile.length} topClaim={top?.claim} trophiesLeft={game.trophiesLeft} worldEnd={game.endReason==='world-end'} reveal={revealPending?reveal:undefined} stage={stage} revealKey={resolved?.version??0} pileKey={top?.card.id??'empty'}/>
     </div>
     <SharedStatus title={moving?'Moving cards…':choosingChallenge?`${visiblePlayer.name} challenges!`:revealPending?'Challenge in progress':dealing?'Dealing cards…':end?'Match finished':botTurn?`${actorPlayer?.name} is thinking…`:challenge?`${actorPlayer?.name}: Challenge or allow`:`${actorPlayer?.name}'s turn`} message={moving?'Please wait…':choosingChallenge?'Waiting for challenge type…':revealPending?(stage<4?challengeMessage:'Challenge resolved'):dealing?`${dealt} / ${game.players.length*6} cards dealt`:game.event.text} window={game.window} challenge={challenge} playerName={playerName} next={!dealing&&!challenge&&!end?`Next action: ${nextPlayer.name}${!top?' · Open a new pile':''}`:undefined} error={error}/>

@@ -209,3 +209,14 @@ html:has(.bgh-rules[open]) { overflow:hidden; }
 .bgh-guide-deck{display:grid;place-items:center;width:30px;height:42px;border:1px solid #b9a06f;border-radius:5px;color:#f2d79f;background:#332b43}
 .bgh-guide-cross{display:grid;grid-template-columns:repeat(3,25px);gap:2px}
 @media(max-width:420px){.bgh-guide-controls{gap:4px}.bgh-guide-language button{padding:5px 7px}.bgh-library-guide .bgh-rules-header{gap:6px}.bgh-guide-example{gap:4px}.bgh-guide-tiles .mo-tile,.bgh-guide-cross .mo-tile{width:22px;height:22px}.bgh-guide-cross{grid-template-columns:repeat(3,22px)}}
+
+/* Match-level controls share the header across games; allow small screens to wrap. */
+.bgh-shell>.bgh-header{position:relative;z-index:21;min-width:0}
+.bgh-shell:has(.spl-game)>.bgh-header{z-index:auto}
+.bgh-shell .bgh-game-tools{align-items:center;gap:6px}
+@media(max-width:800px){
+ .bgh-shell>.bgh-header{padding:6px 12px;flex-wrap:wrap;gap:4px 8px}
+ .bgh-shell .bgh-game-tools{margin-inline-start:auto;flex-wrap:wrap}
+ .bgh-shell .bgh-game-tools :is(button,summary){min-height:34px}
+ .bgh-shell>.bgh-header .bgh-brand{white-space:nowrap;font-size:14px}
+}

@@ -1,21 +1,18 @@
 import { playTone } from "./experience/audio";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import {useMatchPreferences,setMatchPreferences} from "./experience/preferences";
 import { playGameSound, type SoundCue } from "./gameSound";
 
-const STORAGE_KEY = "bgh-sound";
 const TONES = {
   roll: [370, 290, 330, 260],
   splash: [220, 170, 115],
   victory: [392, 494, 587, 784],
+  turn: [523, 659],
+  play:[180],draw:[260],flip:[440],trophy:[660,990],
 } satisfies Record<SoundCue, number[]>;
 
-function savedPreference() {
-  try { return localStorage.getItem(STORAGE_KEY) === "on"; }
-  catch { return false; }
-}
-
 export default function GameSoundButton() {
-  const [enabled, setEnabled] = useState(savedPreference);
+  const {sound:enabled}=useMatchPreferences();
   const audio = useRef<AudioContext | null>(null);
 
   useEffect(() => {
@@ -47,10 +44,12 @@ export default function GameSoundButton() {
     window.addEventListener("pointerdown", unlock, { once: true });
     window.addEventListener("keydown", unlock, { once: true });
     window.addEventListener("bgh-game-sound", play);
+    window.addEventListener("bgh-unlock-audio",unlock);
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       window.removeEventListener("bgh-game-sound", play);
+      window.removeEventListener("bgh-unlock-audio",unlock);
       const context = audio.current;
       audio.current = null;
       if (context) void context.close().catch(() => {});
@@ -59,8 +58,7 @@ export default function GameSoundButton() {
 
   function toggle() {
     const next = !enabled;
-    setEnabled(next);
-    try { localStorage.setItem(STORAGE_KEY, next ? "on" : "off"); } catch { /* Storage unavailable */ }
+    setMatchPreferences({sound:next});
     if (next && typeof AudioContext !== "undefined") {
       audio.current ??= new AudioContext();
       void audio.current.resume().then(() => playGameSound("splash")).catch(() => {});

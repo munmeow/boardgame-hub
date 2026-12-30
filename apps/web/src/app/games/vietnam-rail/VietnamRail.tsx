@@ -1,6 +1,8 @@
+import {MatchInfo,TurnNotice} from "../../ui/MatchExperience";
+import {useMatchPreferences,presentationDuration} from "../../experience/preferences";
 import {TurnClock} from "../../online/TurnClock";
 import {dispatchMatchAction} from "../../online/matchController";
-import {MatchResults,ResultsActions} from "../../ui/MatchResults";
+import {MatchResults,ResultsActions,ResultHeading,RankMark} from "../../ui/MatchResults";
 import {readNickname} from "../../PlayerProfile";
 import {useRailPolish,recordRailMatch,useAnimatedScores} from "./RailPolish";
 import {chooseBotAction,applyBotAction,type Difficulty,type BotAction} from "./bot";
@@ -67,9 +69,7 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  const [ticketHover,setTicketHover]=useState<{from:number;to:number}|null>(null);
  const [flight,setFlight]=useState<{card:Card|null; x:number;y:number;dx:number;dy:number}|null>(null);
  const [localDraw,setLocalDraw]=useState<DrawEvent|null>(null),drawId=useRef(0);
- const [turnToast,setTurnToast]=useState(false);
- const [sound,setSound]=useState(()=>{try{return localStorage.getItem("bgh-rail-sound")==="on"}catch{return false}});
- function toggleSound(){const next=!sound;setSound(next);try{localStorage.setItem("bgh-rail-sound",next?"on":"off")}catch{/* unavailable */}if(next)playCue("play")}
+ const {sound,motionSpeed}=useMatchPreferences();
  const soundRef=useRef(sound);soundRef.current=sound;
  const [flips,setFlips]=useState<number[]>([]);
  const [roundId,setRoundId]=useState(0);
@@ -103,7 +103,6 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  const hidden=game.ended||botTurn||opening||(online&&(!net.connected||net.busy));
  const canChooseTickets=opening?!openingReady&&(!online||net.connected&&!net.busy):!hidden;
  const ownOffer=opening&&!online?game.initialOffers?.[visiblePlayer]??[]:game.pendingTickets;
- useEffect(()=>{if(!playing||opening||game.ended||active!==visiblePlayer){setTurnToast(false);return}setTurnToast(true);if(soundRef.current)playCue("flip");const t=window.setTimeout(()=>setTurnToast(false),1400);return()=>window.clearTimeout(t)},[playing,matchKey,active,visiblePlayer,game.ended,opening]);
  const flightTimeout=useRef<number|undefined>(undefined),flipTimeout=useRef<number|undefined>(undefined);
  const marketKey=JSON.stringify(game.market);
  const eventId=drawEvent?.id??0;
@@ -112,10 +111,10 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  const fresh=!!drawEvent&&eventId>lastDraw.current.id;
  const changed=cards.flatMap((c,i)=>c&&c!==prior.cards[i]?[i]:[]);
  if(fresh&&drawEvent.index!==null&&cards[drawEvent.index])changed.push(drawEvent.index);
- if(changed.length){if(soundRef.current)playCue("flip");window.clearTimeout(flipTimeout.current);setFlips([...new Set(changed)]);flipTimeout.current=window.setTimeout(()=>setFlips([]),560)}
+ if(changed.length){if(soundRef.current)playCue("flip");window.clearTimeout(flipTimeout.current);setFlips([...new Set(changed)]);flipTimeout.current=window.setTimeout(()=>setFlips([]),presentationDuration(560))}
  if(!fresh)return;if(soundRef.current)playCue("draw");lastDraw.current={match:matchKey,id:eventId};const root=rootRef.current;if(!root)return;
  const source=root.querySelector<HTMLElement>(`[data-draw-index="${drawEvent.index===null?"deck":drawEvent.index}"]`),target=drawEvent.player===visiblePlayer?handRef.current:root.querySelector<HTMLElement>(`[data-player-seat="${drawEvent.player}"]`);
- if(!source||!target)return;const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();window.clearTimeout(flightTimeout.current);setFlight({card:drawEvent.card,x:a.left,y:a.top,dx:b.left+b.width/2-a.left-60,dy:b.top+b.height/2-a.top-25});flightTimeout.current=window.setTimeout(()=>setFlight(null),450);
+ if(!source||!target)return;const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();window.clearTimeout(flightTimeout.current);setFlight({card:drawEvent.card,x:a.left,y:a.top,dx:b.left+b.width/2-a.left-60,dy:b.top+b.height/2-a.top-25});flightTimeout.current=window.setTimeout(()=>setFlight(null),presentationDuration(450));
  },[playing,matchKey,marketKey,eventId,drawEvent,visiblePlayer]);
  useEffect(()=>{if(!started||mode==="online"||!botTurn)return;const id=setTimeout(()=>{const action=chooseBotAction(game,seats[active]?.level??mode);if(!action){setBotNotice("Bot has no legal action");return}const next=applyBotAction(game,action);if(next!==game&&action.kind==="draw")setLocalDraw({id:++drawId.current,player:active,index:action.index,card:action.index===null?null:game.market[action.index]});if(next===game){setBotNotice("Bot has no legal action");return}setGame(next);setKeep([]);setSelected(null);setPayment(null);setTicketHover(null);setBotNotice("");},650);return ()=>clearTimeout(id)},[game,mode,botTurn,started,seats,active]);
  const results=useMemo(()=>online?net.room?.result??[]:game.ended?finalResults(game):[],[game,online,net.room?.result]);
@@ -159,8 +158,8 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  function select(i:number){if(hidden)return;setSelected(i);setPayment(null)}
  if(online&&!net.room?.game)return <RailOnlineLobby net={net}/>;
  if(!online&&!started)return <RailLobby seats={seats} setSeats={setSeats} onStart={startLocal}/>;
- return <main ref={rootRef} className={"vr-prototype"+(online?" vr-prototype--online":"")} style={cardSizing}>
- <header className="vr-header"><div className="vr-title-group"><small>BOARDGAME HUB</small><h1>Rail and Ticket</h1>{online&&<span className="vr-online-status" role="status">{net.connected?"Connected":"Disconnected"}{net.room&&" · Room "+net.room.code}</span>}{online&&<TurnClock room={net.room}/>}</div><div><button type="button" aria-pressed={sound} onClick={toggleSound}>Sound {sound?"on":"off"}</button><a href="#/">Game library</a>{!online&&<button onClick={backToLobby}>Back to lobby</button>}{online&&net.room&&<button disabled={!net.connected||net.busy} onClick={()=>net.request("leave")}>Leave room</button>}</div></header>
+ return <main ref={rootRef} className={"vr-prototype"+(online?" vr-prototype--online":"")} style={{...cardSizing,"--bgh-motion-speed":motionSpeed} as CSSProperties}>
+ <header className="vr-header"><div className="vr-title-group"><small>BOARDGAME HUB</small><h1>Rail and Ticket</h1>{online&&<span className="vr-online-status" role="status">{net.connected?"Connected":"Disconnected"}{net.room&&" · Room "+net.room.code}</span>}{online&&<TurnClock room={net.room}/>}</div><div><MatchInfo players={game.players.map((q,i)=>({id:String(i),name:players[i][0],active:!opening&&!game.ended&&active===i,stats:[{label:"Points",value:results.find(r=>r.player===i)?.total??q.score},{label:"Trains",value:q.trains},{label:"Train cards",value:q.hand.length},{label:"Tickets",value:q.tickets.length},{label:"Claimed routes",value:Object.values(game.owners).filter(v=>v===i).length}],details:<div className="bgh-match-items">{Object.entries(game.owners).filter(([,v])=>v===i).map(([id])=>{const [a,b,n]=routes[Number(id)];return <span key={id}>{names[a]} – {names[b]} · {n}</span>})}</div>}))} events={(online?net.room?.history??[]:polish.log).map(l=>({id:l.id,player:players[l.player]?.[0],text:l.text}))}/><a href="#/">Game library</a>{!online&&<button onClick={backToLobby}>Back to lobby</button>}{online&&net.room&&<button disabled={!net.connected||net.busy} onClick={()=>net.request("leave")}>Leave room</button>}</div></header>
  {online&&net.error&&<div className="vr-online-error" role="alert">{net.error}</div>}
  <div className={"vr-layout"+(ticketPanelOpen?" vr-layout--tickets":"")}><div className="vr-map"><svg viewBox="140 170 995 610" aria-label="Rail and Ticket prototype board">
  <defs><linearGradient id="vr-paper" x2="0" y2="1"><stop stopColor="#f3eee1"/><stop offset="1" stopColor="#e5decb"/></linearGradient></defs>
@@ -177,11 +176,11 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  <section className="vr-hand" ref={handRef}><h2>YOUR HAND</h2>{game.ended?<p>Game ended. See final scores.</p>:<div className="vr-hand-row">{([...trainColors,"wild"] as Card[]).map(c=>{const n=game.players[visiblePlayer].hand.filter(x=>x===c).length;return <div key={c} className="vr-hand-card" data-empty={n===0}><TrainArt card={c}/><strong>{n}</strong></div>})}</div>}</section>
 
 
- {game.ended&&!sequence.running&&showResults&&<div className="vr-results-overlay"><MatchResults className="vr-results" modal label="Final results"><header><span className="vr-results-trophy" aria-hidden="true">🏆</span><h2>{winner.map(r=>players[r.player][0]).join(" & ")} {winner.length===1?"wins!":"tie!"}</h2><p>FINAL RESULTS</p></header><div className="vr-results-table-wrap"><table><thead><tr><th>Player</th><th>Routes</th><th>Tickets ✓</th><th>Tickets ✕</th><th>Longest</th><th>Bonus</th><th>Total</th></tr></thead><tbody>{results.map(r=><tr key={r.player} className={r.rank===1?"winner":""}><td><span className="vr-rank">#{r.rank}</span><i style={{background:players[r.player][1]}}/>{players[r.player][0]}</td><td>{r.routePoints}</td><td className="vr-positive">+{r.completedPoints}<small>{r.completedCount} tickets</small></td><td className="vr-negative">−{r.failedPoints}<small>{r.failedCount} tickets</small></td><td><button className="vr-trail-button" onClick={()=>{setTrailPlayer(r.player);setShowResults(false)}}>{r.longest.length} 🚂</button></td><td className="vr-positive">+{r.bonus}</td><td><strong>{r.total}</strong></td></tr>)}</tbody></table></div><ResultsActions className="vr-results-actions" onViewBoard={()=>setShowResults(false)} replayClass="vr-primary" replayDisabled={online&&net.room?.host!==net.room?.members[net.room.seat].id} onPlayAgain={()=>restart(count)}/></MatchResults></div>}
+ {game.ended&&!sequence.running&&showResults&&<div className="vr-results-overlay"><MatchResults className="vr-results" modal label="Final results"><ResultHeading winners={winner.map(r=>players[r.player][0])}/><div className="vr-results-table-wrap"><table><thead><tr><th>Player</th><th>Routes</th><th>Tickets ✓</th><th>Tickets ✕</th><th>Longest</th><th>Bonus</th><th>Total</th></tr></thead><tbody>{results.map(r=><tr key={r.player} className={r.rank===1?"winner":""}><td><RankMark rank={r.rank}/><i style={{background:players[r.player][1]}}/>{players[r.player][0]}</td><td>{r.routePoints}</td><td className="vr-positive">+{r.completedPoints}<small>{r.completedCount} tickets</small></td><td className="vr-negative">−{r.failedPoints}<small>{r.failedCount} tickets</small></td><td><button className="vr-trail-button" onClick={()=>{setTrailPlayer(r.player);setShowResults(false)}}>{r.longest.length} 🚂</button></td><td className="vr-positive">+{r.bonus}</td><td><strong>{r.total}</strong></td></tr>)}</tbody></table></div><ResultsActions className="vr-results-actions" onViewBoard={()=>setShowResults(false)} replayClass="vr-primary" replayDisabled={online&&net.room?.host!==net.room?.members[net.room.seat].id} onPlayAgain={()=>restart(count)}/></MatchResults></div>}
  {game.ended&&!showResults&&trailPlayer!==null&&<button className="vr-clear-trail" onClick={()=>setTrailPlayer(null)}>Clear route highlight</button>}
  {opening&&openingReady&&<div className="vr-opening-wait" role="status">Tickets confirmed · Waiting for {game.initialRemaining} player{game.initialRemaining===1?"":"s"}</div>}
  {polish.notice&&!game.ended&&<div className="vr-polish-notice" role="status">{polish.notice.text}</div>}
- {turnToast&&!game.ended&&<div className="vr-turn-toast" role="status">YOUR TURN</div>}
+ <TurnNotice turnKey={playing&&!opening&&!game.ended?matchKey+":"+active:null} eligible={!botTurn&&(!online||net.connected)} online={online} name={players[active]?.[0]}/>
 
  {flight&&<div className="vr-flight" style={{left:flight.x,top:flight.y,transform:`translate(${flight.dx}px,${flight.dy}px)`}}>{flight.card?<TrainArt card={flight.card}/>:<CardBack/>}</div>}
  </main>
