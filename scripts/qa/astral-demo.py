@@ -251,14 +251,14 @@ def audit_all_cards(page):
     print(f"Verified all {len(seen)} development cards at {page.viewport_size}")
 
 def audit_feedback(page):
-    page.add_init_script("""() => {
+    page.add_init_script("""(() => {
         window.__gemstoneSoundCount = 0;
         const start = OscillatorNode.prototype.start;
         OscillatorNode.prototype.start = function(...args) {
             window.__gemstoneSoundCount++;
             return start.apply(this,args);
         };
-    }""")
+    })()""")
     page.goto("http://localhost:4173/#/games/gemstone-dynasty")
     sound = page.get_by_role("button", name="Sound effects", exact=True)
     expect(sound).to_have_attribute("aria-pressed","false")
