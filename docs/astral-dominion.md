@@ -4,7 +4,7 @@ Original Renaissance gem-merchant engine-building game. Two to four people share
 - 90 original development cards in three categories: mines, workshops and guilds. 10 nobles with independent requirements.
 - Select individual gemstones from the bank; undo by clicking a selected token, clear, and confirm. Select up to three different available colors, or two matching colors when the bank starts with at least four. Gold cannot be collected directly.
 - Reserve up to three developments, either from the visible market or the top of any nonempty tier deck, and receive one gold if available; there is no gold exchange action.
-- Inspect a development to compare base cost, discount, amount due and payment, then buy or reserve.
+- Inspect a development to see the gems required or payable after discounts, then buy or reserve.
 - Select surplus tokens individually and confirm returns. A single eligible noble joins automatically; choose among several.
 - 15 victory points trigger the last round; score then fewer purchased developments determine rank.
 - Minimalist icon-based cards with 18 original motifs and five color variants; individual names and cost vectors. Original deck is not a duplicate of a commercial card set. The 40/30/20 distribution has not undergone full balance benchmarking. No online rooms, bots or saved-match persistence in this release.
@@ -15,7 +15,7 @@ Tests: npm run test:framework; npm exec -w web -- vitest run src/app/games/astra
 The 90 development cards are stored individually in [tier1.json](../apps/web/src/app/games/astral-dominion/cards/tier1.json), [tier2.json](../apps/web/src/app/games/astral-dominion/cards/tier2.json) and [tier3.json](../apps/web/src/app/games/astral-dominion/cards/tier3.json). The engine validates the JSON and uses it directly. See the [editing guide](../apps/web/src/app/games/astral-dominion/cards/README.md).
 
 ### Custom balance pass
-Each bonus color has 8/6/4 cards. Per-color PV distributions: tier 1 has seven 0 PV and one 1 PV; tier 2 has two 1 PV, three 2 PV and one 3 PV; tier 3 has one 3 PV, two 4 PV and one 5 PV. Independently authored, color-rotated costs span 3–6, 6–9 and 11–13 gemstones respectively. This is an initial balance pass, not a verified competitive balance; playtesting is required.
+Each bonus color has 8/6/4 cards. Per-color PV distributions: tier 1 has seven 0 PV and one 1 PV; tier 2 has two 1 PV, three 2 PV and one 3 PV; tier 3 has one 3 PV, two 4 PV and one 5 PV. Tier 1 and 2 costs remain unchanged (3–6 and 6–9 gemstones). Tier 3 uses the supplied revised cost configuration (7–14 gemstones). This is an initial balance pass, not a verified competitive balance; playtesting is required.
 
 ## Editable nobles
 The ten noble conditions are stored in [nobles.json](../apps/web/src/app/games/astral-dominion/cards/nobles.json). Each awards 3 PV; thresholds use permanent bonus counts. Existing noble names, IDs, artwork and acquisition rules are unchanged.

@@ -12,6 +12,15 @@ describe("Gemstone Dynasty demo",()=>{
   const a=setup(specs(),seed(42));expect(a).toEqual(setup(specs(),seed(42)));expect(a.market.map(m=>m.length)).toEqual([4,4,4]);expect(a.bank.diamond).toBe(4);
   expect(astralEngine.viewFor(a,"0")).not.toHaveProperty("decks");
  });
+ it("keeps the approved tier 3 price configuration for all twenty developments",()=>{
+  // Cost signature order is Diamond, Ruby, Sapphire, Emerald, Onyx.
+  const expected:Record<string,string[]>={diamond:["05333","00007","33006","30007"],sapphire:["33035","70000","60303","70300"],emerald:["53303","00700","30630","00730"],ruby:["30533","00070","03360","03070"],onyx:["33350","07000","06033","07003"]};
+  for(const color of COLORS){
+   const cards=tier3.filter(c=>c.bonus===color);
+   expect(cards.map(c=>c.points)).toEqual([3,4,4,5]);
+   expect(cards.map(c=>COLORS.map(k=>c.cost[k]).join(""))).toEqual(expected[color]);
+  }
+ });
  it("validates actor, malformed actions and duplicate colors",()=>{
   const s=setup(specs(),seed(8));expect(legal(s,"1",{kind:"focus",color:"diamond"})).toBe(false);
   expect(legal(s,"0",{kind:"gather",colors:["diamond","diamond","ruby"]})).toBe(false);

@@ -6,11 +6,11 @@
     "bonus": "diamond",
     "points": 3,
     "cost": {
-      "diamond": 1,
-      "ruby": 3,
+      "diamond": 0,
+      "ruby": 5,
       "sapphire": 3,
-      "emerald": 2,
-      "onyx": 2
+      "emerald": 3,
+      "onyx": 3
     }
   },
   {
@@ -20,11 +20,11 @@
     "bonus": "diamond",
     "points": 4,
     "cost": {
-      "diamond": 2,
-      "ruby": 4,
+      "diamond": 0,
+      "ruby": 0,
       "sapphire": 0,
-      "emerald": 5,
-      "onyx": 1
+      "emerald": 0,
+      "onyx": 7
     }
   },
   {
@@ -34,11 +34,11 @@
     "bonus": "diamond",
     "points": 4,
     "cost": {
-      "diamond": 0,
+      "diamond": 3,
       "ruby": 3,
-      "sapphire": 5,
-      "emerald": 1,
-      "onyx": 3
+      "sapphire": 0,
+      "emerald": 0,
+      "onyx": 6
     }
   },
   {
@@ -48,11 +48,11 @@
     "bonus": "diamond",
     "points": 5,
     "cost": {
-      "diamond": 2,
-      "ruby": 5,
-      "sapphire": 2,
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 0,
       "emerald": 0,
-      "onyx": 4
+      "onyx": 7
     }
   },
   {
@@ -62,11 +62,11 @@
     "bonus": "ruby",
     "points": 3,
     "cost": {
-      "diamond": 2,
-      "ruby": 1,
-      "sapphire": 3,
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 5,
       "emerald": 3,
-      "onyx": 2
+      "onyx": 3
     }
   },
   {
@@ -76,11 +76,11 @@
     "bonus": "ruby",
     "points": 4,
     "cost": {
-      "diamond": 1,
-      "ruby": 2,
-      "sapphire": 4,
-      "emerald": 0,
-      "onyx": 5
+      "diamond": 0,
+      "ruby": 0,
+      "sapphire": 0,
+      "emerald": 7,
+      "onyx": 0
     }
   },
   {
@@ -90,11 +90,11 @@
     "bonus": "ruby",
     "points": 4,
     "cost": {
-      "diamond": 3,
-      "ruby": 0,
+      "diamond": 0,
+      "ruby": 3,
       "sapphire": 3,
-      "emerald": 5,
-      "onyx": 1
+      "emerald": 6,
+      "onyx": 0
     }
   },
   {
@@ -104,10 +104,10 @@
     "bonus": "ruby",
     "points": 5,
     "cost": {
-      "diamond": 4,
-      "ruby": 2,
-      "sapphire": 5,
-      "emerald": 2,
+      "diamond": 0,
+      "ruby": 3,
+      "sapphire": 0,
+      "emerald": 7,
       "onyx": 0
     }
   },
@@ -118,11 +118,11 @@
     "bonus": "sapphire",
     "points": 3,
     "cost": {
-      "diamond": 2,
-      "ruby": 2,
-      "sapphire": 1,
+      "diamond": 3,
+      "ruby": 3,
+      "sapphire": 0,
       "emerald": 3,
-      "onyx": 3
+      "onyx": 5
     }
   },
   {
@@ -132,10 +132,10 @@
     "bonus": "sapphire",
     "points": 4,
     "cost": {
-      "diamond": 5,
-      "ruby": 1,
-      "sapphire": 2,
-      "emerald": 4,
+      "diamond": 7,
+      "ruby": 0,
+      "sapphire": 0,
+      "emerald": 0,
       "onyx": 0
     }
   },
@@ -146,11 +146,11 @@
     "bonus": "sapphire",
     "points": 4,
     "cost": {
-      "diamond": 1,
-      "ruby": 3,
-      "sapphire": 0,
-      "emerald": 3,
-      "onyx": 5
+      "diamond": 6,
+      "ruby": 0,
+      "sapphire": 3,
+      "emerald": 0,
+      "onyx": 3
     }
   },
   {
@@ -160,11 +160,11 @@
     "bonus": "sapphire",
     "points": 5,
     "cost": {
-      "diamond": 0,
-      "ruby": 4,
-      "sapphire": 2,
-      "emerald": 5,
-      "onyx": 2
+      "diamond": 7,
+      "ruby": 0,
+      "sapphire": 3,
+      "emerald": 0,
+      "onyx": 0
     }
   },
   {
@@ -174,10 +174,10 @@
     "bonus": "emerald",
     "points": 3,
     "cost": {
-      "diamond": 3,
-      "ruby": 2,
-      "sapphire": 2,
-      "emerald": 1,
+      "diamond": 5,
+      "ruby": 3,
+      "sapphire": 3,
+      "emerald": 0,
       "onyx": 3
     }
   },
@@ -189,10 +189,10 @@
     "points": 4,
     "cost": {
       "diamond": 0,
-      "ruby": 5,
-      "sapphire": 1,
-      "emerald": 2,
-      "onyx": 4
+      "ruby": 0,
+      "sapphire": 7,
+      "emerald": 0,
+      "onyx": 0
     }
   },
   {
@@ -202,11 +202,11 @@
     "bonus": "emerald",
     "points": 4,
     "cost": {
-      "diamond": 5,
-      "ruby": 1,
-      "sapphire": 3,
-      "emerald": 0,
-      "onyx": 3
+      "diamond": 3,
+      "ruby": 0,
+      "sapphire": 6,
+      "emerald": 3,
+      "onyx": 0
     }
   },
   {
@@ -216,11 +216,11 @@
     "bonus": "emerald",
     "points": 5,
     "cost": {
-      "diamond": 2,
+      "diamond": 0,
       "ruby": 0,
-      "sapphire": 4,
-      "emerald": 2,
-      "onyx": 5
+      "sapphire": 7,
+      "emerald": 3,
+      "onyx": 0
     }
   },
   {
@@ -232,9 +232,9 @@
     "cost": {
       "diamond": 3,
       "ruby": 3,
-      "sapphire": 2,
-      "emerald": 2,
-      "onyx": 1
+      "sapphire": 3,
+      "emerald": 5,
+      "onyx": 0
     }
   },
   {
@@ -244,11 +244,11 @@
     "bonus": "onyx",
     "points": 4,
     "cost": {
-      "diamond": 4,
-      "ruby": 0,
-      "sapphire": 5,
-      "emerald": 1,
-      "onyx": 2
+      "diamond": 0,
+      "ruby": 7,
+      "sapphire": 0,
+      "emerald": 0,
+      "onyx": 0
     }
   },
   {
@@ -258,11 +258,11 @@
     "bonus": "onyx",
     "points": 4,
     "cost": {
-      "diamond": 3,
-      "ruby": 5,
-      "sapphire": 1,
+      "diamond": 0,
+      "ruby": 6,
+      "sapphire": 0,
       "emerald": 3,
-      "onyx": 0
+      "onyx": 3
     }
   },
   {
@@ -272,11 +272,11 @@
     "bonus": "onyx",
     "points": 5,
     "cost": {
-      "diamond": 5,
-      "ruby": 2,
+      "diamond": 0,
+      "ruby": 7,
       "sapphire": 0,
-      "emerald": 4,
-      "onyx": 2
+      "emerald": 0,
+      "onyx": 3
     }
   }
 ]
