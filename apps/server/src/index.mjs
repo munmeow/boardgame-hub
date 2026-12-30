@@ -1,3 +1,4 @@
+import {registerGemstone} from './gemstone-rooms.mjs';
 import {registerMosaic} from './mosaic-rooms.mjs';
 import {registerRail} from './rail-rooms.mjs';
 import {registerSpl} from "./spl-rooms.mjs";
@@ -22,6 +23,7 @@ const turnMs = Number.isSafeInteger(configuredTurnMs) && configuredTurnMs > 0 ? 
 registerSpl(io);
 registerRail(io,dbPath);
 registerMosaic(io,dbPath);
+registerGemstone(io,dbPath);
 const rooms=new Rooms({animationLocks:true, store, turnMs});
 rooms.sweep();
 const jobs=new Map();

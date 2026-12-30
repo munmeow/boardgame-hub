@@ -1,0 +1,41 @@
+from playwright.sync_api import sync_playwright, expect
+
+URL="http://localhost:4173/#/games/gemstone-dynasty/online"
+with sync_playwright() as p:
+    browser=p.chromium.launch()
+    a=browser.new_page(viewport={"width":1440,"height":900})
+    b=browser.new_page(viewport={"width":390,"height":844})
+    for page,name in [(a,"Mai"),(b,"An")]:
+        page.goto(URL)
+        page.get_by_label("Nickname").fill(name)
+    a.get_by_role("button",name="Create room").click()
+    code=a.locator(".bgh-room-top h2").inner_text()
+    b.get_by_label("Room code").fill(code)
+    b.get_by_role("button",name="Join room").click()
+    b.locator(".bgh-room-actions").get_by_role("button",name="Ready",exact=True).click()
+    a.get_by_role("button",name="Start match").click()
+    for page in (a,b):
+        expect(page.get_by_text("Mai’s turn")).to_be_visible()
+        expect(page.locator(".ad-market .ad-structure")).to_have_count(12)
+    expect(b.get_by_role("button",name="Select Diamond")).to_be_disabled()
+    a.get_by_role("button",name="Reserve face-down tier 1").click()
+    expect(b.get_by_text("An’s turn")).to_be_visible()
+    expect(a.locator("#ad-reserved .ad-structure")).to_have_count(1)
+    expect(b.locator("#ad-reserved .ad-structure")).to_have_count(0)
+    expect(b.locator(".ad-players .ad-panel").first).to_contain_text("1 reserved")
+    a.reload()
+    expect(a.get_by_text("An’s turn")).to_be_visible()
+    expect(a.locator("#ad-reserved .ad-structure")).to_have_count(1)
+    for color in ("Diamond","Ruby","Sapphire"):
+        b.get_by_role("button",name="Select "+color,exact=True).click()
+    b.get_by_role("button",name="Confirm collection").click()
+    expect(a.get_by_text("Mai’s turn")).to_be_visible()
+    expect(b.get_by_text("Mai’s turn")).to_be_visible()
+    b.on("dialog",lambda dialog: dialog.accept())
+    b.get_by_role("button",name="Leave room").click()
+    expect(a.get_by_role("heading",name="Final results")).to_be_visible()
+    expect(a.locator(".ad-result")).to_contain_text("#1 Mai")
+    a.get_by_role("button",name="Play again").click()
+    expect(a.locator(".bgh-room-top h2")).to_have_text(code)
+    browser.close()
+print("Two browser contexts: lobby, authority, private reserve, reconnect, forfeit and rematch PASS")

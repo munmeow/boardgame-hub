@@ -81,7 +81,7 @@ export function setup(specs:readonly PlayerSpec[],rng:RNG):State{
  return {players:specs.map(p=>({id:p.id,name:p.name,tokens:emptyStock(),built:[],sealed:[],guardians:[]})),bank:copy(supply),supply,market,decks,guardians:shuffle(GUARDIANS,rng).slice(0,specs.length+1),turn:0,round:1,finalRound:false,consecutivePasses:0,phase:"action",log:["The jewel market is open."]};
 }
 export function payment(p:Player,c:Structure){const b=bonuses(p);const pay=emptyStock();for(const k of COLORS){const need=Math.max(0,c.cost[k]-b[k]);pay[k]=Math.min(need,p.tokens[k]);pay.gold+=need-pay[k];}return {pay,affordable:pay.gold<=p.tokens.gold};}
-export function eligible(s:State){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
+export function eligible(s:Pick<State,"players"|"turn"|"guardians">){const b=bonuses(s.players[s.turn]);return s.guardians.filter(g=>COLORS.every(c=>b[c]>=g.cost[c]));}
 export function available(s:State):Action[]{
  const p=s.players[s.turn];if(s.phase==="finished")return [];
  // Overflow is resolved during this turn, before any other action or noble.
@@ -139,7 +139,7 @@ export function apply(s:State,actor:string,a:Action):State{
  if(a.kind==="guardian")next(n);else settle(n);
  return n;
 }
-export function results(s:State){if(s.phase!=="finished")return [];const sorted=[...s.players].sort((a,b)=>score(b)-score(a)||a.built.length-b.built.length);return sorted.map((p,i)=>({playerId:p.id,score:score(p),rank:1+sorted.filter((q,j)=>j<i&&(score(q)>score(p)||q.built.length<p.built.length)).length,details:{structures:p.built.length,guardians:p.guardians.length}}));}
+export function results(s:Pick<State,"players"|"phase">){if(s.phase!=="finished")return [];const sorted=[...s.players].sort((a,b)=>score(b)-score(a)||a.built.length-b.built.length);return sorted.map((p,i)=>({playerId:p.id,score:score(p),rank:1+sorted.filter((q,j)=>j<i&&(score(q)>score(p)||q.built.length<p.built.length)).length,details:{structures:p.built.length,guardians:p.guardians.length}}));}
 export const astralEngine:GameEngine<State,Action,View> = {
  setup,decision:s=>s.phase==="finished"?{kind:"finished",actors:[]}:{kind:"sequential",actors:[s.players[s.turn].id]},
  isLegalAction:legal,applyAction:apply,viewFor:(s,viewer)=>{if(!s.players.some(p=>p.id===viewer))throw Error("Unknown player");const {decks,...rest}=s;const visible=copy(rest);return {...visible,players:visible.players.map(p=>({...p,sealedCount:p.sealed.length,sealed:p.id===viewer?p.sealed:[]})),deckCounts:decks.map(d=>d.length)};},results

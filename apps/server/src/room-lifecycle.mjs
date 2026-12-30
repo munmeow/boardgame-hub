@@ -12,7 +12,7 @@ export function validatePlayerName(name, message = 'Name must be 1–24 characte
 export function validateRoomVisibility(visibility) {
   if (visibility !== 'private' && visibility !== 'public') throw Error('Invalid visibility');
 }
-const allowedTables = new Set(['rooms','rail_rooms','mosaic_rooms']);
+const allowedTables = new Set(['rooms','rail_rooms','mosaic_rooms','gemstone_rooms']);
 
 // Share prepared statements, not snapshot formats: the existing tables are unchanged.
 export class RoomSnapshots {

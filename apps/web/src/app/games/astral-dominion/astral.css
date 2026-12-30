@@ -222,3 +222,5 @@
  .ad-shell[lang="vi"] .ad-mobile-nav button{white-space:normal;overflow-wrap:normal}
  .ad-event-log summary{min-height:36px;display:list-item}
 }
+
+.ad-online-link{display:block;margin-top:12px;color:var(--ad-gold);text-align:center}.ad-online-lobby{--lobby-text:#f7ead6;--lobby-card:#34252a;--lobby-card-border:#695044;--lobby-field:#271d22;--lobby-field-border:#8c6b52;--lobby-button:#50333b;--lobby-button-border:#87694f;--lobby-member:#291f23;--lobby-rule:#695044;--lobby-accent:#ebc78a;max-width:920px;padding:10px 0}.ad-online-lobby .bgh-room-card{min-width:0}.ad-online-lobby h2{margin-bottom:10px}

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
-import { createRoomConnection, idleRoomConnection, type RoomTransport } from "./roomConnection";
+import { createRoomConnection, idleRoomConnection, type Protocol, type RoomTransport } from "./roomConnection";
 
 export function useRoomConnection<R extends { code: string; revision: number; match: number }>(
-  protocol: "rail" | "mosaic", enabled: boolean,
+  protocol: Protocol, enabled: boolean, serverUrl?: string,
 ) {
   const [state, setState] = useState(idleRoomConnection<R>);
   const controller = useRef<ReturnType<typeof createRoomConnection<R>>>(null);
@@ -11,7 +11,7 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
   useEffect(() => {
     if (!enabled) return;
 
-    const base = (import.meta.env.VITE_GAME_SERVER_URL || "http://localhost:3001").replace(/\/$/, "");
+    const base = (serverUrl || import.meta.env.VITE_GAME_SERVER_URL || "http://localhost:3001").replace(/\/$/, "");
     const socket = io(base + "/" + protocol, { autoConnect: false });
     const transport: RoomTransport<R> = {
       broadcast(listener) {
@@ -50,7 +50,7 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
       controller.current = null;
       connection.dispose();
     };
-  }, [protocol, enabled]);
+  }, [protocol, enabled, serverUrl]);
 
   return { ...(enabled ? state : idleRoomConnection<R>()), request: (event: string, data?: Record<string, unknown>) => controller.current?.request(event, data) };
 }

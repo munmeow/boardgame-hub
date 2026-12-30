@@ -19,6 +19,7 @@ jobs:
       - run: npm run build
       - run: npm run test:framework
       - run: npm exec -w web -- vitest run src/app/games/astral-dominion
+      - run: node --test apps/server/test/gemstone-online.test.mjs
       - name: Local browser smoke
         run: |
           python3 -m venv "$RUNNER_TEMP/astral-venv"
@@ -33,3 +34,11 @@ jobs:
             sleep .25
           done
           python scripts/qa/astral-demo.py
+          ROOM_DB_PATH="$RUNNER_TEMP/gemstone-preview.sqlite" WEB_ORIGINS="http://localhost:4173" PORT=3001 node apps/server/src/index.mjs &
+          server_pid=$!
+          trap 'kill "$pid" "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..40}; do
+            curl --silent --fail http://localhost:3001/health >/dev/null && break
+            sleep .25
+          done
+          python scripts/qa/gemstone-online.py

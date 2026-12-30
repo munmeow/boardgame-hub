@@ -7,8 +7,8 @@ Original Renaissance gem-merchant engine-building game. Two to four people share
 - Inspect a development to see the gems required or payable after discounts, then buy or reserve.
 - Select surplus tokens individually and confirm returns. A single eligible noble joins automatically; choose among several.
 - 15 victory points trigger the last round; score then fewer purchased developments determine rank. If all players are forced to pass consecutively with no intervening action or noble award, the match ends in a stalemate and ranks are calculated normally. The final round always finishes at its normal boundary.
-- Minimalist icon-based cards with 18 original motifs and five color variants; individual names and cost vectors. Original deck is not a duplicate of a commercial card set. The 40/30/20 distribution has not undergone full balance benchmarking. No online rooms, bots or saved-match persistence in this release.
-- The pure engine implements GameEngine and is separate from React; workspace and shared controller integration are future work.
+- Minimalist icon-based cards with 18 original motifs and five color variants; individual names and cost vectors. Original deck is not a duplicate of a commercial card set. The 40/30/20 distribution has not undergone full balance benchmarking. No bots. Local matches remain ephemeral; online rooms use the shared SQLite lifecycle.
+- The pure engine implements GameEngine and is separate from React; Online play uses the shared connection and dispatch controller.
 Tests: npm run test:framework; npm exec -w web -- vitest run src/app/games/astral-dominion; scripts/qa/astral-demo.py.
 
 ## Custom development cards
@@ -29,3 +29,8 @@ On screens up to 760px, the sticky turn/navigation bar jumps to market, gems, re
 
 ## Language and reduced clutter
 The EN/VI switch is available during setup and play; preference is stored locally. Switching languages preserves the current match and player names. The board shows compact status labels and required return counts; detailed rules and the event log are expandable. Card and noble proper names remain unchanged.
+
+## Online Preview integration
+The canonical route is #/games/gemstone-dynasty/online. Reuses RoomEntry, WaitingRoom, useRoomConnection, dispatchMatchAction, MatchResults, PersistentSeatRooms and registerSeatSocket. Supports 2–4 humans, private/public rooms, versioned actions, resume, and a separate gemstone_rooms SQLite table. A player who explicitly leaves or disconnects for 60 seconds forfeits; the match ends with other players ranked normally. No bots or automatic takeover. The server derives private views and available actions, rejecting stale or off-turn commands; multiple returns are atomic.
+
+Deploy the Node 24 Socket.IO backend separately in an isolated Preview environment with its own ROOM_DB_PATH and exact WEB_ORIGINS. Set VITE_GEMSTONE_SERVER_URL on the frontend Preview only. Without this setting the hosted board does not advertise online play; local QA uses localhost:3001. Never use the production backend for Preview QA. Run node --test apps/server/test/gemstone-online.test.mjs after npm ci.

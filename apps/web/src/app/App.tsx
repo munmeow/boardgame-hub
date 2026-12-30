@@ -1,4 +1,5 @@
 import {GAMES,resolveGameRoute,type GameId} from "@boardgame-hub/game-core";
+import {gemstoneServerUrl} from "./games/astral-dominion/useGemstoneOnline";
 import AstralDominion from "./games/astral-dominion/AstralDominion";
 import Mosaic from "./games/mosaic/Mosaic";
 import RailAndTicket from "./games/vietnam-rail/VietnamRail";
@@ -245,7 +246,7 @@ export default function App() {
         {hubTools && <div className="bgh-game-tools"><GameSoundButton /><FullscreenButton /></div>}
         {hubTools && <a className="bgh-back" href="#/">Game library</a>}
       </header>
-      {gameId==="astral-dominion" ? <AstralDominion/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
+      {gameId==="astral-dominion" ? <AstralDominion key={online?"online":"local"} online={online}/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
         <SpicyAid />
       ) : playtest ? (
         <CardPlaytest />
@@ -267,7 +268,7 @@ export default function App() {
                   <p>{game.description}</p>
                   <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>{game.id==="astral-dominion"?"Local demo":"Local & bots"}</span></div>
                   <a className="bgh-primary" href={game.localRoute}>{game.id==="astral-dominion"?"Play demo":"Play local"}</a>
-                  {"onlineRoute" in game && game.onlineRoute && <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>}
+                  {"onlineRoute" in game && game.onlineRoute && (game.id!=="astral-dominion"||!!gemstoneServerUrl) && <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>}
                   {game.id==="abyss-relay"?<QuickStart/>:game.id==="salt-pepper-lime"?<SPLQuickStart/>:game.id==="rail-and-ticket"?<RailQuickStart/>:null}
                 </div>
               </article>)}

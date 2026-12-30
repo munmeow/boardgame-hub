@@ -1,7 +1,7 @@
 import type { PublicRoom } from "./RoomEntry";
 import { createConnectionEpoch } from "./connectionEpoch";
 
-type Protocol = "rail" | "mosaic";
+export type Protocol = "rail" | "mosaic" | "gemstone";
 type VersionedRoom = { code: string; revision: number; match: number };
 type Session = { code: string; id: string; token: string };
 type Reply<R> = { ok: boolean; error?: string; room?: R; id?: string; token?: string; rooms?: PublicRoom[] };
