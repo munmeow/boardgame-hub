@@ -1,10 +1,14 @@
 import {describe,it,expect} from "vitest";
 import {labels,GEM_LABELS,turnLabel,handLabel,returnLabel,hiddenLabel,detailLabel,eventLabel} from "./i18n";
+import {guides} from "../../libraryGuideContent";
 describe("Gemstone bilingual UI",()=>{
  it("has matching UI keys and gemstone identifiers",()=>{
   expect(Object.keys(labels.vi).sort()).toEqual(Object.keys(labels.en).sort());
   expect(Object.keys(GEM_LABELS.vi).sort()).toEqual(Object.keys(GEM_LABELS.en).sort());
-  expect(labels.vi.rulesText).toHaveLength(labels.en.rulesText.length);
+  for(const guide of Object.values(guides)){
+   expect(guide.en).toHaveLength(6);
+   expect(guide.vi).toHaveLength(guide.en.length);
+  }
  });
  it("formats gameplay state without changing numerical values",()=>{
   expect(turnLabel("vi","Mai")).toBe("Lượt: Mai");
