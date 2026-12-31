@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {engine,resolveVotes,createEngine,closeNightSlot,NIGHT_SLOT_MS,NIGHT_DURATION_MS} from "../dist/index.js";
+import {engine,resolveVotes,createEngine,closeNightSlot,NIGHT_SLOT_MS,nightDurationMs,nightSchedule} from "../dist/index.js";
 test("ties, no deaths, hunter and tanner",()=>{
  assert.deepEqual(resolveVotes(["werewolf","villager","villager"],[1,2,0]).eliminated,[]);
  assert.deepEqual(resolveVotes(["werewolf","hunter","tanner","villager"],[1,2,1,0]).eliminated,[1,2]);
@@ -46,7 +46,7 @@ test("lone wolf sees peek eligibility only in own night window",()=>{
  s=e.applyAction(s,"a",{type:"wolfPeek",center:0},()=>0.5);
  assert.equal(e.viewFor(s,"a").observations.length,1);
  assert.equal(e.viewFor(s,"b").observations.length,0);
- s=closeNightSlot(s,()=>0.5);s=closeNightSlot(s,()=>0.5);s=closeNightSlot(s,()=>0.5);
+ s=closeNightSlot(s,()=>0.5);
  assert.equal(e.isLegalAction(s,"b",{type:"seerCenter",centers:[0,,]}),false);
 });
 test("wolf and mason recognition is private",()=>{
@@ -57,12 +57,12 @@ test("wolf and mason recognition is private",()=>{
  assert.deepEqual(e.viewFor(s,"a").visiblePeers,[1]);
  assert.deepEqual(e.viewFor(s,"c").visiblePeers,[]);
  for(const id of ["a","b"])s=e.applyAction(s,id,{type:"wolfAcknowledge"},()=>0.5);
- s=closeNightSlot(s,()=>0.5);s=closeNightSlot(s,()=>0.5);
+ s=closeNightSlot(s,()=>0.5);
  assert.deepEqual(e.viewFor(s,"c").visiblePeers,[3]);
  assert.deepEqual(e.viewFor(s,"a").visiblePeers,[]);
 });
 
-test("eight fixed slots even with absent roles and no actions",()=>{
+test("configured slots include center roles but exclude unselected roles",()=>{
  const e=createEngine(["werewolf","drunk","villager","seer","robber","villager"]);
  const players=["a","b","c"].map(id=>({id,name:id}));
  let s=e.setup(players,()=>0.999);
@@ -70,8 +70,9 @@ test("eight fixed slots even with absent roles and no actions",()=>{
  s=e.applyAction(s,"a",{type:"wolfAcknowledge"},()=>0.5);
  assert.equal(s.step,0);
  assert.throws(()=>e.advance(s,()=>0.5),/deadline/);
- assert.equal(NIGHT_SLOT_MS,15000);assert.equal(NIGHT_DURATION_MS,120000);
- for(let i=0;i<8;i++){assert.equal(s.phase,"night");assert.equal(s.step,i);s=closeNightSlot(s,()=>0.5);}
+ assert.equal(NIGHT_SLOT_MS,15000);assert.equal(nightDurationMs(s.cards.map(c=>c.role)),60000);
+ assert.deepEqual(nightSchedule(s.cards.map(c=>c.role)),["werewolf","seer","robber","drunk"]);
+ for(let i=0;i<4;i++){assert.equal(s.phase,"night");assert.equal(s.step,i);s=closeNightSlot(s,()=>0.5);}
  assert.equal(s.phase,"discussion");
  assert.equal(s.swaps.length,1);assert.deepEqual(s.swaps[0],[1,4]);
 });
