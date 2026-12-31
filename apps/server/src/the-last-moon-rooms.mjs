@@ -1,9 +1,11 @@
 import {randomBytes,randomInt} from 'node:crypto';
+import {performance} from 'node:perf_hooks';
+import {registerSeatSocket} from './room-seat-socket.mjs';
 import {PersistentSeatRooms} from './room-lifecycle.mjs';
 import {engine,createEngine,validateDeck,defaultDeck,nightSchedule,closeNightSlot,botAction} from '../../../packages/the-last-moon/dist/index.js';
 const rng=()=>randomInt(0,2**32)/2**32;
 export class LastMoonRooms extends PersistentSeatRooms {
- constructor({now}={}){super(null,{capacity:10,difficulties:[],graceMs:120000,now});}
+ constructor({now=()=>performance.now()}={}){super(null,{capacity:10,difficulties:[],graceMs:120000,now});}
  create(name,socket){
   if(this.rooms.size>=250)throw Error('Room limit');
   let code;do{code=randomBytes(3).toString('hex').toUpperCase()}while(this.rooms.has(code));
@@ -12,6 +14,9 @@ export class LastMoonRooms extends PersistentSeatRooms {
  }
  addBot(){throw Error('No lobby bots');}
  remove(r,m,id){this.host(r,m);if(r.game)throw Error('Match started');const target=r.members.find(x=>x.id===id&&!x.socket);if(!target)throw Error('Cannot remove player');r.members=r.members.filter(x=>x!==target);this.touch(r);}
+ join(r,name,socket){const m=super.join(r,name,socket);r.deck=null;r.members.forEach(x=>x.ready=false);return m;}
+ disconnect(r,m,leave=false,now=this.now()){this.pump(r);super.disconnect(r,m,leave,now);this.pump(r);}
+ resume(r,token,socket){this.pump(r);const result=super.resume(r,token,socket);this.pump(r);return result;}
  configure(r,m,deck){this.host(r,m);if(r.game||!validateDeck(r.members.length,deck))throw Error('Invalid deck');r.deck=[...deck];r.members.forEach(x=>x.ready=false);this.touch(r);}
  start(r,m){
   this.assertStartable(r,m);if(r.members.length<3||r.members.some(x=>!x.ready))throw Error('Waiting for ready players');
@@ -47,4 +52,27 @@ export class LastMoonRooms extends PersistentSeatRooms {
   r.game=engine.applyAction(r.game,m.id,action,rng);this.touch(r);this.pump(r);
  }
  view(r,m){return {code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game:r.game?engine.viewFor(r.game,m.id):null};}
+}
+
+export function registerLastMoon(io,options){
+ const ns=io.of('/the-last-moon'),store=new LastMoonRooms(options);
+ const publish=r=>{store.pump(r);for(const m of r.members)if(m.socket)ns.sockets.get(m.socket)?.emit('the-last-moon:state',store.view(r,m));};
+ registerSeatSocket(ns,'the-last-moon',store,{publish});
+ ns.on('connection',socket=>{
+  socket.on('the-last-moon:configure',(d,ack)=>{
+   if(typeof ack!=='function')return;
+   try{const r=store.get(d.code),m=store.member(r,socket.id);store.configure(r,m,d.deck);publish(r);ack({ok:true,room:store.view(r,m)});}
+   catch(e){ack({ok:false,error:e.message});}
+  });
+ });
+ const timer=setInterval(()=>{
+  for(const r of store.rooms.values()){
+   try{
+    const before=r.revision;store.expire(r);store.pump(r);
+    if(r.revision!==before)publish(r);
+    if((!r.game||r.game.phase==='finished')&&store.now()-r.touched>1800000)store.delete(r.code);
+   }catch(e){console.error('Last Moon room tick failed',e);}
+  }
+ },250);timer.unref();
+ const close=store.close.bind(store);store.close=()=>{clearInterval(timer);close();};return store;
 }
