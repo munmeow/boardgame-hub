@@ -17,11 +17,11 @@ function useNightTime({clock,localProgress=0,paused,dawn}:Props){
  const [local,setLocal]=useState(localProgress);
  useEffect(()=>{
   if(!clock||(!clock.timeline&&clock.running===false)||paused||dawn)return;
-  const initial=clock.remainingMs,stageRemaining=clock.timeline?.stageRemainingMs??initial,start=performance.now();
+  const initial=clock.remainingMs,stageRemaining=clock.timeline?.stageRemainingMs??initial,running=clock.running!==false,start=performance.now();
   let frame=0,previous=-100;
   function tick(){
    const elapsed=Math.min(stageRemaining,performance.now()-start);
-   const ms=clock.running===false?initial:Math.max(0,initial-elapsed);
+   const ms=running?Math.max(0,initial-elapsed):initial;
    if(elapsed-previous>=32||elapsed>=stageRemaining){
     setSample({clock,ms,elapsed});
     previous=elapsed;
