@@ -9,16 +9,16 @@ export function useMoonMotionStyle():CSSProperties{
 }
 
 /** Public transitions only. Never emit a cue for a private action or a local handoff. */
-export function useMoonPhaseCue(scope:string|null,phase:string|null){
+export function useMoonPhaseCue(scope:string|null,phase:string|null,quietDawn=false){
  const {sound}=useMatchPreferences(),last=useRef<string|null>(null);
  useEffect(()=>{
   if(!scope||!phase){last.current=null;return;}
   const id=scope+':'+phase;
   if(last.current===id)return;
   last.current=id;
-  const cue:SoundCue|undefined=phase==='reveal'?'flip':phase==='discussion'?'turn':phase==='vote'?'play':phase==='finished'?'trophy':undefined;
+  const cue:SoundCue|undefined=phase==='reveal'?'flip':phase==='discussion'&&!quietDawn?'turn':phase==='vote'?'play':phase==='finished'?'trophy':undefined;
   if(sound&&cue&&!document.hidden)playGameSound(cue);
- },[scope,phase,sound]);
+ },[scope,phase,sound,quietDawn]);
 }
 
 /** Uses the browser's installed speech voices. The caller supplies public text

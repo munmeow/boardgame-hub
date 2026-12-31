@@ -1,3 +1,27 @@
+# The Last Moon · Bàn giao phạm vi Online Phase 9.0
+
+01/01/2027 · Luật v1.1 · **Hoàn thành phạm vi tính năng Online; nghiệm thu thiết bị còn mở**
+
+Bản triển khai Phase 8.0 đã được xác nhận trên Production (frontend và server cùng commit [cf49103](https://github.com/munmeow/boardgame-hub/commit/cf4910371a2b3c6223db73883a786fff1d9373e2)), CI hai workflow thành công. Kiểm tra thủ công giới hạn trên Chrome: tạo một phòng riêng ba người, tham gia/ready/start, xác nhận vai, vào pha đêm, quan sát đồng hồ và bộ đếm, kiểm tra phần tử media đã tải và phát bản ghi lời gọi ngủ cùng âm nền. Đây không phải nghiệm thu thính giác hoặc toàn bộ trận trên thiết bị độc lập.
+
+Phase 9.0 bổ sung đồng bộ nhịp đêm, chat giữ bản nháp và chống trùng, thảo luận/phiếu kín, điều khiển âm thanh, focus modal và trải nghiệm màn hình nhỏ. Socket test hiện hành được mở rộng để kiểm tra mẫu thời gian cùng revision, chat idempotency, chỉ người gửi nhận ID và từ chối tin nhắn của ván cũ; workflow tiếp tục kiểm tra 3–10 ghế từ đầu đến rematch. Kết quả CI và trạng thái deploy của commit Phase 9.0 phải được xác minh trên GitHub Actions, Vercel và Render; không ghi đạt trước khi pipeline hoàn thành.
+
+| Gate | Trạng thái tại thời điểm ghi tài liệu |
+|---|---|
+| Phạm vi code Online | Hoàn thành theo thiết kế đã duyệt |
+| Luật/engine | Không thay đổi |
+| Local/Bot | Ngoài phạm vi đợt này |
+| CI Phase 9.0 | Chờ kết quả pipeline của commit triển khai |
+| Vercel và Render Phase 9.0 | Chờ xác minh cùng SHA |
+| Kiểm thử thực tế nhiều thiết bị, mobile 390px / desktop 1440px, iOS audio | Chưa nghiệm thu đầy đủ |
+| Hồi quy toàn Hub / cân bằng | Chưa chạy mở rộng |
+
+Không thay đổi dữ liệu, không yêu cầu migration. Phòng Online vẫn nằm trong bộ nhớ tiến trình; triển khai server có thể làm mất phòng đang chơi. Nếu phát sinh lỗi, ưu tiên sửa trong phạm vi Online; không thay luật hoặc mở lại Local/Bot nếu chủ dự án không yêu cầu.
+
+---
+
+## Hồ sơ nghiệm thu trước Phase 9.0
+
 # The Last Moon · Nghiệm thu và bàn giao Phase 8.0
 
 31/12/2026 · Luật v1.1 · **Đã phát hành · Nghiệm thu một phần**

@@ -8,6 +8,10 @@ const errors:Record<string,[string,string]>={
  'Room full or started':['Phòng đã đầy hoặc ván đã bắt đầu.','The room is full or the match has started.'],
  'Request timed out':['Chưa nhận được phản hồi. Kiểm tra trạng thái trước khi thử lại.','No reply yet. Check the current state before trying again.'],
  'Invalid or stale action':['Lượt hoặc lựa chọn không còn hợp lệ. Hãy kiểm tra lại bàn chơi.','That action is no longer valid. Review the board.'],
+ 'Invalid message':['Tin nhắn không hợp lệ.','Invalid message.'],
+ 'Chat unavailable':['Chưa thể gửi tin nhắn trong giai đoạn này.','Chat is unavailable in this phase.'],
+ 'Too many requests':['Bạn thao tác quá nhanh. Hãy đợi một chút.','Too many requests. Wait a moment.'],
+ 'Room connection lost; reconnecting':['Mất kết nối phòng. Đang khôi phục.','Room connection lost; reconnecting.'],
  'Chat rate limit':['Bạn gửi quá nhanh. Hãy đợi một chút.','Please wait before sending another message.'],
  'Invalid deck':['Bộ nhân vật không hợp lệ.','Invalid role deck.'],
  'Host only':['Chỉ chủ phòng được thực hiện thao tác này.','Only the host can do that.'],
@@ -15,6 +19,7 @@ const errors:Record<string,[string,string]>={
  'Waiting for ready players':['Chưa đủ người sẵn sàng.','Waiting for everyone to be ready.'],
  'Resume failed':['Không thể khôi phục phiên chơi.','Could not restore the session.'],
 };
+export function moonErrorText(error:string,locale:MoonLocale){return errors[error]?.[locale==='vi'?0:1]??(locale==='vi'?'Không thực hiện được yêu cầu. Hãy kiểm tra lại phòng.':'Request failed. Check the room state.');}
 export function RoomStatus({connection,locale,showSeats=true}:{connection:Connection;locale:MoonLocale;showSeats?:boolean}){
  const {connected,room,busy,error}=connection;
  const vi=locale==='vi',t=(a:string,b:string)=>vi?a:b;
@@ -31,7 +36,7 @@ export function RoomStatus({connection,locale,showSeats=true}:{connection:Connec
   </aside>;
  }
  return <>
-  {error&&<p className="tlm-room-note" role="alert">{errors[error]?.[vi?0:1]??t('Không thực hiện được yêu cầu. Hãy kiểm tra lại phòng.','Request failed. Check the room state.')}</p>}
+  {error&&<p className="tlm-room-note" role="alert">{moonErrorText(error,locale)}</p>}
   {showSeats&&room&&<SeatStatus room={room} locale={locale}/>}
  </>;
 }

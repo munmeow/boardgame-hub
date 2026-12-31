@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {useMatchPreferences} from '../../experience/preferences';
 import type {MoonRoom} from './Lobby';
+import {primeMoonAudio} from './audioGesture';
 
 const root='/games/the-last-moon/voice/vi/';
 const clips=["batdaudem1","batdaudem2","batdaudem3","batdaudem4","batdaudem5","hoikindingu","hoikinthucday","kegayroidingu","kegayroithucday","kematngudingu","kematnguthucday","kephanboidingu","kephanboithucday","kesayruoudingu","kesayruouthucday","ketromdingu","ketromthucday","ketthucdem1","ketthucdem2","ketthucdem3","ketthucdem4","ketthucdem5","masoidingu","masoithucday","tientridingu","tientrithucday"];
@@ -41,7 +42,7 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
   return ()=>controller.abort();
  },[enabled]);
  useEffect(()=>{
-  const a=audio.current;if(!a)return;
+  const a=audio.current;if(!a||!clip)return;
   playSequence.current++;a.pause();
   if(enabled&&permitted&&!paused&&clip)play();
   return ()=>{playSequence.current++;a.pause();};
@@ -56,12 +57,12 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
   const next=!enabled||blocked;
   setEnabled(next);setBlocked(false);
   try{localStorage.setItem(preference,next?'on':'off');}catch{/* optional */}
-  if(next)play();else{playSequence.current++;audio.current?.pause();}
+  if(next){if(clip&&!paused)play();else primeMoonAudio(audio.current);}else{playSequence.current++;audio.current?.pause();}
  }
  return <div className="tlm-voice-controls">
   <audio ref={audio} preload="auto" aria-hidden="true"/>
   <button type="button" aria-pressed={enabled&&!blocked} disabled={!permitted} onClick={toggle}>
-   {!permitted?'Âm thanh tắt':blocked?'Tiếp tục giọng đọc':enabled?'Tắt giọng đọc':'Bật giọng đọc'}
+   {!permitted?'Âm thanh tắt':blocked?'Tiếp tục giọng đọc':enabled?'Giọng đọc: Bật':'Giọng đọc: Tắt'}
   </button>
   {!permitted&&<small className="moon-voice-hint">Bật âm thanh trên thanh công cụ để nghe quản trò.</small>}
   {permitted&&blocked&&<small className="moon-voice-hint" role="status">Nhấn tiếp tục để cho phép trình duyệt phát giọng đọc.</small>}

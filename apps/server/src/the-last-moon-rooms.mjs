@@ -70,11 +70,17 @@ export class LastMoonRooms extends PersistentSeatRooms {
   if(secret&&r.game.phase===phase){m.privateRevision=(m.privateRevision??0)+1;r.touched=this.now();}else this.touch(r);
   this.pump(r);
  }
- chat(r,m,message){
+ // A same-revision timing snapshot is read-only; other games retain unchanged replies.
+ shouldRefreshSnapshot(r){return !!r.narration&&!this.paused(r);}
+ chat(r,m,message,clientId,match){
   if(r.game?.phase!=='discussion'||this.paused(r)||!m.socket)throw Error('Chat unavailable');
+  if(match!==undefined&&match!==r.match)throw Error('Invalid or stale action');
   if(typeof message!=='string'||!message.trim()||message.trim().length>500)throw Error('Invalid message');
+  if(clientId!==undefined&&(typeof clientId!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(clientId)))throw Error('Invalid message');
+  const duplicate=clientId&&r.chat?.find(x=>x.sender===m.id&&x.clientId===clientId);
+  if(duplicate){if(duplicate.text!==message.trim())throw Error('Invalid message');return false;}
   const now=this.now();if(m.lastChat!=null&&now-m.lastChat<750)throw Error('Chat rate limit');
-  m.lastChat=now;r.chat??=[];r.chat.push({id:randomBytes(12).toString('hex'),sender:m.id,text:message.trim()});if(r.chat.length>200)r.chat.shift();this.touch(r);
+  m.lastChat=now;r.chat??=[];r.chat.push({id:randomBytes(12).toString('hex'),sender:m.id,text:message.trim(),...(clientId?{clientId}:{})});if(r.chat.length>200)r.chat.shift();this.touch(r);return true;
  }
  revisionFor(r,m){return r.revision*1000+(m.privateRevision??0);}
  view(r,m){
@@ -83,7 +89,7 @@ export class LastMoonRooms extends PersistentSeatRooms {
   const night=schedule?{slot:r.game.step,total:schedule.length,timeline:nightTimeline(schedule,r.game.step,narration,r.introVariant),remainingMs:narration?.stage==='action'?narration.remainingMs:narration?.stage==='sleep'?0:actionMs,running:narration?.stage==='action'}:null;
   const game=r.game?engine.viewFor(r.game,m.id):null;
   if(game&&this.gated(r)){game.canAct=false;game.visiblePeers=[];game.canPeekCenter=false;}
-  return {night,narration,self:m.id,chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:this.revisionFor(r,m),deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game};}
+  return {night,narration,self:m.id,chat:r.game?.phase==='discussion'?(r.chat??[]).map(({clientId,...entry})=>entry.sender===m.id&&clientId?{...entry,clientId}:entry):[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:this.revisionFor(r,m),deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game};}
 }
 
 export function registerLastMoon(io,options){
@@ -93,7 +99,7 @@ export function registerLastMoon(io,options){
  ns.on('connection',socket=>{
   socket.on('the-last-moon:chat',(d,ack)=>{
    if(typeof ack!=='function')return;
-   try{const r=store.get(d.code),m=store.member(r,socket.id);store.chat(r,m,d.message);publish(r);ack({ok:true});}catch(e){ack({ok:false,error:e.message});}
+   try{const r=store.get(d.code),m=store.member(r,socket.id);const added=store.chat(r,m,d.message,d.clientId,d.match);if(added)publish(r);ack({ok:true,room:store.view(r,m)});}catch(e){ack({ok:false,error:e.message});}
   });
   socket.on('the-last-moon:configure',(d,ack)=>{
    if(typeof ack!=='function')return;

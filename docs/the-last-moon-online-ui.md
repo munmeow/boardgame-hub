@@ -18,3 +18,13 @@ Online hiển thị trạng thái lời dẫn, đồng hồ kim kèm giờ số 
 ## Giới hạn
 
 Không sửa workflow Pass & Play, Bot Local, luật, độ dài pha hành động hoặc thứ tự lời dẫn. Các tên vai chung được đồng bộ theo bộ bản ghi tiếng Việt (Hội kín, Kẻ phản bội).
+
+## Hoàn thiện Online — Phase 8.1–9.0 (01/01/2027)
+
+- Đồng hồ lấy lại mẫu thời gian riêng của ghế khi sync định kỳ hoặc mở lại tab, kể cả khi revision chưa thay đổi. Các game khác giữ cơ chế chỉ nhận revision mới; không phát thêm trạng thái riêng của người chơi.
+- Mục tiêu đêm và phiếu chưa khóa là lựa chọn tạm, xóa khi đổi slot/phase hoặc gián đoạn kết nối. Chỉ hiển thị phiếu đã khóa cho chính người bỏ phiếu cho tới khi engine công bố kết quả.
+- Chat có luồng tin nhắn, tự cuộn nếu đang theo dõi cuối danh sách, nút xem tin mới khi đọc tin cũ, giữ bản nháp chưa được xác nhận và request ID riêng cho phép gửi lại cùng tin nhắn mà không tạo bản sao. Server xác thực match và lưu tối đa 200 tin của ván hiện tại; không lưu lịch sử sau ván. ID gửi lại chỉ được trả cho chính người gửi.
+- Thảo luận hiển thị số ghế đồng ý, phân biệt chờ kết thúc lời dẫn bình minh với đã sẵn sàng bỏ phiếu; không tự ép thời gian, không công khai lựa chọn phiếu của ghế khác.
+- Nút âm thanh tách riêng, sắp xếp gọn trên điện thoại; thao tác bật có thể mở khóa media bằng đoạn im lặng ngắn. Tiếp tục dùng 26 bản ghi tiếng Việt đã có và hai âm nền. Không phát lại lời dẫn bình minh tiếng Anh chỉ vì cue kết thúc.
+- Kết quả dùng modal chung, trả focus về nút xem kết quả khi đóng, dịch lỗi Online và hướng dẫn ghế không phải chủ phòng chờ chơi lại. Local và bot không thay đổi.
+

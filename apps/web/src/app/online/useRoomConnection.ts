@@ -48,9 +48,12 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
     const connection = createRoomConnection({ protocol, transport, storage, render: setState });
     controller.current = connection;
     const timer = window.setInterval(connection.refresh, 5000);
+    const refreshVisible = () => { if (protocol === 'the-last-moon' && !document.hidden) connection.refresh(); };
+    if(protocol === 'the-last-moon')document.addEventListener('visibilitychange',refreshVisible);
     connection.start();
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange',refreshVisible);
       controller.current = null;
       connection.dispose();
     };

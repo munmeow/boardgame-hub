@@ -88,11 +88,11 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     buffered = null;
   }
 
-  function accept(room: R) {
+  function accept(room: R, allowEqualRevision = false) {
     if (room.code !== session?.code) return;
     const old = state.room;
     if (old?.code === room.code && (old.match > room.match ||
-      (old.match === room.match && old.revision >= room.revision))) return;
+      (old.match === room.match && (old.revision > room.revision || (!allowEqualRevision && old.revision === room.revision))))) return;
     change({ room });
   }
 
@@ -123,11 +123,12 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
       const id = ++serial;
       const currentConnection = epoch.capture();
       const code = session.code;
+      const requestedSnapshot = state.room;
       syncRequest = id;
       transport.send("sync", { code, match: state.room?.match, revision: state.room?.revision }, (error, reply) => {
         if (disposed || !currentConnection() || syncRequest !== id || session?.code !== code) return;
         syncRequest = null;
-        if (!error && reply?.ok && reply.room) accept(reply.room);
+        if (!error && reply?.ok && reply.room) accept(reply.room, options.protocol === 'the-last-moon' && state.room === requestedSnapshot);
         // An unrecognized sync event on an older backend is harmless;
         // only a definite loss of room membership warrants a new resume.
         if (!error && !pending && !reply?.ok && ["Room not found", "Not a room member"].includes(reply?.error ?? "")) {

@@ -93,3 +93,51 @@
 .tlm-online-match .tlm-voice-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .tlm-online-match .moon-voice-hint{font-size:var(--bgh-type-caption);color:#c2cede;max-width:24ch;line-height:1.35}
 @media(max-width:560px){.tlm-online-match .moon-voice-hint{max-width:none}}
+
+/* Online release: public chat, private ballot, compact audio controls. */
+.tlm-online-match .moon-narrator-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tlm-online-match .moon-narrator-controls>p{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.tlm-online-match .moon-audio-panel{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.tlm-online-match .moon-audio-panel .tlm-voice-controls{gap:4px}
+.tlm-online-match .moon-audio-panel button{font:inherit;font-size:var(--bgh-type-label);white-space:normal}
+.tlm-online-match .moon-audio-panel button[aria-pressed=true]:enabled{border-color:#e8c97a;color:#ffe5aa}
+.tlm-online-match .moon-discussion,.tlm-online-match .moon-chat-panel{display:grid;gap:10px;min-width:0}
+.tlm-online-match .moon-discussion-progress,.tlm-online-match .moon-vote-status{background:#202838;border:1px solid #43516a;border-radius:12px;padding:12px;display:grid;gap:8px;min-width:0}
+.tlm-online-match .moon-discussion-progress>div{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#f4dca9;font-variant-numeric:tabular-nums}
+.tlm-online-match .moon-discussion-progress progress{width:100%;height:8px;accent-color:#e8c97a}
+.tlm-online-match .moon-discussion-progress p,.tlm-online-match .moon-vote-status small{font-size:var(--bgh-type-label);line-height:1.5;color:#c2cede}
+.tlm-online-match .moon-chat-panel{padding:12px;border:1px solid #43516a;background:#182231;border-radius:12px}
+.tlm-online-match .moon-chat-panel h3{font-size:var(--bgh-type-section);color:#f4dca9}
+.tlm-online-match .moon-chat-log{min-height:100px;max-height:clamp(160px,34dvh,350px);display:flex;flex-direction:column;gap:8px;padding:8px;overscroll-behavior:contain;scrollbar-gutter:stable;background:#10141f}
+.tlm-online-match .moon-chat-message{display:grid;gap:4px;align-self:flex-start;max-width:95%;min-width:0;padding:8px 10px;border-radius:0 10px 10px;background:#202838;overflow-wrap:anywhere}
+.tlm-online-match .moon-chat-message[data-self=true]{align-self:flex-end;border-radius:10px 0 10px 10px;background:#384252}
+.tlm-online-match .moon-chat-message strong{font-size:var(--bgh-type-caption);color:#f4dca9}
+.tlm-online-match .moon-chat-message p{white-space:pre-wrap;line-height:1.4}
+.tlm-online-match .moon-chat-empty,.tlm-online-match .moon-chat-notice{color:#c2cede;font-size:var(--bgh-type-label);line-height:1.5}
+.tlm-online-match .moon-chat-notice{color:#ffd9a0}
+.tlm-online-match .moon-chat-panel form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.tlm-online-match .moon-chat-panel form input{font-size:max(16px,1em)}
+.tlm-online-match .moon-chat-panel form button{background:#e8c97a;color:#10141f;font-weight:700}
+.tlm-online-match .moon-vote-status strong{color:#f4dca9}
+.tlm-online-match .moon-vote-status[data-sealed=true]{border-color:#8aab99}
+.tlm-online-match .tlm-seat[data-voted=true]{border-color:#8aab99}
+.tlm-online-match .moon-own-vote{color:#b8dfba;font-weight:700}
+.tlm-online-match .moon-discussion-ready,.tlm-online-match .moon-vote-status>button{width:100%}
+.tlm-online-match .tlm-results-dialog .tlm-result-footer button{min-height:44px}
+@media(max-width:560px){
+ .tlm-online-match .moon-audio-panel{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+ .tlm-online-match .moon-audio-panel .tlm-voice-controls button{flex:1 1 auto;width:100%;min-width:0;padding:5px 6px}
+ .tlm-online-match .moon-audio-panel .moon-voice-hint{max-width:none;font-size:var(--bgh-type-caption)}
+ .tlm-online-match .moon-narrator-controls>p{flex-basis:100%;line-height:1.35}
+ .tlm-online-match .moon-chat-panel{padding:8px}
+ .tlm-online-match .moon-chat-log{max-height:clamp(130px,30dvh,260px)}
+ .tlm-online-match .moon-discussion-progress,.tlm-online-match .moon-vote-status{padding:10px}
+ .tlm-online-match .moon-chat-panel input{scroll-margin-bottom:100px}
+ .tlm-online-match .tlm-match[data-phase=vote] .tlm-table{order:0}
+ .tlm-online-match .tlm-match[data-phase=vote] .tlm-action-panel{order:1}
+}
+@media(max-height:530px){
+ .tlm-shell.tlm-online-match .tlm-narrator[data-phase=night]{position:static}
+}
+
+.tlm-online-match .moon-result-wait{margin:0;color:#c2cede;font-size:var(--bgh-type-label);text-align:center}
