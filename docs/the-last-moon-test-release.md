@@ -41,3 +41,10 @@ Online only. Only waking role types included in the public configured deck recei
 
 ## Approved basic AutoBot takeover (supersedes disconnect-abort policy)
 After 120 seconds of reconnect grace, a disconnected seat is controlled by a basic rule-based bot, not removed. Reconnecting restores human control without undoing actions. No lobby bots or simulated chat. Bot uses only seat projection and injected RNG, acknowledges recognition, chooses legal random night targets, auto-readies discussion and votes using observed roles or random fallback. Online human timeouts retain previous defaults. Server integration must resume the paused clock when all remaining seats are connected or under takeover; do not shorten configured night slots. Test reconnect, takeover, privacy, legal actions and no duplicate actions. Bot policy implemented; room integration pending.
+
+## Local Pass & Play QA plan (not run)
+- [ ] Local route and offline setup: 3–10 seats, at least one human, mixed bot/human configurations.
+- [ ] Handoff never renders private information, including after tab blur; no observer audio; every human gets the same neutral handoff regardless of eligibility.
+- [ ] Legal action only, explicit completion, bot private projection only, phase progression, results, rematch and exit.
+- [ ] EN/VI, mobile, default deck, no persistence, no network calls from the local controller.
+- [ ] Online regression: no change to authoritative room and timing. No new tests executed; evidence remains pending.

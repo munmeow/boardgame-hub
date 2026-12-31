@@ -7,4 +7,4 @@ test("seeded RNG and shuffle are deterministic and do not mutate input",()=>{con
 
 test("Gemstone Dynasty has a canonical online route and preserves the old local link",()=>{assert.equal(resolveGameRoute("#/games/gemstone-dynasty")?.game.id,"astral-dominion");assert.equal(resolveGameRoute("#/games/gemstone-dynasty/online")?.mode,"online");assert.equal(resolveGameRoute("#/games/gemstone-dynasty/online/A1B2C3D4")?.game.id,"astral-dominion");assert.equal(resolveGameRoute("#/games/astral-dominion")?.game.id,"astral-dominion");assert.equal(resolveGameRoute("#/games/astral-dominion/online"),null);});
 
-test("Last Moon is online only",()=>{assert.equal(resolveGameRoute("#/games/the-last-moon"),null);assert.equal(resolveGameRoute("#/games/the-last-moon/online/ABC123")?.game.id,"the-last-moon");});
+test("Last Moon local and online routes are separate",()=>{assert.equal(resolveGameRoute("#/games/the-last-moon")?.mode,"local");assert.equal(resolveGameRoute("#/games/the-last-moon/online/ABC123")?.game.id,"the-last-moon");});

@@ -1,6 +1,6 @@
 # How to Play — The Last Moon
 Version luật/engine: 1.1.0 / not implemented. Core rules approved.
-Mode: Online only / Chỉ chơi trực tuyến.
+Mode: Local Pass & Play + Online / Chơi chung thiết bị hoặc trực tuyến.
 ## Quick Guide (VI / EN)
 VI: 3–10 người nhận một vai trò bí mật, ba thẻ ở giữa. Thực hiện kỹ năng theo vai trò ban đầu trong một đêm, thảo luận rồi bỏ phiếu bí mật. Phe thắng dựa trên vai trò cuối cùng.
 EN: 3–10 players receive one secret role each, with three cards in the center. Perform original-role abilities during one night, discuss, then vote secretly. Victory depends on final roles.
@@ -39,3 +39,7 @@ Online only. Only waking role types included in the public configured deck recei
 
 ## Approved basic AutoBot takeover (supersedes disconnect-abort policy)
 After 120 seconds of reconnect grace, a disconnected seat is controlled by a basic rule-based bot, not removed. Reconnecting restores human control without undoing actions. No lobby bots or simulated chat. Bot uses only seat projection and injected RNG, acknowledges recognition, chooses legal random night targets, auto-readies discussion and votes using observed roles or random fallback. Online human timeouts retain previous defaults. Server integration must resume the paused clock when all remaining seats are connected or under takeover; do not shorten configured night slots. Test reconnect, takeover, privacy, legal actions and no duplicate actions. Bot policy implemented; room integration pending.
+
+## Local Pass & Play (VI / EN)
+VI: Chọn 3–10 ghế gồm người thật hoặc bot cơ bản. Trên một thiết bị, xác nhận tên người nhận máy trước khi xem màn hình của mình. Hoàn tất thao tác, che màn hình rồi chuyển máy. Thảo luận trực tiếp, không giới hạn thời gian. Không có lịch sử trận; đóng trang sẽ mất trận Local.
+EN: Configure 3–10 human or basic-bot seats. On one device, confirm the named recipient before revealing their screen. Complete the action, hide the screen and pass the device. Discuss in person without a timer. No match history; closing the page loses the local match.

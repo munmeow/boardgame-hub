@@ -29,3 +29,6 @@ Deployment state describes this increment only; existing historical deployment r
 
 ## Evidence
 Code paths in this increment: `apps/web/src/app/games/the-last-moon/`, the scoped library entry in `App.tsx`, `apps/server/src/the-last-moon-rooms.mjs`. Release and QA evidence pending.
+
+## Local Pass & Play increment — 2026-12-31
+Owner expanded scope to Local + Online with local bots. Local route uses the existing engine and private player projections, with 3–10 configurable seats (at least one human), basic bot policy, default deck, shared results, rematch and exit. Night and private confirmations advance by explicit handoffs instead of the online deadline. Each human receives a neutral handoff, even if no action is available. Local group discussion has no time limit and no integrated bot chat. Private UI is unmounted during handoffs and when the tab loses focus; no game state is stored on disk. Shared-device trust is required: client memory/DevTools and shoulder-surfing cannot be secured like independent online sessions. No engine rules or Online server changes. New increment QA: NOT_RUN; deployment UNVERIFIED until pipeline evidence. Local custom-deck editing and more advanced bot policies are not included in this increment.

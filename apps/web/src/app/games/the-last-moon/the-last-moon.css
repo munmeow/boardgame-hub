@@ -35,3 +35,18 @@ button.tlm-card{cursor:pointer;min-height:44px;transition:transform 150ms,border
 @media(max-width:560px){.tlm-seats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tlm-seat .tlm-card{padding:6px}.tlm-table,.tlm-match,.tlm-lobby{padding:10px}.tlm-deck{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tlm-count button{min-width:32px}.tlm-toolbar{padding:8px 10px}}
 
 .tlm-deck-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tlm-deck-tools strong{margin-right:auto}
+
+/* Local, shared-device privacy screens. No private cards rendered in the handoff. */
+.tlm-local-setup{max-width:800px;margin-inline:auto}
+.tlm-local-seats{display:grid;gap:10px}
+.tlm-local-seat{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end;gap:8px;background:#202838;padding:12px;border-radius:10px}
+.tlm-local-seat input,.tlm-local-seat select{min-width:0;min-height:44px;background:#10141F;color:#D9E2EC;border:1px solid #495871;border-radius:7px;padding:8px;font:inherit}
+.tlm-local button:not(.tlm-card){min-height:44px;border:1px solid #C5A46D;background:#202838;color:#D9E2EC;border-radius:8px;padding:8px 14px;font:inherit}
+.tlm-local button:disabled{opacity:.5;cursor:not-allowed}
+.tlm-handoff{min-height:min(70dvh,560px);display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;background:#10141F;padding:24px;overflow-wrap:anywhere}
+.tlm-handoff h2{font-size:var(--bgh-type-title);color:#C5A46D;margin:0}
+.tlm-handoff p{max-width:46ch;margin:0;color:#D9E2EC}
+.tlm-local-pass{position:sticky;bottom:0;z-index:4;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px;background:#10141F;border-top:1px solid #495871}
+.tlm-local-pass button:last-child,.tlm-handoff button:first-of-type{background:#C5A46D;color:#10141F;font-weight:700}
+.tlm-local-error{padding:12px;color:#F0AD9C}
+@media(max-width:560px){.tlm-local-seat{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tlm-local-seat button{grid-column:1/-1}.tlm-local-pass button{flex:1}}

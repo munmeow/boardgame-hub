@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {WaitingRoom} from '../../online/WaitingRoom';
 import {useRoomConnection} from '../../online/useRoomConnection';
 import {RoleCard,roleNames,type Role,type MoonLocale} from './RoleCard';
-export type MoonView={viewer:string;phase:string;players:{id:string;name:string}[];deck:Role[];originalRole:Role;observations:{position:number;role:Role}[];canAct:boolean;visiblePeers:number[];canPeekCenter:boolean;ownVote:number|null;discussionReady?:number;originalRoles?:Role[];finalRoles?:Role[];votes?:number[];eliminated?:number[];winners?:number[];swaps?:number[][]};
+export type MoonView={viewer:string;phase:string;players:{id:string;name:string}[];deck:Role[];originalRole:Role;observations:{position:number;role:Role}[];canAct:boolean;visiblePeers:number[];canPeekCenter:boolean;ownVote:number|null;discussionReady?:number;originalRoles?:Role[];finalRoles?:Role[];votes?:(number|null)[];eliminated?:number[];winners?:number[];swaps?:number[][]};
 export type MoonRoom={night?:{slot:number;total:number;remainingMs:number}|null;code:string;match:number;revision:number;host:string;self:string;deck:Role[]|null;paused:boolean;members:{id:string;name:string;ready:boolean;connected:boolean;takeover:boolean}[];chat?:{id:string;sender:string;text:string}[];game:null|MoonView};
 const limits:Record<Role,number>={werewolf:2,minion:1,mason:2,seer:1,robber:1,troublemaker:1,drunk:1,insomniac:1,hunter:1,tanner:1,villager:3};
 export function useMoonConnection(){return useRoomConnection<MoonRoom>('the-last-moon',true);}

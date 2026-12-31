@@ -1,4 +1,5 @@
 import {LastMoon} from "./games/the-last-moon/Match";
+import {LastMoonLocal} from "./games/the-last-moon/Local";
 import {MoonOnlineGuide} from "./games/the-last-moon/OnlineGuide";
 import {GAMES,resolveGameRoute,type GameId} from "@boardgame-hub/game-core";
 import {gemstoneServerUrl} from "./games/astral-dominion/useGemstoneOnline";
@@ -256,7 +257,7 @@ export default function App() {
         </a>
         {selected && <div className="bgh-game-tools"><GameSoundButton /><MatchSettings online={online}/><FullscreenButton /></div>}
       </header>
-      {gameId==="the-last-moon" ? <LastMoon inviteCode={route.split("/")[4]??""}/> : gameId==="astral-dominion" ? <AstralDominion key={online?"online":"local"} online={online}/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
+      {gameId==="the-last-moon" ? (online?<LastMoon key="moon-online" inviteCode={route.split("/")[4]??""}/>:<LastMoonLocal key="moon-local"/>) : gameId==="astral-dominion" ? <AstralDominion key={online?"online":"local"} online={online}/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
         <SpicyAid />
       ) : playtest ? (
         <CardPlaytest />
@@ -276,7 +277,7 @@ export default function App() {
                   <p className="bgh-eyebrow">{game.category}</p>
                   <h3>{game.name}</h3>
                   <p>{game.description}</p>
-                  <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>{game.localRoute?"Local & bots":"Online only"}</span></div>
+                  <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>{game.id==="the-last-moon"?"Pass & Play · Bots":game.localRoute?"Local & bots":"Online only"}</span></div>
                   {game.localRoute&&<a className="bgh-primary" href={game.localRoute}>Play local</a>}
                   {"onlineRoute" in game && game.onlineRoute && (game.id!=="astral-dominion"||!!gemstoneServerUrl) && <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>}
                   {game.id==="the-last-moon"?<MoonOnlineGuide/>:game.id==="abyss-relay"?<QuickStart/>:game.id==="salt-pepper-lime"?<SPLQuickStart/>:game.id==="rail-and-ticket"?<RailQuickStart/>:game.id==="astral-dominion"?<LibraryQuickStart kind="gemstone"/>:game.id==="mosaic"?<LibraryQuickStart kind="mosaic"/>:null}
