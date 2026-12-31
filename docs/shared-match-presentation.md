@@ -94,3 +94,10 @@ Gemstone Dynasty là implementation đầu tiên của bộ primitive; adapter n
 Gemstone dùng adapter cho gem đi/đến bank, thẻ mua/Reserve/được bổ sung, Nobles và điểm tăng. Chỉ thẻ công khai được dùng làm visual; Reserve úp dùng mặt sau theo cấp. Các game mới có thể tái sử dụng layer mà không phụ thuộc Gemstone.
 
 Thông báo milestone (ví dụ vào vòng cuối) dùng một `useConfirmedActivity` độc lập với adapter nhận diện chuyển trạng thái, hiển thị một lần; nhãn trạng thái lâu dài đọc từ snapshot. Không tự quyết định điều kiện thắng trong animation.
+
+## 7. Phản hồi giá trị và thành phần điểm
+
+- `MatchValueDelta` (MatchPresentation): nhận delta có dấu, nhãn đã dịch và suffix tùy chọn. Chỉ render số khác 0 từ activity được xác nhận; game tự đặt vị trí trên anchor hiện có. Dùng key sequence để hiệu ứng vào chạy lại đúng sự kiện. Không thêm row hoặc thay đổi kích thước bàn. CSS có dấu +/- và màu phân biệt; hỗ trợ reduced motion.
+- `ScoreComposition` (MatchResults): nhận segments gồm id/label/value không âm, render tỷ lệ điểm và nhãn hỗ trợ tiếp cận; dùng cạnh `ScoreBreakdown` khi có nhiều nguồn điểm. Không tính rank hay kết quả thay engine; theme có thể tùy chỉnh --bgh-match-accent và --bgh-score-secondary.
+- `MatchInspectorDialog` có tùy chọn `dismissOnBackdrop` cho thao tác chạm ngoài dialog. Mặc định tắt để không thay đổi hành vi các game đã dùng component. Game quản lý việc đóng selection lỗi thời khi snapshot xác nhận thay đổi hoặc trận kết thúc.
+- `MatchActivityLog` (MatchExperience): chỉ hiển thị nhật ký công khai trong trận hiện tại, không cần tab Players khi đã có panel thông tin trên bàn.

@@ -7,17 +7,17 @@ export function MatchPanelTrigger({label,title,onOpen,className=""}:{label:strin
 
 /** Controlled native dialog; the browser supplies focus trapping and Escape.
  * Only pass already-authorized view data as content. */
-export function MatchInspectorDialog({open,label,title,closeLabel,onClose,children,className="",headerClassName="",closeClassName=""}:{
+export function MatchInspectorDialog({open,label,title,closeLabel,onClose,children,className="",headerClassName="",closeClassName="",dismissOnBackdrop=false}:{
  open:boolean;label?:string;title:ReactNode;closeLabel:string;onClose:()=>void;
- children:ReactNode;className?:string;headerClassName?:string;closeClassName?:string;
+ children:ReactNode;className?:string;headerClassName?:string;closeClassName?:string;dismissOnBackdrop?:boolean;
 }){
- const dialog=useRef<HTMLDialogElement>(null),headingId=useId();
+ const dialog=useRef<HTMLDialogElement>(null),headingId=useId(),backdropDown=useRef(false);
  useEffect(()=>{
   const d=dialog.current;
   if(open&&d&&!d.open)d.showModal();
   else if(!open&&d?.open)d.close();
  },[open]);
- return <dialog ref={dialog} className={"bgh-inspector-dialog "+className} aria-label={label} aria-labelledby={label?undefined:headingId} onClose={onClose}>
+ return <dialog ref={dialog} className={"bgh-inspector-dialog "+className} aria-label={label} aria-labelledby={label?undefined:headingId} onClose={onClose} onPointerDown={event=>{const r=event.currentTarget.getBoundingClientRect();backdropDown.current=event.target===event.currentTarget&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom);}} onClick={event=>{const r=event.currentTarget.getBoundingClientRect();if(dismissOnBackdrop&&backdropDown.current&&event.target===event.currentTarget&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))event.currentTarget.close();backdropDown.current=false;}}>
   {open&&<><header className={"bgh-inspector-header "+headerClassName}><h2 id={headingId}>{title}</h2>
     <button type="button" className={"bgh-inspector-close "+closeClassName} aria-label={closeLabel} onClick={()=>dialog.current?.close()}>×</button>
    </header>{children}</>}
@@ -41,4 +41,12 @@ export function ResourceReturnProgress({required,selected,inHand,limit,remaining
   <progress max={Math.max(1,required)} value={Math.min(required,selected)} aria-label={progressLabel}/>
   <div className="bgh-resource-return-counts"><span>{inHandLabel}: {inHand} / {limit}</span><span>{afterLabel}: <b data-valid={after<=limit}>{after} / {limit}</b></span></div>
  </div>;
+}
+
+/** A compact, non-interactive signed change from a confirmed snapshot. Keep its
+ * position within the game-owned anchor to avoid changing board measurements. */
+export function MatchValueDelta({delta,label,suffix="",className=""}:{delta:number;label:string;suffix?:string;className?:string}){
+ if(!Number.isFinite(delta)||delta===0)return null;
+ const value=(delta>0?"+":"−")+Math.abs(delta)+suffix;
+ return <span className={"bgh-value-delta "+className} data-direction={delta>0?"gain":"loss"} aria-label={label+" "+value}>{value}</span>;
 }

@@ -32,3 +32,13 @@
 :where(.bgh-score-breakdown>div>b){font-variant-numeric:tabular-nums}
 :where(.bgh-score-breakdown small){font-size:var(--bgh-type-caption)}
 @media(prefers-reduced-motion:reduce){:where(.bgh-action-notice){animation:none}}
+
+/* Opt-in feedback; signs and accessible labels distinguish gain/loss even
+   without colour. Absolute positioning belongs to the consumer. */
+:where(.bgh-value-delta){display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;padding:1px 4px;border:1px solid currentColor;border-radius:4px;color:var(--bgh-match-success,#a7f3d0);background:var(--bgh-match-surface,#1e293b);font-size:var(--bgh-text-10);font-weight:var(--bgh-weight-bold);line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;animation:bghValueDeltaIn .32s ease-out}
+:where(.bgh-value-delta[data-direction="loss"]){color:var(--bgh-match-loss,#fda4af)}
+@keyframes bghValueDeltaIn{from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
+:where(.bgh-score-composition){display:flex;align-items:stretch;gap:2px;width:100%;height:6px;min-width:0;overflow:hidden;border-radius:4px;background:var(--bgh-match-border,#475569)}
+:where(.bgh-score-composition>span){min-width:0;background:var(--bgh-match-accent,#67e8f9)}
+:where(.bgh-score-composition>span[data-source="1"]){background:var(--bgh-score-secondary,#fbbf24)}
+@media(prefers-reduced-motion:reduce){:where(.bgh-value-delta){animation:none}}

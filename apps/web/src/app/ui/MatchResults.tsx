@@ -56,3 +56,13 @@ export function ScoreBreakdown({items,note,className=""}:{items:{id:string;label
   {note}
  </div>;
 }
+
+/** Optional visual breakdown of nonnegative score sources. Ranking remains in
+ * the engine. Provide translated source labels; zero totals show an empty track. */
+export function ScoreComposition({segments,label,className=""}:{segments:{id:string;label:string;value:number}[];label:string;className?:string}){
+ const valid=segments.filter(segment=>Number.isFinite(segment.value)&&segment.value>=0);
+ const total=valid.reduce((sum,segment)=>sum+segment.value,0);
+ return <div className={"bgh-score-composition "+className} role="img" aria-label={label+": "+valid.map(segment=>segment.label+" "+segment.value).join(" · ")}>
+  {total>0&&valid.map((segment,index)=>segment.value>0?<span key={segment.id} data-source={index} style={{flexGrow:segment.value,flexBasis:0}} title={segment.label+": "+segment.value}/>:null)}
+ </div>;
+}

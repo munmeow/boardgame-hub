@@ -828,3 +828,37 @@
  .ad-shell .ad-player-identity{gap:3px}
  .ad-shell.ad-compact-match .ad-player-identity .ad-token-count{font-size:var(--bgh-text-10)}
 }
+
+/* Confirmed, short-lived deltas sit over existing anchors without expanding
+   any player panel or changing the fitted market dimensions. */
+.ad-shell{--bgh-match-success:#b0e6ad;--bgh-match-loss:#ffc0b1;--bgh-score-secondary:#efcb88}
+.ad-shell .ad-player-details .ad-resources>div,.ad-shell .ad-player-stat[data-stat="nobles"],.ad-shell .ad-player-score{position:relative}
+.ad-shell .ad-player-score{flex:0 0 auto;white-space:nowrap}
+.ad-shell .ad-gem-delta,.ad-shell .ad-noble-delta,.ad-shell .ad-score-delta{position:absolute;z-index:2;background:#2a2024;box-shadow:0 2px 4px #0006;font-size:var(--bgh-text-10)}
+.ad-shell .ad-gem-delta{top:-5px;right:-2px}
+.ad-shell .ad-noble-delta{top:-5px;right:-2px;color:#ffe1a0}
+.ad-shell .ad-score-delta{right:-2px;top:-4px;transform:translateY(-45%);color:#ffe1a0;z-index:4}
+.ad-shell .ad-noble-gain{border-color:#efca81;animation:adNobleGain .85s ease-out}
+@keyframes adNobleGain{0%,100%{box-shadow:none}45%{box-shadow:0 0 12px #f4ca7d,inset 0 0 8px #f4ca7d55}}
+.ad-shell .ad-activity-gem[data-direction="gain"] b{color:#b0e6ad}
+.ad-shell .ad-activity-gem[data-direction="loss"] b{color:#ffc0b1}
+.ad-shell .ad-activity-noble{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid #d5b679;border-radius:5px;background:#e7d8bb}
+.ad-shell .ad-activity-noble .ad-noble-art{display:grid;width:30px;height:30px;font-size:var(--bgh-text-24);border:0;background:none}
+.ad-shell .ad-result-detail{display:grid;gap:5px;min-width:0;max-width:260px}
+.ad-shell .ad-result-detail .bgh-score-composition{--bgh-match-accent:#a2b6c7;--bgh-match-border:#5e4844}
+.ad-shell .ad-result .bgh-result-heading h2{color:#efcf91;font-weight:var(--bgh-weight-heavy);overflow-wrap:anywhere}
+.ad-shell .ad-result .bgh-match-standings tr[data-winner="true"]{background:#a17c4130}
+.ad-shell .ad-result .bgh-match-standings tr[data-winner="true"] td:last-child{color:#ffe1a0}
+.ad-shell .ad-result .ad-actions button{min-height:44px}
+.ad-shell .ad-dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overscroll-behavior:contain}
+.ad-shell :is(#ad-gem-bank,#ad-nobles){scroll-margin-block:12px}
+@media(max-width:760px),(orientation:landscape) and (max-height:600px) and (pointer:coarse){
+ .ad-shell .ad-gem-delta,.ad-shell .ad-noble-delta,.ad-shell .ad-score-delta{font-size:var(--bgh-text-9);padding:1px 2px}
+ .ad-shell .ad-gem-delta{right:-1px;top:-4px}
+ .ad-shell .ad-dialog .ad-actions button,.ad-shell .ad-dialog-close{min-height:44px;touch-action:manipulation}
+ .ad-shell .ad-dialog .ad-header h2{min-width:0;overflow-wrap:anywhere}
+ .ad-shell .ad-activity-notice:not(.ad-final-round-notice){bottom:max(6px,env(safe-area-inset-bottom));max-width:calc(100vw - 12px);gap:5px;padding:5px 8px}
+ .ad-shell .ad-activity-content>strong{font-size:var(--bgh-text-11)}
+ .ad-shell .ad-result .bgh-match-standings th,.ad-shell .ad-result .bgh-match-standings td{padding:6px 4px}
+}
+@media(prefers-reduced-motion:reduce){.ad-shell .ad-noble-gain{animation:none}}
