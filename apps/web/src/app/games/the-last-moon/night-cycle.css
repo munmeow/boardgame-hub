@@ -1,0 +1,63 @@
+/* Public time only. The landscape stays behind the legible clock faces. */
+.tlm-narrator:has(.tlm-cycle){padding:0;gap:0}
+.tlm-narrator:has(.tlm-cycle)>div:last-child{padding:6px 16px}
+.tlm-narrator>.tlm-cycle{
+ --dial:110px;--ring:88px;--digit:48px;
+ position:relative;isolation:isolate;overflow:hidden;display:grid;
+ grid-template-columns:1fr auto 1fr;align-items:center;height:140px;
+ gap:0;padding-inline:clamp(10px,4vw,64px);box-sizing:border-box;
+ background:linear-gradient(#101935,#383761 55%,#b07477);color:#fff5d6;
+}
+.tlm-cycle .tlm-sky,.tlm-sky>div:not(.tlm-luna,.tlm-sun),.tlm-hills{position:absolute;inset:0;width:100%;height:100%}
+.tlm-cycle .tlm-sky{pointer-events:none;z-index:-1}
+.tlm-midnight{background:linear-gradient(#040a1c,#132649 68%,#355173)}
+.tlm-sunrise{background:linear-gradient(#637ab1,#eda187 42%,#ffd687 65%,#f58e67)}
+.tlm-luna,.tlm-sun{position:absolute;transform:translate(-50%,-50%);width:34px;aspect-ratio:1;border-radius:50%}
+.tlm-luna{background:radial-gradient(circle at 35% 38%,#fffde8,#e7e4ce);box-shadow:0 0 18px #fff2bd99,0 0 52px #c0deff80}
+.tlm-sun{left:70%;background:#fffacf;box-shadow:0 0 20px 9px #fff2aa,0 0 62px 23px #ffa53a88}
+.tlm-stars i{position:absolute;width:2px;height:2px;background:#fff5db;border-radius:50%;animation:tlm-twinkle 4s ease-in-out infinite alternate}
+.tlm-stars i:nth-child(4n){width:3px;height:3px;box-shadow:0 0 6px #fff}
+.tlm-clouds{background:radial-gradient(ellipse 25% 7% at 14% 33%,#bbc2e12b,transparent),radial-gradient(ellipse 29% 6% at 74% 46%,#ffe5cd35,transparent);animation:tlm-drift 25s linear infinite alternate}
+.tlm-village{position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);height:60%;width:min(95%,420px)}
+.tlm-night-label,.tlm-local-night,.tlm-daybreak{padding:6px 12px;border-radius:16px;background:#0a1427d9;box-shadow:0 2px 10px #050e2133;justify-self:start;white-space:nowrap}
+.tlm-night-label{font-size:var(--bgh-type-label)}
+.tlm-daybreak,.tlm-local-night{justify-self:center;color:#ffdf99}
+.tlm-daybreak{font-size:clamp(24px,3vw,40px);font-variant-numeric:tabular-nums}
+.tlm-dial{width:var(--dial);height:var(--dial);justify-self:end;filter:drop-shadow(0 3px 6px #050e2199)}
+.tlm-seconds{
+ display:grid;place-items:center;position:relative;isolation:isolate;
+ width:var(--ring);height:var(--ring);border-radius:50%;background:#081121f5;
+ font-weight:700;font-variant-numeric:tabular-nums;font-size:var(--digit);line-height:1;
+ box-shadow:0 2px 12px #03081988;color:#fff
+}
+.tlm-seconds svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:4;z-index:-1}
+.tlm-seconds[data-urgency=soon]{color:#ffda73;text-shadow:0 0 12px #ffbe4455}
+.tlm-seconds[data-urgency=critical]{color:#ff8282;animation:tlm-urgent 1s ease-in-out infinite}
+@keyframes tlm-urgent{50%{box-shadow:0 0 16px 3px #ff585880}}
+@keyframes tlm-twinkle{from{opacity:.28}to{opacity:1}}
+@keyframes tlm-drift{from{transform:translateX(-10%)}to{transform:translateX(12%)}}
+.tlm-cycle[data-paused=true] *{animation-play-state:paused}
+.tlm-cycle[data-dawn=true] .tlm-clouds{animation-play-state:paused}
+@media(max-width:899px){
+ .tlm-narrator>.tlm-cycle{--dial:92px;--digit:42px;--ring:78px;height:120px}
+}
+@media(max-width:560px),(max-height:520px){
+ .tlm-narrator>.tlm-cycle{--dial:76px;--digit:36px;--ring:68px;height:100px;padding-inline:10px}
+ .tlm-narrator:has(.tlm-cycle)>div:last-child{padding:5px 10px}
+ .tlm-night-label,.tlm-local-night{font-size:12px;padding:5px 7px}
+ .tlm-luna,.tlm-sun{width:23px}
+ .tlm-daybreak{padding:5px 8px}
+}
+@media(max-width:350px){
+ .tlm-narrator>.tlm-cycle{padding-inline:5px}
+ .tlm-night-label,.tlm-local-night{padding-inline:4px}
+}
+@media(prefers-reduced-motion:reduce){
+ .tlm-cycle .tlm-stars i,.tlm-cycle .tlm-clouds,.tlm-cycle .tlm-seconds[data-urgency]{animation:none}
+}
+
+.tlm-shell:not(.tlm-local) .tlm-narrator[data-phase=night]{position:sticky;top:0;z-index:5}
+.tlm-shell:not(.tlm-local) .tlm-match[data-phase=night] button{scroll-margin-top:220px}
+@media(max-height:480px){
+ .tlm-shell:not(.tlm-local) .tlm-narrator[data-phase=night]{position:static}
+}

@@ -1,9 +1,13 @@
 # Development Progress — The Last Moon
 
 Last updated: 2026-12-31 | Owner: munmeow | Game ID: the-last-moon
-Branch: main | Phase 8.0 · Production | Phạm vi tính năng v1 đã triển khai · Nghiệm thu một phần
+Branch: main | Phase 8.1 · Night cycle | Phạm vi tính năng v1 đã triển khai · Nghiệm thu một phần
 
 Playbook: [v2.0](new-game-playbook.md) · [GDD](the-last-moon.md) · [Guide](the-last-moon-how-to-play.md) · [Test & Release](the-last-moon-test-release.md)
+
+## Phase 8.1 — Đồng hồ đêm và bình minh
+
+Đồng hồ kim bên phải chạy từ 22:00 đến 06:00. Online hiển thị giây hành động ở giữa và dùng thời lượng do server cấp. Local tiến theo lượt chuyền máy, giữ thời gian thao tác tự do. Cảnh bình minh xuất hiện cùng pha thảo luận. Không thay đổi luật, socket hoặc thời gian từng vai. Bằng chứng 8.0 bên dưới chỉ áp dụng cho bản trước. Chưa nghiệm thu hình ảnh trên thiết bị thật.
 
 ## Phase 8.0 — Bàn giao ngày 31/12/2026
 

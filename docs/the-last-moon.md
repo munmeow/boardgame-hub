@@ -83,3 +83,6 @@ Supersedes the Online-only scope. Local and Online share the existing engine. Lo
 
 ## Local setup follow-up
 Local setup now supports default or customized deck via existing engine validation. Seat-count changes reset custom configuration; rematch preserves the applied deck and roster, with a fresh deal. The bot policy remains unchanged.
+
+## Phase 8.1 · Public night cycle
+The 22:00–06:00 dial spans 480 simulated minutes. Each configured waking role covers an equal fraction. Online uses the public slot and remaining milliseconds, with a central action countdown. Only the transition to discussion announces 06:00. Local advances by handoff and opening a private window for each human, regardless of eligibility. The display never drives the engine.

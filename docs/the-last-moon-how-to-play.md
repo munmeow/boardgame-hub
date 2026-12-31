@@ -1,6 +1,6 @@
 # The Last Moon · How to play / Cách chơi
 
-[GDD v1.1](the-last-moon.md) · [Hub](../apps/web/src/app/games/the-last-moon/OnlineGuide.tsx) · [Engine](../packages/the-last-moon/src/index.ts) · Phase 7.8 · 2026-12-31
+[GDD v1.1](the-last-moon.md) · [Hub](../apps/web/src/app/games/the-last-moon/OnlineGuide.tsx) · [Engine](../packages/the-last-moon/src/index.ts) · Phase 8.1 · 2026-12-31
 
 ## Tiếng Việt
 
@@ -52,7 +52,7 @@
 
 **Thiết lập ghế** — Chọn 3–10 ghế với ít nhất một người thật. Bot có thể ngồi các ghế còn lại. Đổi số ghế sẽ đặt lại bộ bài mặc định.
 
-**Chuyền máy** — Chỉ người có tên trên màn hình mới mở thông tin riêng. Hoàn tất thao tác và che màn hình trước khi chuyền máy, kể cả khi không có kỹ năng. Không có đồng hồ đếm ngược.
+**Chuyền máy** — Chỉ người có tên trên màn hình mới mở thông tin riêng. Hoàn tất thao tác và che màn hình trước khi chuyền máy, kể cả khi không có kỹ năng. Đồng hồ kim tiến theo lượt chuyền máy từ 22:00 đến 06:00. Không giới hạn thời gian thao tác.
 
 **Thảo luận chung** — Cùng trao đổi trực tiếp. Dùng câu hỏi có sẵn để hỏi bot. Sau đó chuyền máy cho từng người xác nhận riêng và bỏ phiếu.
 
@@ -61,6 +61,8 @@
 ### Online
 
 **Phòng riêng** — Mỗi người dùng thiết bị riêng. Tạo phòng và gửi liên kết hoặc mã 6 ký tự. Chốt bộ bài, rồi tất cả kể cả chủ phòng chọn Sẵn sàng. Chủ phòng bắt đầu ván.
+
+**Hai đồng hồ** — Số ở giữa là số giây còn lại của lượt. Đồng hồ kim bên phải mô phỏng từ 22:00 đến 06:00. Khi ván tạm dừng, cả hai đồng hồ cùng dừng.
 
 **15 giây mỗi vai** — Mỗi loại vai thức dậy có trong bộ bài được 15 giây, kể cả khi ở giữa hoặc đã xác nhận sớm. Hai Sói dùng chung một lượt. Bốn loại vai thức dậy mất 60 giây, chưa tính tạm dừng.
 
@@ -122,7 +124,7 @@ The first eight roles wake in this order if included in the deck. The last three
 
 **Set up seats** — Choose 3–10 seats with at least one human. Bots can fill the rest. Changing the seat count restores the default deck.
 
-**Pass the device** — Only the named player should reveal their screen. Finish and hide it before passing, even without an ability. There is no countdown.
+**Pass the device** — Only the named player should reveal their screen. Finish and hide it before passing, even without an ability. The clock advances from 22:00 to 06:00 with handoffs. There is no action deadline.
 
 **Group discussion** — Discuss in person. Use preset questions to ask bots. Then pass the device for private confirmations and voting.
 
@@ -131,6 +133,8 @@ The first eight roles wake in this order if included in the deck. The last three
 ### Online
 
 **Private room** — Use separate devices. Create a room and share the link or six-character code. Set the deck, then everyone including the host marks ready. The host starts the game.
+
+**Two clocks** — The center shows seconds left in the current slot. The analog clock on the right runs from 22:00 to 06:00. Both freeze when play pauses.
 
 **15 seconds per role** — Each waking role type in the deck gets 15 seconds, even if dealt to the center or confirmed early. Two wolves share one slot. Four waking types take 60 seconds excluding pauses.
 
