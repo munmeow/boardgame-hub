@@ -86,3 +86,11 @@ Options mặc định: portraitMaxWidth=760, minDesktopItemHeight=100, minLandsc
 Dùng Inter, typography tokens và CSS scope của từng game. Shared CSS chỉ tác động các class opt-in; có thể dùng các biến --bgh-match-accent, --bgh-match-border, --bgh-match-surface, --bgh-match-text, --bgh-match-success, --bgh-match-warning. Không đặt màu hardcode vào game khác chỉ vì dùng component chung.
 
 Gemstone Dynasty là implementation đầu tiên của bộ primitive; adapter nhận dữ liệu public, luật mua/Reserve/trả Gold, dữ liệu bài, AI, engine và online protocol vẫn ở game. Các game khác có thể dùng từng thành phần độc lập; không phải port đồng loạt. Khi được yêu cầu kiểm thử, nghiệm thu riêng Local/Online, reconnect, rematch, private view, keyboard/Escape, mobile hai hướng, reduced motion và kiểm tra không ảnh hưởng các game còn lại.
+
+## 6. Animation Framework (BoardMotion)
+
+`experience/BoardMotion.tsx` cung cấp `useBoardMotion`, `BoardMotionLayer` và `BoardMotionSpec`. Gắn `data-bgh-motion` ID ổn định cho nguồn/đích trên bàn. Hook đo trước/sau snapshot, nhận sequence của `useConfirmedActivity`; mỗi spec chứa from/to (ID hoặc danh sách fallback), visual ReactNode công khai, width/height, timing và tùy chọn risePx/endScale. Render layer bên trong root theme; không di chuyển DOM thật hay thay đổi state. Mất anchor/ngoài viewport thì bỏ hiệu ứng; resize, scroll, đổi trận hoặc reduced motion hủy hiệu ứng. Tốc độ tuân theo MatchPreferences. Không khóa điều khiển hoặc chờ animation trước khi gửi action.
+
+Gemstone dùng adapter cho gem đi/đến bank, thẻ mua/Reserve/được bổ sung, Nobles và điểm tăng. Chỉ thẻ công khai được dùng làm visual; Reserve úp dùng mặt sau theo cấp. Các game mới có thể tái sử dụng layer mà không phụ thuộc Gemstone.
+
+Thông báo milestone (ví dụ vào vòng cuối) dùng một `useConfirmedActivity` độc lập với adapter nhận diện chuyển trạng thái, hiển thị một lần; nhãn trạng thái lâu dài đọc từ snapshot. Không tự quyết định điều kiện thắng trong animation.

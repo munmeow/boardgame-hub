@@ -20,7 +20,8 @@ import {SharedLobby} from "../../components/lobby/SharedLobby";
 import {chooseBotAction,difficultyGuide,difficultyGuideVI,type Difficulty} from "./bot";
 import {readLocalMatch,writeLocalMatch} from "./localMatch";
 import {useGemstoneFeedback} from "./useGemstoneFeedback";
-import {useGemstoneActivity,type GemstoneActivity} from "./useGemstoneActivity";
+import {useGemstoneActivity,useGemstoneFinalRound,type GemstoneActivity} from "./useGemstoneActivity";
+import {useBoardMotion,BoardMotionLayer,type BoardMotionSpec} from "../../experience/BoardMotion";
 import {dispatchMatchAction} from "../../online/matchController";
 import {MatchResults,ResultHeading,Standings,ResultsActions,ScoreBreakdown} from "../../ui/MatchResults";
 import {labels,GEM_LABELS,LANGUAGE_KEY,loadLanguage,turnLabel,handLabel,returnLabel,countsLabel,deckLabel,hiddenLabel,detailLabel,eventLabel,type Language} from "./i18n";
@@ -38,7 +39,7 @@ function DevelopmentFace({card,lang,showCost=true}:{card:Structure;lang:Language
 }
 function Card({card,inspect,ready,lang,recent=false}:{card:Structure;inspect:()=>void;ready:boolean;lang:Language;recent?:boolean}){
  const t=labels[lang];
- return <button className={"ad-structure ad-"+card.bonus+(ready?" ad-affordable":"")+(recent?" ad-recent-card":"")} data-card-id={card.id} data-tier={card.tier} onClick={inspect} aria-label={t.inspect+" "+card.name+(ready?" ("+t.affordable+")":"")}>
+ return <button className={"ad-structure ad-"+card.bonus+(ready?" ad-affordable":"")+(recent?" ad-recent-card":"")} data-card-id={card.id} data-bgh-motion={"card:"+card.id} data-tier={card.tier} onClick={inspect} aria-label={t.inspect+" "+card.name+(ready?" ("+t.affordable+")":"")}>
   <DevelopmentFace card={card} lang={lang}/>
  </button>;
 }
@@ -54,7 +55,7 @@ function PurchasedDevelopments({cards,lang,recentColor}:{cards:Structure[];lang:
     const description=GEM_LABELS[lang][color]+": "+group.length+" "+(lang==="vi"?"thẻ phát triển":"developments");
     return <button type="button" key={color} className={"ad-owned-stack ad-owned-stack-"+color+(recentColor===color?" ad-recent-stack":"")} disabled={group.length===0}
      aria-label={description} aria-haspopup="dialog" title={description} onClick={()=>setSelected(color)}>
-     <span className="ad-owned-count"><GemArt color={color}/><b>{group.length}</b></span>
+     <span className="ad-owned-count" data-bgh-motion={"owned:"+color}><GemArt color={color}/><b>{group.length}</b></span>
      <span className="ad-owned-fan" aria-hidden="true">
       {group.length===0?<span className="ad-owned-empty"/>:group.slice(-4).map(card=>
        <span className={"ad-structure ad-"+card.bonus} key={card.id} data-tier={card.tier}>
@@ -73,10 +74,10 @@ function NobleRequirement({color,count,lang}:{color:typeof COLORS[number];count:
  const label=lang==="vi"?count+" thẻ phát triển "+GEM_LABELS[lang][color]:count+" "+GEM_LABELS[lang][color]+" developments";
  return <span className={"ad-noble-requirement ad-noble-"+color} data-empty={count===0?"true":undefined} title={label} aria-label={label}>{count}</span>;
 }
-function NobleCard({noble,lang,onChoose}:{noble:Guardian;lang:Language;onChoose?:()=>void}){
+function NobleCard({noble,lang,onChoose,motionKey}:{noble:Guardian;lang:Language;onChoose?:()=>void;motionKey?:string}){
  const face=<><span className="ad-card-top"><strong className="ad-noble-points">{noble.points}</strong></span><NobleArt id={noble.id}/><span className="ad-card-footer"><span className="ad-cost">{COLORS.filter(c=>noble.cost[c]>0).map(c=><NobleRequirement key={c} lang={lang} color={c} count={noble.cost[c]}/>)}</span></span></>;
  const className="ad-guardian ad-noble-card"+(onChoose?" ad-noble-available":"");
- return onChoose?<button type="button" className={className} data-noble-id={noble.id} aria-label={labels[lang].chooseNoble+": "+noble.name} onClick={onChoose}>{face}</button>:<article className={className} data-noble-id={noble.id}>{face}</article>;
+ return onChoose?<button type="button" className={className} data-noble-id={noble.id} data-bgh-motion={motionKey} aria-label={labels[lang].chooseNoble+": "+noble.name} onClick={onChoose}>{face}</button>:<article className={className} data-noble-id={noble.id} data-bgh-motion={motionKey}>{face}</article>;
 }
 function PublicCollection({player,lang}:{player:Player;lang:Language}){
  const t=labels[lang];
@@ -108,6 +109,42 @@ function ActivityNotice({activity,lang}:{activity:GemstoneActivity;lang:Language
    {!!activity.changes.length&&<div className="ad-activity-gems">{activity.changes.map(({color,delta})=><span key={color} className="ad-activity-gem"><GemArt color={color}/><b>{delta>0?"+":"−"}{Math.abs(delta)}</b><span className="ad-sr">{GEM_LABELS[lang][color]}</span></span>)}</div>}
   </div>
  </MatchActionNotice>;
+}
+function MotionDevelopment({card,lang}:{card:Structure;lang:Language}){
+ return <span className={"ad-structure ad-motion-card ad-"+card.bonus} data-tier={card.tier}><DevelopmentFace card={card} lang={lang} showCost={false}/></span>;
+}
+function MotionBack({tier}:{tier:number}){return <span className={"ad-motion-back ad-deck-"+tier}>{tier}</span>;}
+/** Public visuals only; opponents' private reservations never enter the layer. */
+function gemstoneMotions(recent:GemstoneActivity|null,handId:string|undefined,lang:Language):BoardMotionSpec[]{
+ if(!recent)return [];
+ const actor=recent.actorId,player=(key:string)=>"player:"+actor+":"+key;
+ const own=actor===handId,flights:BoardMotionSpec[]=[];
+ for(const {color,delta} of recent.changes){
+  const from=delta>0?"bank:"+color:player("gem:"+color),to=delta>0?player("gem:"+color):"bank:"+color;
+  flights.push({id:"gem:"+color,from,to,width:29,height:29,durationMs:480,delayMs:Math.min(120,flights.length*28),
+   visual:<span className="ad-motion-gem"><GemArt color={color}/>{Math.abs(delta)>1&&<b>{Math.abs(delta)}</b>}</span>});
+ }
+ if(recent.kind==="purchase"&&recent.card){
+  const card=recent.card;
+  flights.push({id:"purchase:"+card.id,from:recent.cardFromMarket?"card:"+card.id:["card:"+card.id,player("stat:reserved")],
+   to:own?["owned:"+card.bonus,player("stat:purchased")]:player("stat:purchased"),
+   width:58,height:81,durationMs:610,visual:<MotionDevelopment card={card} lang={lang}/>});
+ }
+ if(recent.kind==="reserve"){
+  if(recent.card)flights.push({id:"reserve:"+recent.card.id,from:"card:"+recent.card.id,
+   to:own?["reserve:panel",player("stat:reserved")]:player("stat:reserved"),width:58,height:81,durationMs:570,
+   visual:<MotionDevelopment card={recent.card} lang={lang}/>});
+  else if(recent.hiddenTier!==undefined)flights.push({id:"reserve:hidden",from:"deck:"+recent.hiddenTier,
+   to:own?["reserve:panel",player("stat:reserved")]:player("stat:reserved"),width:55,height:77,durationMs:570,
+   visual:<MotionBack tier={recent.hiddenTier}/>});
+ }
+ for(const card of recent.newMarketCards)flights.push({id:"refill:"+card.id,from:"deck:"+card.tier,to:"card:"+card.id,width:58,height:81,durationMs:440,delayMs:200,endScale:1,
+  visual:<MotionDevelopment card={card} lang={lang}/>});
+ for(const noble of recent.nobles)flights.push({id:"noble:"+noble.id,from:"noble:"+noble.id,to:player("stat:nobles"),width:62,height:62,durationMs:580,delayMs:140,
+  visual:<span className="ad-nobles-panel ad-motion-noble" data-noble-count="1"><NobleCard noble={noble} lang={lang}/></span>});
+ if(recent.scoreDelta>0)flights.push({id:"score",from:player("score"),to:player("score"),width:52,height:26,risePx:32,endScale:1.1,durationMs:720,delayMs:180,
+  visual:<span className="ad-motion-score">+{recent.scoreDelta}</span>});
+ return flights;
 }
 function applyLocalBot(state:State,action:Action){return astralEngine.applyAction(state,state.players[state.turn].id,action,Math.random);}
 function PurchaseCost({card,player,lang}:{card:Structure;player:Player;lang:Language}){
@@ -148,6 +185,11 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const matchKey=online?JSON.stringify([net.room?.code,net.room?.match]):"local:"+localMatch;
  useGemstoneFeedback({game:s,matchKey,online,viewerId:self?.id,connected:!online||net.connected});
  const recent=useGemstoneActivity(s,matchKey,!online||net.connected,online?net.room?.revision:undefined);
+ const finalRoundNotice=useGemstoneFinalRound(s,matchKey,!online||net.connected,online?net.room?.revision:undefined);
+ const finalRoundActive=!!s&&(s.finalRound||s.players.some(p=>score(p)>=TARGET));
+ const flights=useBoardMotion({rootRef:tableRef,scope:matchKey,snapshot:s,sequence:recent?.sequence??null,
+  enabled:!!s&&(!online||net.connected),specs:gemstoneMotions(recent,self?.id??current?.id,lang)});
+
  const collectionPlayer=s?.players.find(p=>p.id===collectionId);
  useEffect(()=>{setCollectionId(null);},[matchKey]);
 
@@ -223,13 +265,13 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  <header className="ad-header"><div><a href="#/">← {t.library}</a><h1>Gemstone Dynasty</h1></div><div className="ad-header-actions"><div className="ad-language" aria-label="Language"><button lang="en" aria-label="English" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>EN</button><button lang="vi" aria-label="Tiếng Việt" aria-pressed={lang==="vi"} onClick={()=>setLang("vi")}>VI</button></div></div></header>
  {!s||!current||!hand?null:<>
  <TurnNotice turnKey={s.phase==="finished"?null:matchKey+":"+s.round+":"+s.turn} eligible={!botTurn&&(!online||net.connected&&self?.id===current.id)} name={current.name} online={online} language={lang}/>
- <div className="ad-match-nav"><div className="ad-toolbar"><span>{t.round} {s.round}{s.finalRound?" · "+t.finalRound:""}</span><strong aria-live="polite">{s.phase==="finished"?t.complete:turnLabel(lang,current.name)}{botTurn?" · "+(lang==="vi"?"Bot đang suy nghĩ":"Bot thinking"):""}</strong>{online&&<TurnClock room={net.room} language={lang}/>}<div className="bgh-inline-match-tools"><MatchInfo language={lang} players={s.players.map((p,i)=>({id:p.id,name:p.name,active:s.phase!=="finished"&&i===s.turn,stats:[{label:"VP",value:score(p)},{label:t.gems,value:total(p.tokens)+" / "+LIMIT},{label:lang==="vi"?"Đặt trước":"Reserved",value:"sealedCount" in p?Number(p.sealedCount):p.sealed.length},{label:lang==="vi"?"Quý tộc":"Nobles",value:p.guardians.length},...ENERGIES.map(color=>({label:GEM_LABELS[lang][color],value:<><Gem color={color} count={p.tokens[color]} lang={lang}/>{color!=="gold"&&<NobleRequirement color={color} count={bonuses(p)[color]} lang={lang}/>}</>}))],details:<PublicCollection player={p} lang={lang}/>}))} events={s.log.slice(0,50).map((l,i)=>({id:i,text:eventLabel(lang,l,s.players.map(p=>p.name))}))}/></div>{s.phase==="finished"&&!showResults&&<button onClick={()=>setShowResults(true)}>{t.results}</button>}<button disabled={online&&(!net.connected||net.busy)} onClick={()=>{if(window.confirm(online?(lang==="vi"?"Rời phòng? Bot Thường sẽ tiếp quản ghế.":"Leave room? A Normal Bot will take over your seat."):t.endPrompt)){if(online)net.request("leave");else setState(null);reset();}}}>{online?(lang==="vi"?"Rời phòng":"Leave room"):t.newMatch}</button></div>
+ <div className="ad-match-nav"><div className="ad-toolbar"><span>{t.round} {s.round}{finalRoundActive&&s.phase!=="finished"&&<b className="ad-final-round-badge"> · {t.finalRound}</b>}</span><strong aria-live="polite">{s.phase==="finished"?t.complete:turnLabel(lang,current.name)}{botTurn?" · "+(lang==="vi"?"Bot đang suy nghĩ":"Bot thinking"):""}</strong>{online&&<TurnClock room={net.room} language={lang}/>}<div className="bgh-inline-match-tools"><MatchInfo language={lang} players={s.players.map((p,i)=>({id:p.id,name:p.name,active:s.phase!=="finished"&&i===s.turn,stats:[{label:"VP",value:score(p)},{label:t.gems,value:total(p.tokens)+" / "+LIMIT},{label:lang==="vi"?"Đặt trước":"Reserved",value:"sealedCount" in p?Number(p.sealedCount):p.sealed.length},{label:lang==="vi"?"Quý tộc":"Nobles",value:p.guardians.length},...ENERGIES.map(color=>({label:GEM_LABELS[lang][color],value:<><Gem color={color} count={p.tokens[color]} lang={lang}/>{color!=="gold"&&<NobleRequirement color={color} count={bonuses(p)[color]} lang={lang}/>}</>}))],details:<PublicCollection player={p} lang={lang}/>}))} events={s.log.slice(0,50).map((l,i)=>({id:i,text:eventLabel(lang,l,s.players.map(p=>p.name))}))}/></div>{s.phase==="finished"&&!showResults&&<button onClick={()=>setShowResults(true)}>{t.results}</button>}<button disabled={online&&(!net.connected||net.busy)} onClick={()=>{if(window.confirm(online?(lang==="vi"?"Rời phòng? Bot Thường sẽ tiếp quản ghế.":"Leave room? A Normal Bot will take over your seat."):t.endPrompt)){if(online)net.request("leave");else setState(null);reset();}}}>{online?(lang==="vi"?"Rời phòng":"Leave room"):t.newMatch}</button></div>
  {online&&<GemstoneConnectionNotice net={net} lang={lang} inMatch/>}{online&&s.phase!=="finished"&&activeMember&&!activeMember.connected&&!activeMember.takeover&&<small role="status">{lang==="vi"?"Đang chờ người chơi kết nối lại (60 giây).":"Waiting for player to reconnect (60 seconds)."}</small>}
  </div>
- <section className="ad-players ad-all-players" aria-label={t.players}>{s.players.map((p,i)=><article key={p.id} className={"ad-panel "+(s.phase!=="finished"&&i===s.turn?"ad-active":"")+(online&&p.id===self?.id?" ad-self":"")+(recent?.actorId===p.id?" ad-recent-player":"")}><div className="ad-player-top"><h3>{p.name}{online&&self?.id===p.id?" · "+(lang==="vi"?"Bạn":"You"):""}{(online?net.room?.members[i]?.bot:p.botLevel)?<span> · {levelLabel((online?net.room?.members[i]?.level:p.botLevel)??"normal")} Bot</span>:online&&net.room?.members[i]?.takeover?<span className="ad-player-offline"> · {lang==="vi"?"Bot Thường đang thay":"Normal Bot takeover"}</span>:online&&net.room?.members[i]?.connected===false&&<span className="ad-player-offline"> · {lang==="vi"?"Mất mạng":"Offline"}</span>}</h3><strong>{score(p)} / {TARGET} VP</strong></div><div className="ad-player-details"><div className="ad-resources">{ENERGIES.map(c=><div key={c} className={recent?.actorId===p.id&&recent.changes.some(x=>x.color===c)?" ad-recent-gem":undefined}><Gem lang={lang} color={c} count={p.tokens[c]}/>{c!=="gold"&&<NobleRequirement color={c} count={bonuses(p)[c]} lang={lang}/>}</div>)}</div><div className="ad-player-summary"><small className={"ad-token-count"+(total(p.tokens)>LIMIT?" ad-token-overflow":"")} data-token-count={total(p.tokens)}>{handLabel(lang,total(p.tokens),LIMIT)}</small><div className="ad-player-stats" role="group" aria-label={countsLabel(lang,p.built.length,("sealedCount" in p?Number(p.sealedCount):p.sealed.length),p.guardians.length)}><span className="ad-player-stat" data-stat="purchased"><b>{p.built.length}</b> <span>{lang==="vi"?"Đã mua":"purchased"}</span></span><span className="ad-player-stat" data-stat="reserved"><b>{"sealedCount" in p?Number(p.sealedCount):p.sealed.length}</b> <span>{lang==="vi"?"Đặt trước":"reserved"}</span></span><span className="ad-player-stat" data-stat="nobles"><b>{p.guardians.length}</b> <span>{lang==="vi"?"Quý tộc":"nobles"}</span></span></div></div></div><MatchPanelTrigger className="ad-player-open" label={(lang==="vi"?"Xem bộ sưu tập của ":"View collection of ")+p.name} title={lang==="vi"?"Xem bộ sưu tập":"View collection"} onOpen={()=>setCollectionId(p.id)}/></article>)}</section>
+ <section className="ad-players ad-all-players" aria-label={t.players}>{s.players.map((p,i)=><article key={p.id} className={"ad-panel "+(s.phase!=="finished"&&i===s.turn?"ad-active":"")+(online&&p.id===self?.id?" ad-self":"")+(recent?.actorId===p.id?" ad-recent-player":"")}><div className="ad-player-top"><h3>{p.name}{online&&self?.id===p.id?" · "+(lang==="vi"?"Bạn":"You"):""}{(online?net.room?.members[i]?.bot:p.botLevel)?<span> · {levelLabel((online?net.room?.members[i]?.level:p.botLevel)??"normal")} Bot</span>:online&&net.room?.members[i]?.takeover?<span className="ad-player-offline"> · {lang==="vi"?"Bot Thường đang thay":"Normal Bot takeover"}</span>:online&&net.room?.members[i]?.connected===false&&<span className="ad-player-offline"> · {lang==="vi"?"Mất mạng":"Offline"}</span>}</h3><strong data-bgh-motion={"player:"+p.id+":score"} className={recent?.actorId===p.id&&recent.scoreDelta>0?"ad-score-gain":undefined}>{score(p)} / {TARGET} VP</strong></div><div className="ad-player-details"><div className="ad-resources">{ENERGIES.map(c=><div key={c} data-bgh-motion={"player:"+p.id+":gem:"+c} className={recent?.actorId===p.id&&recent.changes.some(x=>x.color===c)?" ad-recent-gem":undefined}><Gem lang={lang} color={c} count={p.tokens[c]}/>{c!=="gold"&&<NobleRequirement color={c} count={bonuses(p)[c]} lang={lang}/>}</div>)}</div><div className="ad-player-summary"><small className={"ad-token-count"+(total(p.tokens)>LIMIT?" ad-token-overflow":"")} data-token-count={total(p.tokens)}>{handLabel(lang,total(p.tokens),LIMIT)}</small><div className="ad-player-stats" role="group" aria-label={countsLabel(lang,p.built.length,("sealedCount" in p?Number(p.sealedCount):p.sealed.length),p.guardians.length)}><span className="ad-player-stat" data-stat="purchased" data-bgh-motion={"player:"+p.id+":stat:purchased"}><b>{p.built.length}</b> <span>{lang==="vi"?"Đã mua":"purchased"}</span></span><span className="ad-player-stat" data-stat="reserved" data-bgh-motion={"player:"+p.id+":stat:reserved"}><b>{"sealedCount" in p?Number(p.sealedCount):p.sealed.length}</b> <span>{lang==="vi"?"Đặt trước":"reserved"}</span></span><span className="ad-player-stat" data-stat="nobles" data-bgh-motion={"player:"+p.id+":stat:nobles"}><b>{p.guardians.length}</b> <span>{lang==="vi"?"Quý tộc":"nobles"}</span></span></div></div></div><MatchPanelTrigger className="ad-player-open" label={(lang==="vi"?"Xem bộ sưu tập của ":"View collection of ")+p.name} title={lang==="vi"?"Xem bộ sưu tập":"View collection"} onOpen={()=>setCollectionId(p.id)}/></article>)}</section>
 
  {s.phase==="finished"&&showResults?<MatchResults className="ad-panel ad-result"><ResultHeading language={lang} winners={ranked.filter(r=>r.rank===1).map(r=>s.players.find(p=>p.id===r.playerId)?.name??r.playerId)}/>{s.endReason==="stalemate"&&<p>{t.stalemate}</p>}{online&&!!net.room?.forfeited.length&&<p>{lang==="vi"?"Có người bỏ cuộc hoặc mất kết nối quá hạn.":"A player forfeited or timed out."}</p>}<Standings language={lang} rows={ranked.map(r=>({id:r.playerId,rank:r.rank,name:s.players.find(p=>p.id===r.playerId)?.name??r.playerId,score:r.score+" VP",detail:<ResultBreakdown player={s.players.find(p=>p.id===r.playerId)} lang={lang} forfeited={forfeited.includes(r.playerId)}/>}))}/>{tieNote&&<p className="ad-result-tie">{tieNote}</p>}<ResultsActions className="ad-actions" language={lang} onViewBoard={()=>setShowResults(false)} onPlayAgain={start} replayClass="ad-primary" replayDisabled={online&&(!net.connected||net.busy||net.room?.host!==self?.id)}/></MatchResults>:<>
- <div className="ad-board"><section className="ad-market" id="ad-market"><div className="ad-market-heading"><h2 tabIndex={-1}>{t.marketTitle}</h2></div>{[0,1,2].map(i=>{const reserveDeck=actions.find(a=>a.kind==="sealDeck"&&a.tier===i+1);return <section key={i} aria-label={t.tier+" "+(i+1)+" · "+t.tiers[i]}><div className="ad-cards ad-market-cards"><button className={"ad-deck ad-deck-"+(i+1)+(recent?.decreasedDecks.includes(i+1)?" ad-recent-deck":"")} disabled={!reserveDeck} onClick={()=>reserveDeck&&dispatch(reserveDeck)} aria-label={hiddenLabel(lang,i+1)} title={deckCounts[i]===0?t.emptyDeck:hand.sealed.length>=3?t.reservationLimit:t.reserveHidden}><span className="ad-deck-level">{i+1}</span><small className="ad-deck-info">{deckLabel(lang,deckCounts[i])}</small></button>{s.market[i].map(card=><Card lang={lang} key={card.id} card={card} ready={s.phase!=="finished"&&payment(hand,card).affordable} recent={recent?.newMarketIds.includes(card.id)} inspect={()=>setInspected(card)}/>)}</div></section>})}</section>
+ <div className="ad-board"><section className="ad-market" id="ad-market"><div className="ad-market-heading"><h2 tabIndex={-1}>{t.marketTitle}</h2></div>{[0,1,2].map(i=>{const reserveDeck=actions.find(a=>a.kind==="sealDeck"&&a.tier===i+1);return <section key={i} aria-label={t.tier+" "+(i+1)+" · "+t.tiers[i]}><div className="ad-cards ad-market-cards"><button className={"ad-deck ad-deck-"+(i+1)+(recent?.decreasedDecks.includes(i+1)?" ad-recent-deck":"")} data-bgh-motion={"deck:"+(i+1)} disabled={!reserveDeck} onClick={()=>reserveDeck&&dispatch(reserveDeck)} aria-label={hiddenLabel(lang,i+1)} title={deckCounts[i]===0?t.emptyDeck:hand.sealed.length>=3?t.reservationLimit:t.reserveHidden}><span className="ad-deck-level">{i+1}</span><small className="ad-deck-info">{deckLabel(lang,deckCounts[i])}</small></button>{s.market[i].map(card=><Card lang={lang} key={card.id} card={card} ready={s.phase!=="finished"&&payment(hand,card).affordable} recent={recent?.newMarketIds.includes(card.id)} inspect={()=>setInspected(card)}/>)}</div></section>})}</section>
  <aside className="ad-side"><section className="ad-panel ad-bank-panel" id="ad-gem-bank"><h2 tabIndex={-1}>{activeMode==="return"?t.returnTokens:t.bank}</h2>
  {activeMode==="return"?<ResourceReturnProgress className="ad-overflow ad-return-progress" required={excess} selected={picked.length} inHand={total(hand.tokens)} limit={LIMIT}
   remainingLabel={remaining=>(lang==="vi"?"Còn phải trả ":"Still to return: ")+remaining} readyLabel={lang==="vi"?"Đã chọn đủ":"Ready to return"} progressLabel={lang==="vi"?"Tiến độ trả đá":"Gem return progress"} inHandLabel={t.inHand} afterLabel={t.after}/>:<p className="ad-hand-limit" role="status">{t.inHand}: {total(hand.tokens)} / {LIMIT}</p>}
@@ -240,7 +282,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
   const enabled=canAct&&s.phase!=="guardian"&&allowedColors(activeMode).includes(c);
   const add=enabled&&canPick(options,picked,c);
   const undo=()=>setPicked(old=>{const index=old.lastIndexOf(c);return index<0?old:old.filter((_,i)=>i!==index);});
-  return <div className={"ad-bank-slot"+(recent?.changes.some(change=>change.color===c)?" ad-recent-gem":"")} key={c}>
+  return <div className={"ad-bank-slot"+(recent?.changes.some(change=>change.color===c)?" ad-recent-gem":"")} data-bgh-motion={"bank:"+c} key={c}>
    <button type="button" className={"ad-bank-token ad-"+c+(selected?" ad-selected":"")} disabled={!enabled||(!add&&!selected)}
     onClick={()=>add?setPicked(old=>canPick(options,old,c)?[...old,c]:old):undo()}
     aria-pressed={selected>0} aria-label={(add?t.select:t.remove)+" "+LABEL[c]+(selected?" · "+selected:"")}>
@@ -253,11 +295,18 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  })}</div>
  {s.phase!=="guardian"&&canAct&&<>{activeMode==="collect"&&total(hand.tokens)+picked.length>LIMIT&&<p className="ad-selection-warning" aria-live="polite">{returnLabel(lang,total(hand.tokens)+picked.length-LIMIT)} {lang==="vi"?"sau khi lấy":"after collection"}</p>}<div className="ad-actions"><button disabled={!picked.length} onClick={()=>setPicked([])}>{t.clear}</button><button className="ad-primary" onClick={confirm} disabled={!completed}>{activeMode==="return"?t.confirmReturn:t.confirmCollect}</button>{actions.some(a=>a.kind==="pass")&&<button onClick={()=>dispatch({kind:"pass"})}>{t.pass}</button>}</div></>}
  {error&&<p role="alert">{error==="return"?t.returnError:t.actionError}</p>}</section>
- <div className="ad-inventory"><section className="ad-panel" id="ad-reserved"><h2 tabIndex={-1}>{t.reservedTitle}</h2>{hand.sealed.length===0?<p>{t.emptyReserved}</p>:<div className="ad-cards ad-sealed">{hand.sealed.map(card=><Card lang={lang} key={card.id} card={card} ready={s.phase!=="finished"&&payment(hand,card).affordable} recent={recent?.kind==="reserve"&&recent.actorId===hand.id&&(recent.card?.id===card.id||(!recent.card&&hand.sealed[hand.sealed.length-1]?.id===card.id))} inspect={()=>setInspected(card)}/>)}</div>}</section>
+ <div className="ad-inventory"><section className="ad-panel" id="ad-reserved" data-bgh-motion="reserve:panel"><h2 tabIndex={-1}>{t.reservedTitle}</h2>{hand.sealed.length===0?<p>{t.emptyReserved}</p>:<div className="ad-cards ad-sealed">{hand.sealed.map(card=><Card lang={lang} key={card.id} card={card} ready={s.phase!=="finished"&&payment(hand,card).affordable} recent={recent?.kind==="reserve"&&recent.actorId===hand.id&&(recent.card?.id===card.id||(!recent.card&&hand.sealed[hand.sealed.length-1]?.id===card.id))} inspect={()=>setInspected(card)}/>)}</div>}</section>
  <PurchasedDevelopments key={matchKey+":"+hand.id} cards={hand.built} lang={lang} recentColor={recent?.kind==="purchase"&&recent.actorId===hand.id?recent.card?.bonus:undefined}/>
- <section className="ad-panel ad-nobles-panel" id="ad-nobles" data-noble-count={s.guardians.length}><h2 tabIndex={-1}>{canAct&&s.phase==="guardian"?t.chooseNoble:t.nobles}</h2>{s.guardians.map(g=><NobleCard key={g.id} noble={g} lang={lang} onChoose={canAct&&s.phase==="guardian"&&eligible(s).some(x=>x.id===g.id)?()=>dispatch({kind:"guardian",id:g.id}):undefined}/>)}</section></div></aside></div></>}
+ <section className="ad-panel ad-nobles-panel" id="ad-nobles" data-noble-count={s.guardians.length}><h2 tabIndex={-1}>{canAct&&s.phase==="guardian"?t.chooseNoble:t.nobles}</h2>{s.guardians.map(g=><NobleCard key={g.id} noble={g} lang={lang} motionKey={"noble:"+g.id} onChoose={canAct&&s.phase==="guardian"&&eligible(s).some(x=>x.id===g.id)?()=>dispatch({kind:"guardian",id:g.id}):undefined}/>)}</section></div></aside></div></>}
 
+ <BoardMotionLayer flights={flights}/>
  {recent&&<ActivityNotice key={recent.sequence} activity={recent} lang={lang}/>}
+ {finalRoundNotice&&<MatchActionNotice key={"final:"+finalRoundNotice.sequence} className="ad-final-round-notice">
+  <span className="ad-final-round-mark" aria-hidden="true">◆</span>
+  <div><strong>{(finalRoundNotice.completed||s.phase==="finished")?(lang==="vi"?"Kết thúc vòng cuối":"Final round complete"):t.finalRound}</strong>
+  <span>{finalRoundNotice.name} {lang==="vi"?"đạt":"reached"} {finalRoundNotice.points} VP.</span>
+  {!finalRoundNotice.completed&&s.phase!=="finished"&&<small>{lang==="vi"?"Hoàn tất các lượt còn lại trong vòng này.":"Finish the remaining turns of this round."}</small>}</div>
+ </MatchActionNotice>}
  <MatchInspectorDialog open={!!collectionPlayer} label={collectionPlayer?.name??t.players} title={collectionPlayer?collectionPlayer.name+" · "+score(collectionPlayer)+" VP":t.players} closeLabel={t.close} onClose={()=>setCollectionId(null)} className="ad-dialog ad-owned-dialog ad-collection-dialog" headerClassName="ad-header" closeClassName="ad-dialog-close">
   {collectionPlayer&&<PublicCollection player={collectionPlayer} lang={lang}/>}
  </MatchInspectorDialog>
