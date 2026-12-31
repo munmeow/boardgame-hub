@@ -34,7 +34,7 @@ export interface GameDefinition {
   description: string;
   minPlayers: number;
   maxPlayers: number;
-  localRoute: string;
+  localRoute?: string;
   onlineRoute?: string;
   legacyLocalRoutes?: readonly string[];
   hubTools: {local:boolean;online:boolean};
