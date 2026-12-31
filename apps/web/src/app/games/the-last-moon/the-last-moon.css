@@ -8,3 +8,6 @@ button.tlm-card{cursor:pointer;min-height:44px;transition:transform 150ms,border
 .tlm-card[aria-pressed=true]{outline:3px solid #C5A46D;outline-offset:2px}
 .tlm-card:focus-visible{outline:3px solid #F8FAFC;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){button.tlm-card{transition:none}}
+
+.tlm-lobby{background:#10141F;color:#D9E2EC;padding:16px;display:grid;gap:16px;font-family:var(--bgh-font-sans,inherit)}
+.tlm-lobby label{display:grid;gap:8px}.tlm-lobby button,.tlm-lobby input{min-height:44px;font:inherit}.tlm-deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:12px}.tlm-count{display:flex;align-items:center;justify-content:space-between;gap:4px}.tlm-count button{min-width:44px}.tlm-lobby button:disabled{opacity:.55;cursor:not-allowed}
