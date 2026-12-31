@@ -5,6 +5,7 @@ export const GAMES = [
   { id:"rail-and-ticket",name:"Rail and Ticket",category:"STRATEGY · ROUTE BUILDING",description:"Build railway routes across Vietnam, connect destinations and complete tickets to earn points.",minPlayers:2,maxPlayers:5,localRoute:"#/games/rail-and-ticket",onlineRoute:"#/games/rail-and-ticket/online",legacyLocalRoutes:["#/games/vietnam-rail"],hubTools:{local:false,online:false}},
   { id:"mosaic",name:"Mosaic",category:"STRATEGY · TILE DRAFTING",description:"Draft ceramic tiles, complete patterns and build a beautiful wall.",minPlayers:2,maxPlayers:4,localRoute:"#/games/mosaic",onlineRoute:"#/games/mosaic/online",hubTools:{local:false,online:false}},
   { id:"astral-dominion",name:"Gemstone Dynasty",category:"STRATEGY · ENGINE BUILDING",description:"Collect gemstones, develop mines and workshops, and gain the favor of Renaissance nobles.",minPlayers:2,maxPlayers:4,localRoute:"#/games/gemstone-dynasty",onlineRoute:"#/games/gemstone-dynasty/online",legacyLocalRoutes:["#/games/astral-dominion"],hubTools:{local:false,online:false}},
+  {id:"the-last-moon",name:"The Last Moon",category:"SOCIAL DEDUCTION",description:"Discover hidden roles, survive the night and vote together at dawn.",minPlayers:3,maxPlayers:10,localRoute:undefined,onlineRoute:"#/games/the-last-moon/online",hubTools:{local:false,online:false}},
 ] as const satisfies readonly GameDefinition[];
 export type GameId = typeof GAMES[number]["id"];
 export function getGame(id: GameId): GameDefinition {
@@ -15,7 +16,7 @@ export function getGame(id: GameId): GameDefinition {
 export function resolveGameRoute(route: string): {game:GameDefinition; mode:MatchMode} | null {
   for (const game of GAMES as readonly GameDefinition[]) {
     if (game.onlineRoute && (route === game.onlineRoute || route.startsWith(game.onlineRoute + "/"))) return {game,mode:"online"};
-    if (route === game.localRoute || game.legacyLocalRoutes?.includes(route)) return {game,mode:"local"};
+    if ((game.localRoute && route === game.localRoute) || game.legacyLocalRoutes?.includes(route)) return {game,mode:"local"};
   }
   return null;
 }
