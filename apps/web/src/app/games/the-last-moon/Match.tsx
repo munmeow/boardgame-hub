@@ -1,10 +1,11 @@
 import {useState} from 'react';
+import {Narrator} from './Narrator';
 import {MoonLobby,useMoonConnection,type MoonRoom,type MoonView} from './Lobby';
 import {RoleCard,type MoonLocale} from './RoleCard';
 type Connection=ReturnType<typeof useMoonConnection>;
 export function LastMoon({locale='vi',inviteCode=''}:{locale?:MoonLocale;inviteCode?:string}){
  const connection=useMoonConnection(),room=connection.room;
- return room?.game?<MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale}/>:<MoonLobby connection={connection} locale={locale} inviteCode={inviteCode}/>;
+ return room?.game?<><Narrator room={room} locale={locale} connected={connection.connected}/><MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale}/></>:<MoonLobby connection={connection} locale={locale} inviteCode={inviteCode}/>;
 }
 function MoonMatch({room,game:g,connection:c,locale}:{room:MoonRoom;game:MoonView;connection:Connection;locale:MoonLocale}){
  const vi=locale==='vi',t=(a:string,b:string)=>vi?a:b;
