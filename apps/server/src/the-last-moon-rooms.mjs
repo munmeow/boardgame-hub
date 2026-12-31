@@ -3,7 +3,7 @@ import {performance} from 'node:perf_hooks';
 import {registerSeatSocket} from './room-seat-socket.mjs';
 import {PersistentSeatRooms} from './room-lifecycle.mjs';
 import {engine,createEngine,validateDeck,defaultDeck,nightSchedule,closeNightSlot,botAction} from '../../../packages/the-last-moon/dist/index.js';
-import {nightCue,actionMs} from './the-last-moon-narration.mjs';
+import {nightCue,actionMs,nightTimeline} from './the-last-moon-narration.mjs';
 const rng=()=>randomInt(0,2**32)/2**32;
 export class LastMoonRooms extends PersistentSeatRooms {
  constructor({now=()=>performance.now()}={}){super(null,{capacity:10,difficulties:[],graceMs:120000,now});}
@@ -79,7 +79,8 @@ export class LastMoonRooms extends PersistentSeatRooms {
  revisionFor(r,m){return r.revision*1000+(m.privateRevision??0);}
  view(r,m){
   const narration=r.narration?{...r.narration,remainingMs:Math.max(0,Math.min(r.narration.durationMs,r.deadline==null?r.remaining??r.narration.durationMs:r.deadline-this.now()))}:null;
-  const night=r.game?.phase==='night'?{slot:r.game.step,total:nightSchedule(r.game.cards.map(c=>c.role)).length,remainingMs:narration?.stage==='action'?narration.remainingMs:narration?.stage==='sleep'?0:actionMs,running:narration?.stage==='action'}:null;
+  const schedule=r.game?.phase==='night'?nightSchedule(r.game.cards.map(c=>c.role)):null;
+  const night=schedule?{slot:r.game.step,total:schedule.length,timeline:nightTimeline(schedule,r.game.step,narration,r.introVariant),remainingMs:narration?.stage==='action'?narration.remainingMs:narration?.stage==='sleep'?0:actionMs,running:narration?.stage==='action'}:null;
   const game=r.game?engine.viewFor(r.game,m.id):null;
   if(game&&this.gated(r)){game.canAct=false;game.visiblePeers=[];game.canPeekCenter=false;}
   return {night,narration,self:m.id,chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:this.revisionFor(r,m),deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game};}

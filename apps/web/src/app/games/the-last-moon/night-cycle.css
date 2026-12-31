@@ -61,3 +61,9 @@
 @media(max-height:480px){
  .tlm-shell:not(.tlm-local) .tlm-narrator[data-phase=night]{position:static}
 }
+
+/* Online only: the digits are the action timer, the dial is simulated village time. */
+.tlm-cycle[data-online=true] .tlm-seconds{align-content:center;gap:2px;font-size:calc(var(--digit)*.94)}
+.tlm-cycle[data-online=true] .tlm-countdown-caption{font-size:clamp(9px,1vw,11px);font-weight:600;white-space:nowrap;line-height:1.15}
+.tlm-cycle[data-online=true][data-dawn=true] :is(.tlm-midnight,.tlm-sunrise,.tlm-stars,.tlm-luna,.tlm-sun){transition:opacity 1s ease,top 1s ease,left 1s ease}
+@media(prefers-reduced-motion:reduce){.tlm-cycle[data-online=true][data-dawn=true] :is(.tlm-midnight,.tlm-sunrise,.tlm-stars,.tlm-luna,.tlm-sun){transition:none}}

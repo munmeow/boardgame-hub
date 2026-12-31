@@ -8,11 +8,12 @@ const TONES = {
   splash: [220, 170, 115],
   victory: [392, 494, 587, 784],
   turn: [523, 659],
-  play:[180],draw:[260],flip:[440],trophy:[660,990],
+  play:[180],draw:[260],flip:[440],trophy:[660,990],countdown:[880],
 } satisfies Record<SoundCue, number[]>;
 
 export default function GameSoundButton() {
-  const {sound:enabled}=useMatchPreferences();
+  const {sound:enabled,volume}=useMatchPreferences();
+  const volumeRef=useRef(volume);volumeRef.current=volume;
   const audio = useRef<AudioContext | null>(null);
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function GameSoundButton() {
       const context = audio.current;
       const cue = (event as CustomEvent<SoundCue>).detail;
       if (!context || context.state !== "running" || !Object.hasOwn(TONES, cue)) return;
+      if(cue==="countdown"&&volumeRef.current===0)return;
       const start = context.currentTime;
       if (previous === cue && start - lastPlayed < 0.15) return;
       previous = cue;
@@ -36,8 +38,8 @@ export default function GameSoundButton() {
         playTone(context, time, {
           wave: cue === "roll" ? "triangle" : "sine",
           frequency,
-          duration: 0.22,
-          points: [[0, 0.0001], [0.02, 0.055], [0.22, 0.0001]],
+          duration: cue==="countdown"?0.1:0.22,
+          points: cue==="countdown"?[[0,0.0001],[0.015,0.035*volumeRef.current/100],[0.1,0.0001]]:[[0, 0.0001], [0.02, 0.055], [0.22, 0.0001]],
         });
       });
     };

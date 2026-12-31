@@ -1,7 +1,8 @@
-import {memo, useEffect, useId, useState} from 'react';
+import {memo, useEffect, useId, useState, useRef} from 'react';
 import {NIGHT_SLOT_MS} from '@boardgame-hub/the-last-moon';
 import type {MoonLocale} from './RoleCard';
 import type {MoonRoom} from './Lobby';
+import {playGameSound} from '../../gameSound';
 import './night-cycle.css';
 
 type Slot = NonNullable<MoonRoom['night']>;
@@ -12,20 +13,20 @@ const two = (n:number)=>String(n).padStart(2,'0');
 
 // The server closes online slots. Never announce dawn from the client clock.
 function useNightTime({clock,localProgress=0,paused,dawn}:Props){
- const [sample,setSample]=useState({clock,ms:clock?.remainingMs??0});
+ const [sample,setSample]=useState({clock,ms:clock?.remainingMs??0,elapsed:0});
  const [local,setLocal]=useState(localProgress);
  useEffect(()=>{
-  if(!clock||clock.running===false||paused||dawn)return;
-  const initial=clock.remainingMs,start=performance.now();
+  if(!clock||(!clock.timeline&&clock.running===false)||paused||dawn)return;
+  const initial=clock.remainingMs,stageRemaining=clock.timeline?.stageRemainingMs??initial,start=performance.now();
   let frame=0,previous=-100;
   function tick(){
-   const elapsed=performance.now()-start;
-   const ms=Math.max(0,initial-elapsed);
-   if(elapsed-previous>=32||!ms){
-    setSample({clock,ms});
+   const elapsed=Math.min(stageRemaining,performance.now()-start);
+   const ms=clock.running===false?initial:Math.max(0,initial-elapsed);
+   if(elapsed-previous>=32||elapsed>=stageRemaining){
+    setSample({clock,ms,elapsed});
     previous=elapsed;
    }
-   if(ms>0)frame=requestAnimationFrame(tick);
+   if(elapsed<stageRemaining)frame=requestAnimationFrame(tick);
   }
   tick();
   return ()=>cancelAnimationFrame(frame);
@@ -48,7 +49,8 @@ function useNightTime({clock,localProgress=0,paused,dawn}:Props){
   return ()=>cancelAnimationFrame(frame);
  },[clock,dawn,localProgress]);
  const ms=clock?(paused||clock.running===false||sample.clock!==clock?clock.remainingMs:sample.ms):0;
- const fraction=clock?(clock.slot+1-clamp(ms/NIGHT_SLOT_MS))/Math.max(1,clock.total):local;
+ const elapsed=clock&&!paused&&sample.clock===clock?sample.elapsed:0;
+ const fraction=clock?.timeline?(clock.timeline.elapsedMs+elapsed)/Math.max(1,clock.timeline.totalMs):clock?(clock.slot+1-clamp(ms/NIGHT_SLOT_MS))/Math.max(1,clock.total):local;
  return {progress:dawn?1:Math.min(1-Number.EPSILON,clamp(fraction)),ms};
 }
 
@@ -111,9 +113,18 @@ export function NightCycle(props:Props){
  const {progress:p,ms}=useNightTime(props);
  const seconds=Math.ceil(ms/1000);
  const glow=clamp((p-.69)/.31);
+ const lastWarning=useRef('');
+ const urgent=!!online&&!dawn&&!paused&&clock?.running===true&&seconds>0&&seconds<=5;
+ useEffect(()=>{
+  if(!urgent||document.hidden)return;
+  const key=clock?.slot+':'+seconds;
+  if(lastWarning.current===key)return;
+  lastWarning.current=key;
+  playGameSound('countdown');
+ },[urgent,clock?.slot,seconds]);
  const cueStatus=paused?(vi?'Tạm dừng':'Paused'):stage==='intro'?(vi?'Mở đầu':'Opening'):stage==='sleep'?(vi?'Đi ngủ':'Sleep'):stage==='wake'?(vi?'Thức dậy':'Wake up'):(vi?'Lời dẫn':'Narration');
  const phase=dawn?(vi?'Bình minh':'Dawn'):(vi?'Ban đêm':'Night');
- return <div className="tlm-cycle" data-paused={!!paused} data-dawn={dawn}>
+ return <div className="tlm-cycle" data-paused={!!paused} data-dawn={dawn} data-online={!!online}>
   <div aria-hidden="true" className="tlm-sky">
    <div className="tlm-midnight" style={{opacity:Math.sin(Math.PI*p)}}/>
    <div className="tlm-sunrise" style={{opacity:glow}}/>
@@ -131,6 +142,7 @@ export function NightCycle(props:Props){
      <circle cx="50" cy="50" r="46" pathLength="100" stroke="currentColor" strokeDasharray="100" strokeDashoffset={100*(1-clamp(ms/NIGHT_SLOT_MS))} transform="rotate(-90 50 50)"/>
     </svg>
     {clock.running===false?(vi?"…":"…"):two(seconds)}
+    {online&&<small className="tlm-countdown-caption">{paused?(vi?"Tạm dừng":"Paused"):urgent?(vi?"Sắp hết giờ":"Hurry up"):(vi?"Giây":"Seconds")}</small>}
    </div>:<strong className="tlm-local-night">{vi?'Chuyền máy':'Pass & Play'}</strong>}
   <Dial progress={p} vi={vi}/>
  </div>;

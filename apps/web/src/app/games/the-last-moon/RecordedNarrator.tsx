@@ -19,12 +19,19 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
   const a=audio.current,c=current.current.cue;
   if(!a||!c?.clip||!permitted||current.current.paused||document.hidden)return;
   const url=root+c.clip+'.mp3';
-  if(a.getAttribute('src')!==url)a.src=url;
-  const offset=Math.max(0,(c.durationMs-c.remainingMs+performance.now()-current.current.receivedAt)/1000);
-  if(offset>=(c.durationMs-250)/1000)return;
-  try{a.currentTime=offset;}catch{/* seek after metadata when possible */}
-  a.volume=preferences.volume/100;
   const sequence=++playSequence.current;
+  if(a.getAttribute('src')!==url)a.src=url;
+  const offset=()=>{const snapshot=current.current;const active=snapshot.cue;if(!active||active.clip!==c.clip)return c.durationMs/1000;return Math.max(0,(active.durationMs-active.remainingMs+performance.now()-snapshot.receivedAt)/1000);};
+  if(offset()>=(c.durationMs-250)/1000)return;
+  a.volume=preferences.volume/100;
+  const seek=()=>{
+   if(sequence!==playSequence.current||current.current.paused||document.hidden)return;
+   const time=offset();
+   if(time>=(c.durationMs-250)/1000){a.pause();return;}
+   try{a.currentTime=time;}catch{/* media is not seekable yet */}
+  };
+  if(a.readyState>=1)seek();
+  else a.addEventListener('loadedmetadata',seek,{once:true});
   a.play().then(()=>{if(sequence===playSequence.current)setBlocked(false);}).catch(()=>{if(sequence===playSequence.current)setBlocked(true);});
  }
  useEffect(()=>{
@@ -41,7 +48,7 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
  },[key,enabled,permitted,paused]);
  useEffect(()=>{if(audio.current)audio.current.volume=preferences.volume/100;},[preferences.volume]);
  useEffect(()=>{
-  const visibility=()=>{if(document.hidden)audio.current?.pause();else if(enabled)play();};
+  const visibility=()=>{if(document.hidden){playSequence.current++;audio.current?.pause();}else if(enabled)play();};
   document.addEventListener('visibilitychange',visibility);
   return ()=>document.removeEventListener('visibilitychange',visibility);
  },[enabled,permitted,preferences.volume]);

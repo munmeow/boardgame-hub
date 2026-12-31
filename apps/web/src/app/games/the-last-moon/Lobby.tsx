@@ -9,7 +9,7 @@ import {WaitingRoom} from '../../online/WaitingRoom';
 import {useRoomConnection} from '../../online/useRoomConnection';
 import {RoleCard,roleNames,type Role,type MoonLocale} from './RoleCard';
 export type MoonView={viewer:string;phase:string;players:{id:string;name:string}[];deck:Role[];originalRole:Role;observations:{position:number;role:Role}[];canAct:boolean;visiblePeers:number[];canPeekCenter:boolean;ownVote:number|null;discussionReady?:number;originalRoles?:Role[];finalRoles?:Role[];votes?:(number|null)[];eliminated?:number[];winners?:number[];swaps?:number[][]};
-export type MoonRoom={night?:{slot:number;total:number;remainingMs:number;running?:boolean}|null;narration?:{stage:"intro"|"wake"|"action"|"sleep"|"dawn";clip:string|null;durationMs:number;remainingMs:number}|null;code:string;match:number;revision:number;host:string;self:string;deck:Role[]|null;paused:boolean;members:{id:string;name:string;ready:boolean;connected:boolean;takeover:boolean}[];chat?:{id:string;sender:string;text:string}[];game:null|MoonView};
+export type MoonRoom={night?:{slot:number;total:number;remainingMs:number;running?:boolean;timeline?:{elapsedMs:number;totalMs:number;stageRemainingMs:number}}|null;narration?:{stage:"intro"|"wake"|"action"|"sleep"|"dawn";clip:string|null;durationMs:number;remainingMs:number}|null;code:string;match:number;revision:number;host:string;self:string;deck:Role[]|null;paused:boolean;members:{id:string;name:string;ready:boolean;connected:boolean;takeover:boolean}[];chat?:{id:string;sender:string;text:string}[];game:null|MoonView};
 type Connection=ReturnType<typeof useMoonConnection>;
 export function useMoonConnection(){return useRoomConnection<MoonRoom>('the-last-moon',true);}
 const roles=Object.keys(inventory) as Role[];

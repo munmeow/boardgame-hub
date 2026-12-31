@@ -42,3 +42,24 @@ export function nightCue(stage,role,variant){
  const clip=stage==='intro'?'batdaudem'+variant:stage==='dawn'?'ketthucdem'+variant:stage==='wake'?roleVoice[role]+'thucday':stage==='sleep'?roleVoice[role]+'dingu':null;
  return {stage,clip,durationMs:clip?voiceLengths[clip]:actionMs};
 }
+
+/** Public simulated night: include narration and action time, not the dawn speech. */
+export function nightTimeline(schedule,slot,narration,introVariant){
+ const intro=nightCue('intro',undefined,introVariant).durationMs;
+ const slots=schedule.map(role=>({
+  wake:nightCue('wake',role).durationMs,
+  action:actionMs,
+  sleep:nightCue('sleep',role).durationMs
+ }));
+ const length=s=>s.wake+s.action+s.sleep;
+ const totalMs=intro+slots.reduce((sum,s)=>sum+length(s),0);
+ if(!narration)return {elapsedMs:0,totalMs,stageRemainingMs:0};
+ const {stage,durationMs,remainingMs}=narration;
+ let prefix=0;
+ if(stage!=='intro'){
+  prefix=intro+slots.slice(0,slot).reduce((sum,s)=>sum+length(s),0);
+  if(stage==='action'||stage==='sleep')prefix+=slots[slot]?.wake??0;
+  if(stage==='sleep')prefix+=actionMs;
+ }
+ return {elapsedMs:Math.min(totalMs,prefix+durationMs-remainingMs),totalMs,stageRemainingMs:remainingMs};
+}
