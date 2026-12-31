@@ -15,7 +15,7 @@ function useNightTime({clock,localProgress=0,paused,dawn}:Props){
  const [sample,setSample]=useState({clock,ms:clock?.remainingMs??0});
  const [local,setLocal]=useState(localProgress);
  useEffect(()=>{
-  if(!clock||paused||dawn)return;
+  if(!clock||clock.running===false||paused||dawn)return;
   const initial=clock.remainingMs,start=performance.now();
   let frame=0,previous=-100;
   function tick(){
@@ -47,7 +47,7 @@ function useNightTime({clock,localProgress=0,paused,dawn}:Props){
   frame=requestAnimationFrame(tick);
   return ()=>cancelAnimationFrame(frame);
  },[clock,dawn,localProgress]);
- const ms=clock?(paused||sample.clock!==clock?clock.remainingMs:sample.ms):0;
+ const ms=clock?(paused||clock.running===false||sample.clock!==clock?clock.remainingMs:sample.ms):0;
  const fraction=clock?(clock.slot+1-clamp(ms/NIGHT_SLOT_MS))/Math.max(1,clock.total):local;
  return {progress:dawn?1:Math.min(1-Number.EPSILON,clamp(fraction)),ms};
 }
@@ -128,7 +128,7 @@ export function NightCycle(props:Props){
      <circle cx="50" cy="50" r="46" stroke="#44506a"/>
      <circle cx="50" cy="50" r="46" pathLength="100" stroke="currentColor" strokeDasharray="100" strokeDashoffset={100*(1-clamp(ms/NIGHT_SLOT_MS))} transform="rotate(-90 50 50)"/>
     </svg>
-    {two(seconds)}
+    {clock.running===false?(vi?"…":"…"):two(seconds)}
    </div>:<strong className="tlm-local-night">{vi?'Chuyền máy':'Pass & Play'}</strong>}
   <Dial progress={p} vi={vi}/>
  </div>;

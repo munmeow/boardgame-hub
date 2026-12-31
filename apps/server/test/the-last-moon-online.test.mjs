@@ -42,8 +42,13 @@ test('night deadline cannot be shortened by completed actions',()=>{
  store.start(r,m);
  for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);
  assert.equal(r.game.step,0);
- setTime(14999);store.pump(r);assert.equal(r.game.step,0);
- setTime(15000);store.pump(r);assert.equal(r.game.step,1);
+ assert.equal(r.narration.stage,'intro');
+ assert.equal(store.view(r,b).game.canAct,false);
+ setTime(r.deadline);store.pump(r);assert.equal(r.narration.stage,'wake');
+ setTime(r.deadline);store.pump(r);assert.equal(r.narration.stage,'action');
+ setTime(r.deadline-1);store.pump(r);assert.equal(r.game.step,0);
+ setTime(r.deadline);store.pump(r);assert.equal(r.narration.stage,'sleep');assert.equal(r.game.step,0);
+ setTime(r.deadline);store.pump(r);assert.equal(r.game.step,1);
 });
 
 test('discussion chat is bounded and phase restricted',()=>{
@@ -52,7 +57,7 @@ test('discussion chat is bounded and phase restricted',()=>{
  store.start(r,m);
  assert.throws(()=>store.chat(r,m,'hello'));
  for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);
- setTime(120000);store.pump(r);
+ setTime(360000);store.pump(r);
  assert.equal(r.game.phase,'discussion');
  store.chat(r,m,' hello ');
  assert.equal(store.view(r,b).chat[0].text,'hello');
@@ -63,4 +68,4 @@ test('discussion chat is bounded and phase restricted',()=>{
  assert.throws(()=>store.chat(r,b,'late'));
 });
 
-test('sealed vote changes only the acting seat revision until resolution',()=>{const {store,r,m,b,c,setTime}=fixture();for(const x of [m,b,c])store.ready(r,x,true);store.start(r,m);for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);setTime(120000);store.pump(r);for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'readyDiscussion'},r.match);const before=store.view(r,b);store.act(r,m,store.revisionFor(r,m),{type:'vote',target:b.id},r.match);assert.deepEqual(store.view(r,b),before);assert.equal(store.view(r,m).game.ownVote,1);});
+test('sealed vote changes only the acting seat revision until resolution',()=>{const {store,r,m,b,c,setTime}=fixture();for(const x of [m,b,c])store.ready(r,x,true);store.start(r,m);for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);setTime(360000);store.pump(r);for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'readyDiscussion'},r.match);const before=store.view(r,b);store.act(r,m,store.revisionFor(r,m),{type:'vote',target:b.id},r.match);assert.deepEqual(store.view(r,b),before);assert.equal(store.view(r,m).game.ownVote,1);});

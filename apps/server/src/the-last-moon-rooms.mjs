@@ -3,6 +3,7 @@ import {performance} from 'node:perf_hooks';
 import {registerSeatSocket} from './room-seat-socket.mjs';
 import {PersistentSeatRooms} from './room-lifecycle.mjs';
 import {engine,createEngine,validateDeck,defaultDeck,nightSchedule,closeNightSlot,botAction} from '../../../packages/the-last-moon/dist/index.js';
+import {nightCue,actionMs} from './the-last-moon-narration.mjs';
 const rng=()=>randomInt(0,2**32)/2**32;
 export class LastMoonRooms extends PersistentSeatRooms {
  constructor({now=()=>performance.now()}={}){super(null,{capacity:10,difficulties:[],graceMs:120000,now});}
@@ -21,20 +22,35 @@ export class LastMoonRooms extends PersistentSeatRooms {
  start(r,m){
   this.assertStartable(r,m);if(r.members.length<3||r.members.some(x=>!x.ready))throw Error('Waiting for ready players');
   const deck=r.deck??defaultDeck(r.members.length);
-  r.game=createEngine(deck).setup(r.members.map(({id,name})=>({id,name})),rng);r.match++;r.chat=[];r.deadline=null;r.remaining=null;this.touch(r);
+  r.game=createEngine(deck).setup(r.members.map(({id,name})=>({id,name})),rng);r.match++;r.chat=[];r.deadline=null;r.remaining=null;r.narration=null;r.introVariant=randomInt(1,6);r.dawnVariant=randomInt(1,6);this.touch(r);
  }
- rematch(r,m){this.host(r,m);if(r.game?.phase!=='finished')throw Error('Match not finished');r.members=r.members.filter(x=>!x.left);r.members.forEach(x=>x.ready=false);r.game=null;r.chat=[];r.deck=null;r.deadline=null;r.remaining=null;this.touch(r);}
+ rematch(r,m){this.host(r,m);if(r.game?.phase!=='finished')throw Error('Match not finished');r.members=r.members.filter(x=>!x.left);r.members.forEach(x=>x.ready=false);r.game=null;r.chat=[];r.deck=null;r.deadline=null;r.remaining=null;r.narration=null;r.introVariant=randomInt(1,6);r.dawnVariant=randomInt(1,6);this.touch(r);}
  paused(r){return r.members.some(m=>!m.socket&&!this.takeover(m));}
+ cue(r,stage,at){
+  const role=nightSchedule(r.game.cards.map(c=>c.role))[r.game.step];
+  r.narration=nightCue(stage,role,stage==='intro'?r.introVariant:r.dawnVariant);
+  r.deadline=at+r.narration.durationMs;r.remaining=null;this.touch(r);
+ }
+ gated(r){return !!r.narration&&r.narration.stage!=='action';}
  pump(r){
   if(!r.game||r.game.phase==='finished')return;
   const now=this.now();
   if(this.paused(r)){if(r.deadline!=null){r.remaining=Math.max(0,r.deadline-now);r.deadline=null;}return;}
-  if(r.game.phase==='night'){
-   if(r.deadline==null){r.deadline=now+(r.remaining??15000);r.remaining=null;}
-   while(r.game.phase==='night'&&now>=r.deadline){r.game=closeNightSlot(r.game,rng);r.deadline+=15000;this.touch(r);}
-   if(r.game.phase!=='night')r.deadline=null;
+  if(r.narration&&r.deadline==null){r.deadline=now+(r.remaining??r.narration.durationMs);r.remaining=null;}
+  if(r.game.phase==='night'&&!r.narration)this.cue(r,'intro',now);
+  while(r.narration&&now>=r.deadline){
+   const at=r.deadline,stage=r.narration.stage;
+   if(stage==='intro')this.cue(r,'wake',at);
+   else if(stage==='wake')this.cue(r,'action',at);
+   else if(stage==='action')this.cue(r,'sleep',at);
+   else if(stage==='sleep'){
+    r.game=closeNightSlot(r.game,rng);
+    this.cue(r,r.game.phase==='night'?'wake':'dawn',at);
+   }else{r.narration=null;r.deadline=null;r.remaining=null;this.touch(r);}
   }
+  if(this.gated(r))return;
   for(let i=0;i<50;i++){
+   if(r.game.phase==='night'&&!r.narration){this.cue(r,'intro',now);break;}
    const d=engine.decision(r.game);
    if(d.kind==='finished')break;
    if(d.kind==='automatic'){if(r.game.phase==='night')break;r.game=engine.advance(r.game,rng);this.touch(r);continue;}
@@ -44,11 +60,10 @@ export class LastMoonRooms extends PersistentSeatRooms {
    if(!action||!engine.isLegalAction(r.game,member.id,action))throw Error('Invalid bot action');
    r.game=engine.applyAction(r.game,member.id,action,rng);this.touch(r);
   }
-  if(r.game.phase==='night'&&r.deadline==null)r.deadline=now+15000;
  }
  act(r,m,revision,action,match){
   this.pump(r);
-  if(!r.game||this.paused(r)||match!==r.match||revision!==this.revisionFor(r,m)||!m.socket||!engine.isLegalAction(r.game,m.id,action))throw Error('Invalid or stale action');
+  if(!r.game||this.paused(r)||this.gated(r)||match!==r.match||revision!==this.revisionFor(r,m)||!m.socket||!engine.isLegalAction(r.game,m.id,action))throw Error('Invalid or stale action');
   const secret=r.game.phase==='night'||r.game.phase==='vote';
   const phase=r.game.phase;
   r.game=engine.applyAction(r.game,m.id,action,rng);
@@ -62,7 +77,12 @@ export class LastMoonRooms extends PersistentSeatRooms {
   m.lastChat=now;r.chat??=[];r.chat.push({id:randomBytes(12).toString('hex'),sender:m.id,text:message.trim()});if(r.chat.length>200)r.chat.shift();this.touch(r);
  }
  revisionFor(r,m){return r.revision*1000+(m.privateRevision??0);}
- view(r,m){const night=r.game?.phase==='night'?{slot:r.game.step,total:nightSchedule(r.game.cards.map(c=>c.role)).length,remainingMs:Math.max(0,Math.min(15000,r.deadline==null?r.remaining??15000:r.deadline-this.now()))}:null;return {night,self:m.id,chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:this.revisionFor(r,m),deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game:r.game?engine.viewFor(r.game,m.id):null};}
+ view(r,m){
+  const narration=r.narration?{...r.narration,remainingMs:Math.max(0,Math.min(r.narration.durationMs,r.deadline==null?r.remaining??r.narration.durationMs:r.deadline-this.now()))}:null;
+  const night=r.game?.phase==='night'?{slot:r.game.step,total:nightSchedule(r.game.cards.map(c=>c.role)).length,remainingMs:narration?.stage==='action'?narration.remainingMs:narration?.stage==='sleep'?0:actionMs,running:narration?.stage==='action'}:null;
+  const game=r.game?engine.viewFor(r.game,m.id):null;
+  if(game&&this.gated(r)){game.canAct=false;game.visiblePeers=[];game.canPeekCenter=false;}
+  return {night,narration,self:m.id,chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:this.revisionFor(r,m),deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game};}
 }
 
 export function registerLastMoon(io,options){
