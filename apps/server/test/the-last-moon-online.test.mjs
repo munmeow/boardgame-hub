@@ -26,8 +26,8 @@ test('disconnected seat pauses then bot confirms role after grace',()=>{
  const {store,r,m,b,c,setTime}=fixture();
  for(const x of [m,b,c])store.ready(r,x,true);
  store.start(r,m);
- store.act(r,m,r.revision,{type:'confirmRole'},r.match);
- store.act(r,c,r.revision,{type:'confirmRole'},r.match);
+ store.act(r,m,store.revisionFor(r,m),{type:'confirmRole'},r.match);
+ store.act(r,c,store.revisionFor(r,c),{type:'confirmRole'},r.match);
  store.disconnect(r,b);
  assert.equal(store.paused(r),true);
  setTime(119999);store.pump(r);assert.equal(r.game.phase,'reveal');
@@ -40,7 +40,7 @@ test('night deadline cannot be shortened by completed actions',()=>{
  const {store,r,m,b,c,setTime}=fixture();
  for(const x of [m,b,c])store.ready(r,x,true);
  store.start(r,m);
- for(const x of [m,b,c])store.act(r,x,r.revision,{type:'confirmRole'},r.match);
+ for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);
  assert.equal(r.game.step,0);
  setTime(14999);store.pump(r);assert.equal(r.game.step,0);
  setTime(15000);store.pump(r);assert.equal(r.game.step,1);
@@ -51,14 +51,16 @@ test('discussion chat is bounded and phase restricted',()=>{
  for(const x of [m,b,c])store.ready(r,x,true);
  store.start(r,m);
  assert.throws(()=>store.chat(r,m,'hello'));
- for(const x of [m,b,c])store.act(r,x,r.revision,{type:'confirmRole'},r.match);
+ for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);
  setTime(120000);store.pump(r);
  assert.equal(r.game.phase,'discussion');
  store.chat(r,m,' hello ');
  assert.equal(store.view(r,b).chat[0].text,'hello');
  assert.throws(()=>store.chat(r,m,'again'));
  assert.throws(()=>store.chat(r,b,'x'.repeat(501)));
- for(const x of [m,b,c])store.act(r,x,r.revision,{type:'readyDiscussion'},r.match);
+ for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'readyDiscussion'},r.match);
  assert.equal(store.view(r,b).chat.length,0);
  assert.throws(()=>store.chat(r,b,'late'));
 });
+
+test('sealed vote changes only the acting seat revision until resolution',()=>{const {store,r,m,b,c,setTime}=fixture();for(const x of [m,b,c])store.ready(r,x,true);store.start(r,m);for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);setTime(120000);store.pump(r);for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'readyDiscussion'},r.match);const before=store.view(r,b);store.act(r,m,store.revisionFor(r,m),{type:'vote',target:b.id},r.match);assert.deepEqual(store.view(r,b),before);assert.equal(store.view(r,m).game.ownVote,1);});
