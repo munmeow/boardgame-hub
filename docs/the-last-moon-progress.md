@@ -38,3 +38,6 @@ Vercel deployment for fix `ebe0cd5` was READY; this is build evidence only, not 
 
 ## Production release — 2026-12-31
 Owner requested direct Production releases starting with this increment. Merge the existing game branch into current main without undoing other games' shared framework updates. Preview frontend SHA `7c06ca50e5e109016e18d1afc6737fcd69624258` was READY. Include the existing engine in the Render build chain and retain automated gates. Production frontend/backend deployment evidence is pending; no manual gameplay QA requested or run. No further preview branch required for subsequent owner-requested Production updates. Room state is still in-memory for The Last Moon; a server restart can interrupt active matches.
+
+## Phase 7.1–7.2 — Responsive board and Pass & Play
+2026-12-31: Compact board with a separate private/interaction column, scaled cards on small screens, accessible target names, explicit selection count and clear action, horizontally scrollable private observations, and focus restoration on the handoff screen. Private UI hides on page background, blur or Escape. No rules, bot policy or server changes. Production frontend release requested; backend remains on the compatible live version. No manual tests performed. Layout and privacy behavior need player acceptance.

@@ -4,9 +4,9 @@ export const roleNames = {
 } as const;
 export type Role = keyof typeof roleNames;
 export type MoonLocale = 'vi'|'en';
-export function RoleCard({role,locale='vi',selected=false,onSelect}:{role?:Role;locale?:MoonLocale;selected?:boolean;onSelect?:()=>void}){
+export function RoleCard({role,locale='vi',selected=false,onSelect,label}:{role?:Role;locale?:MoonLocale;selected?:boolean;onSelect?:()=>void;label?:string}){
  const name=role?roleNames[role][locale==='vi'?0:1]:locale==='vi'?'Bài úp':'Hidden card';
  const team=!role?'hidden':role==='werewolf'||role==='minion'?'wolf':role==='tanner'?'independent':'village';
  const contents=<><img src={`/games/the-last-moon/cards/${role??'back'}.svg`} alt="" draggable={false}/><span>{name}</span></>;
- return onSelect?<button type="button" className="tlm-card" data-team={team} aria-pressed={selected} onClick={onSelect}>{contents}</button>:<div className="tlm-card" data-team={team}>{contents}</div>;
+ return onSelect?<button type="button" className="tlm-card" data-team={team} aria-label={label??name} aria-pressed={selected} onClick={onSelect}>{contents}</button>:<div className="tlm-card" data-team={team}>{contents}</div>;
 }
