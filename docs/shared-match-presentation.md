@@ -1,0 +1,88 @@
+# Shared Match Presentation — Framework V2
+
+Các thành phần sau được chuẩn hóa từ đợt hoàn thiện Gemstone Dynasty (3.7). Chỉ là lớp trình bày, không thay đổi luật, room protocol hoặc yêu cầu lưu trữ. Game khác chủ động sử dụng khi có nhu cầu; không áp dụng CSS hay bố cục tự động cho game cũ.
+
+## Danh mục sử dụng
+
+| API | File (trong `apps/web/src/app/`) | Vai trò |
+|---|---|---|
+| `useConfirmedActivity` | `experience/useConfirmedActivity.ts` | Nhận snapshot xác nhận, so sánh qua adapter của game, tự ẩn hoạt động gần nhất. |
+| `MatchActionNotice` | `ui/MatchPresentation.tsx` | Thông báo ngắn, không chặn thao tác; hỗ trợ nội dung/hình riêng. |
+| `MatchPanelTrigger` | cùng file | Nút mở thông tin từ toàn bộ panel; panel cha phải position: relative, không chồng lên nút tương tác khác. |
+| `MatchInspectorDialog` | cùng file | Dialog có trạng thái open được điều khiển, focus trap/Escape native, tiêu đề và nút đóng có nhãn. |
+| `ResourceReturnProgress` | cùng file | Hiển thị số cần trả, đã chọn, tiến độ và số tài nguyên sau khi trả. Không xác thực nước đi. |
+| `ScoreBreakdown` | `ui/MatchResults.tsx` | Hiển thị từng nguồn điểm, số lượng tùy chọn và ghi chú. Không tự sắp xếp hạng. |
+| `useCompactBoardFit` | `ui/useCompactBoardFit.ts` | Đo chiều cao còn lại, kích thước phần bàn chính và thẻ mẫu; cập nhật khi resize/orientation. |
+
+Dùng thêm `MatchInfo`, `TurnNotice`, `MatchResults`, `Standings`, `ResultsActions` đã có. Các primitive mới không cần dependency hoặc backend mới.
+
+## 1. Hoạt động vừa xác nhận
+
+```tsx
+const recent = useConfirmedActivity({
+ game: visibleGame,
+ matchKey,
+ connected,
+ revision: online ? room.revision : undefined,
+ derive: derivePublicActivity,
+ durationMs: 2600,
+});
+return recent && <MatchActionNotice key={recent.sequence}>
+ {renderActivity(recent)}
+</MatchActionNotice>;
+```
+
+- `derivePublicActivity(before, after)` là hàm thuần, ổn định ở cấp module, trả payload công khai hoặc null. Chỉ dùng snapshot đã xác nhận; không dựa vào thao tác chọn tạm, timer hoặc chữ dịch để tính luật.
+- `matchKey` phải đổi khi rematch/room đổi; revision là số phiên bản tăng đơn điệu (nếu có). Khi bỏ lỡ revision, reconnect, hoặc đổi trận, hook lấy baseline mới chứ không phát lại hành động cũ.
+- Game quyết định chính xác actor, hành động, các mục được highlight và nội dung public. Không đọc danh tính thẻ ẩn của ghế khác, seed/deck, hoặc thông tin bí mật để tạo thông báo. Không dùng hook như journal hoặc nguồn sự thật.
+- Dữ liệu hoạt động chỉ ở bộ nhớ; tự xóa sau durationMs. Không thêm lưu lịch sử, replay hoặc spectator. CSS hiệu ứng tôn trọng prefers-reduced-motion.
+
+## 2. Panel và dialog kiểm tra
+
+```tsx
+<article style={{position:"relative"}}>
+ {/* thông tin public ở đây */}
+ <MatchPanelTrigger label={t.viewPlayer} onOpen={() => setPlayerId(player.id)} />
+</article>
+<MatchInspectorDialog
+ open={!!selectedPlayer}
+ title={selectedPlayer?.name ?? t.players}
+ closeLabel={t.close}
+ onClose={() => setPlayerId(null)}>
+ {selectedPlayer && renderPublicCollection(selectedPlayer)}
+</MatchInspectorDialog>
+```
+
+Nếu panel có các nút tương tác khác, dùng nút mở chi tiết riêng thay vì phủ cả panel. Nội dung dialog chỉ nhận projection đã được phép xem. Cập nhật dữ liệu công khai theo snapshot hiện tại; đặt lại lựa chọn khi đổi trận. Có thể truyền className, headerClassName, closeClassName để giữ theme, không tạo một hệ modal thứ hai.
+
+## 3. Tiến độ và kết quả
+
+`ResourceReturnProgress` nhận required, selected, inHand, limit và các nhãn đã dịch; engine/selector vẫn chịu trách nhiệm số lượng bắt buộc, các loại tài nguyên hợp lệ, tổng cap và nút xác nhận. Dùng data-ready/data-valid để theme phân biệt trạng thái; không chỉ dựa vào màu.
+
+`ScoreBreakdown` nhận items với id/label/value và count tùy chọn, note tùy chọn; lồng vào detail của Standings. Điểm, rank, lý do hòa hoặc bỏ cuộc phải đến từ luật/engine hoặc kết quả server, không tính thứ hạng trong component. Hiển thị lời giải thích hòa điểm chỉ khi áp dụng đúng với game.
+
+## 4. Responsive fit
+
+```tsx
+const FIT = {
+ boardSelector: ".game-board",
+ primarySelector: ".game-market",
+ sampleSelector: ".game-card",
+ observeSelector: ".game-header,.game-players,.game-market",
+ rows: 3,
+};
+useCompactBoardFit(rootRef, showBoard, language, FIT);
+```
+
+Khai báo FIT ngoài component để ổn định. Hook đặt CSS variables trên root riêng:
+- `--bgh-fit-item-height`: chiều cao mục tham chiếu, có min và khoảng chừa đáy cấu hình được.
+- `--bgh-primary-item-width`: chiều rộng mẫu thực đo.
+- `--bgh-primary-height`: chiều cao khu vực bàn chính.
+
+Options mặc định: portraitMaxWidth=760, minDesktopItemHeight=100, minLandscapeItemHeight=74, desktopBottomReserve=94, landscapeBottomReserve=20 (px). CSS tự lựa chọn kích thước tối thiểu có thể đọc, bố cục ngang/dọc và giới hạn cuộn. Không cố định toàn bộ board trong một viewport quá nhỏ làm mất thao tác. Giữ bố cục board khi View Board sau trận, tắt hành động chơi trong phase finished. Observer và resize listener được dọn khi unmount.
+
+## 5. Theme và nghiệm thu
+
+Dùng Inter, typography tokens và CSS scope của từng game. Shared CSS chỉ tác động các class opt-in; có thể dùng các biến --bgh-match-accent, --bgh-match-border, --bgh-match-surface, --bgh-match-text, --bgh-match-success, --bgh-match-warning. Không đặt màu hardcode vào game khác chỉ vì dùng component chung.
+
+Gemstone Dynasty là implementation đầu tiên của bộ primitive; adapter nhận dữ liệu public, luật mua/Reserve/trả Gold, dữ liệu bài, AI, engine và online protocol vẫn ở game. Các game khác có thể dùng từng thành phần độc lập; không phải port đồng loạt. Khi được yêu cầu kiểm thử, nghiệm thu riêng Local/Online, reconnect, rematch, private view, keyboard/Escape, mobile hai hướng, reduced motion và kiểm tra không ảnh hưởng các game còn lại.

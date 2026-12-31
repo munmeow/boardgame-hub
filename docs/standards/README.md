@@ -8,6 +8,7 @@ Ngày: 2026-12-30. Đây là quy chuẩn tham khảo cho game mới và thay đ�
 5. [QA và phát hành](05-qa-release.md)
 6. [Mẫu GDD](../templates/game-design-document.md), [How to Play](../templates/how-to-play.md), [Test & Release](../templates/test-release.md)
 7. [Playbook triển khai](../new-game-playbook.md), [Framework Developer](../framework-developer.md).
+8. [Shared Match Presentation](../shared-match-presentation.md) — các component và hook dùng chung cho bàn chơi.
 ## Áp dụng
 MUST = bắt buộc trong phạm vi tính năng; SHOULD = mặc định, có thể ngoại lệ nếu ghi lý do; MAY = tùy chọn. Mỗi game mới phải ghi GDD, phạm vi Local/Online/AI, các ngoại lệ và bằng chứng nghiệm thu. Khi tài liệu mâu thuẫn với luật đã duyệt, dừng và làm rõ; không tự sửa engine. Cập nhật handbook cùng PR khi thay đổi chuẩn chung.
 ## Baseline

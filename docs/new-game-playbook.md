@@ -95,6 +95,7 @@ Engine không import React, Socket.IO, DOM, localStorage hoặc đồng hồ th�
 - Tích hợp cover, route, render mapping trong `apps/web/src/app/App.tsx`. Giữ nguyên route/cover của game khác.
 - Setup: tên người chơi, số người, tùy chọn được chốt. Dùng shared component nếu phù hợp. Bàn chơi chỉ hiển thị hành động hợp lệ từ engine; thao tác local dùng `dispatchMatchAction` từ `online/matchController.ts`.
 - Dùng `MatchResults` và các primitives UI có sẵn; game tự quản layout/thông tin đặc thù. Không có AI thì không hiển thị bot selector.
+- Với game cần panel người chơi, xem collection, highlight hành động đã xác nhận, tiến độ trả tài nguyên, phân tích điểm hoặc fit board responsive, dùng [Shared Match Presentation](shared-match-presentation.md). Chỉ thêm adapter và theme riêng, không sao chép hook hoặc dialog của Gemstone.
 - Tạo theme riêng scoped theo game, không sửa CSS global nếu không cần. Artwork nguyên bản, tối ưu WebP, alt/aria-label cần thiết. Tránh tên và chú thích dư trong bàn chơi.
 - Tối ưu 390px và 1440px; thao tác chạm, cuộn, trạng thái đang chọn, modal, disabled/loading, keyboard, focus, giảm chuyển động. Hỗ trợ VI/EN nếu yêu cầu; kiểm tra ngôn ngữ không reset trận.
 - Kiểm thử lượt đầu đến kết thúc, tiếp tục/chơi lại và reset. Game có bí mật trên một thiết bị cần thiết kế màn chuyển người chơi thay vì để lộ bài.

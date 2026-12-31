@@ -1,19 +1,20 @@
-import {useEffect,useRef,useState} from "react";
+import {useConfirmedActivity,type ConfirmedActivity} from "../../experience/useConfirmedActivity";
 import {ENERGIES,type Energy,type State,type View,type Structure} from "./engine";
 
 type Game=State|View;
 type Kind="purchase"|"reserve"|"collect"|"return"|"noble"|"pass";
-export type GemstoneActivity={
- sequence:number;matchKey:string;actorId:string;actorName:string;kind:Kind;
+type GemstoneActivityPayload={
+ actorId:string;actorName:string;kind:Kind;
  changes:{color:Energy;delta:number}[];newMarketIds:string[];
  card?:Structure;hiddenTier?:number;decreasedDecks:number[];nobleIds:string[];
 };
+export type GemstoneActivity=ConfirmedActivity<GemstoneActivityPayload>;
 const reservedCount=(p:Game["players"][number])=>"sealedCount" in p?Number(p.sealedCount):p.sealed.length;
 const deckCounts=(game:Game)=>"decks" in game?game.decks.map(d=>d.length):game.deckCounts;
 
 /** Derive only public action information from confirmed snapshots, never
  * inspecting another seat's reserved cards or private decks. */
-function observe(before:Game,after:Game):Omit<GemstoneActivity,"sequence"|"matchKey">|null{
+function observe(before:Game,after:Game):GemstoneActivityPayload|null{
  if(before.phase==="finished")return null;
  const actor=before.players[before.turn];
  const player=after.players.find(p=>p.id===actor?.id);
@@ -41,23 +42,5 @@ function observe(before:Game,after:Game):Omit<GemstoneActivity,"sequence"|"match
   hiddenTier:reserved&&!removed.length&&decreasedDecks.length===1?decreasedDecks[0]:undefined};
 }
 export function useGemstoneActivity(game:Game|null,matchKey:string,connected:boolean,revision?:number){
- const prior=useRef<{game:Game;matchKey:string;connected:boolean;revision?:number}|null>(null);
- const timer=useRef<number|undefined>(undefined),sequence=useRef(0);
- const [activity,setActivity]=useState<GemstoneActivity|null>(null);
- useEffect(()=>()=>window.clearTimeout(timer.current),[]);
- useEffect(()=>{
-  const old=prior.current;
-  prior.current=game?{game,matchKey,connected,revision}:null;
-  if(!game||!old||old.matchKey!==matchKey||!old.connected||!connected||
-    (revision!==undefined&&old.revision!==undefined&&(revision<old.revision||revision>old.revision+1))){
-   window.clearTimeout(timer.current);setActivity(null);return;
-  }
-  if(old.game===game)return;
-  const action=observe(old.game,game);
-  if(!action)return;
-  window.clearTimeout(timer.current);
-  setActivity({...action,matchKey,sequence:++sequence.current});
-  timer.current=window.setTimeout(()=>setActivity(null),2600);
- },[game,matchKey,connected,revision]);
- return activity?.matchKey===matchKey&&connected?activity:null;
+ return useConfirmedActivity({game,matchKey,connected,revision,derive:observe,durationMs:2600});
 }

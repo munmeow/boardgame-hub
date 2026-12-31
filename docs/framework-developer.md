@@ -24,6 +24,10 @@ Treat `viewFor` as a projection, not a copy of server state. Explicitly list vis
 
 The web entry point loads `apps/web/src/app/ui/typography.css`. New screens inherit the locally bundled Inter family. Use the semantic `.bgh-type-*` classes or `--bgh-type-*`, `--bgh-text-*`, and `--bgh-weight-*` tokens. Do not introduce another web font or hardcode a game-specific font stack. Preserve responsive board sizing; consult the [design system](standards/02-design-system.md).
 
+## Shared match presentation
+
+For player inspection, last-action highlights, resource-return progress, score breakdown and responsive table fitting, use the opt-in primitives in [Shared Match Presentation](shared-match-presentation.md). Keep derivation of confirmed public events and scoring in the game adapter; do not clone Gemstone layout or rules.
+
 ## Register the game explicitly
 
 1. Add the game definition to `packages/game-core/src/registry.ts`; keep IDs and old links stable. Update registry tests for the new routes. Do not advertise online or local launch buttons until that mode works.

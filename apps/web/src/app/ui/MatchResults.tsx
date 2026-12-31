@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./match-presentation.css";
 
 type MatchResultsProps = {
   className: string;
@@ -46,4 +47,12 @@ export function ResultHeading({winners,language="en",label}:{winners:string[];la
 export function Standings({rows,language="en"}:{rows:{id:string;rank:number;name:string;score:ReactNode;detail?:ReactNode}[];language?:"en"|"vi"}){
  const vi=language==="vi";
  return <table className="bgh-match-standings"><thead><tr><th>{vi?"Người chơi":"Player"}</th><th>{vi?"Chi tiết":"Details"}</th><th>{vi?"Điểm":"Score"}</th></tr></thead><tbody>{rows.map(r=><tr key={r.id} data-winner={r.rank===1}><td><RankMark rank={r.rank}/>{r.name}</td><td>{r.detail}</td><td><strong>{r.score}</strong></td></tr>)}</tbody></table>;
+}
+
+/** A pure score breakdown: the game computes the values and ranks. */
+export function ScoreBreakdown({items,note,className=""}:{items:{id:string;label:ReactNode;value:ReactNode;count?:number}[];note?:ReactNode;className?:string}){
+ return <div className={"bgh-score-breakdown "+className}>
+  {items.map(item=><div key={item.id}><span>{item.label}{item.count!==undefined&&<> <small>({item.count})</small></>}</span><b>{item.value}</b></div>)}
+  {note}
+ </div>;
 }

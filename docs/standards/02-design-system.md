@@ -16,6 +16,8 @@ Spacing 4/8/12/16/24/32/48/64px; padding mobile 16, desktop 24–32; radius butt
 | Gemstone Dynasty | #1E1B4B | #6D28D9 | #D4AF37 | #F5F3FF |
 ## Components
 Ưu tiên shared primitives, RoomEntry, WaitingRoom, MatchResults; chuẩn hóa Button, Modal, Tooltip, Player Panel, Turn Indicator, Language Switcher, Connection Status khi cần. Button primary cho hành động chính, secondary cho phụ, danger cho phá hủy. Modal có focus trap, Escape nếu an toàn, trả focus khi đóng. Icon có label; artwork WebP khi phù hợp, alt và quyền sử dụng rõ.
+### Shared Match Presentation
+Các primitive opt-in cho dialog, panel người chơi, thông báo hành động, tiến độ trả tài nguyên, phân tích điểm và đo bàn chơi được mô tả tại [Shared Match Presentation](../shared-match-presentation.md). Component chung không phụ thuộc luật game; dữ liệu, trạng thái hợp lệ, điểm và nội dung bí mật đi qua adapter riêng. Giữ theme riêng, không port CSS game khác nguyên xi.
 ## Motion & Audio
 Hover 120–150ms, press 100ms, modal 200–250ms, chọn 150–200ms, thẻ 250–400ms, lượt 200–300ms (tham chiếu). Timeline có cancel/skip idempotent; không quyết định luật. Tôn trọng reduced motion, mute, gesture unlock; hủy timer khi unmount/reconnect.
 ## VI/EN
