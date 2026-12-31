@@ -9,7 +9,7 @@ const preset: readonly Role[] = ["werewolf","werewolf","seer","robber","troublem
 export function validateDeck(n:number, deck:readonly Role[]): boolean {
   if (!Number.isInteger(n)||n<3||n>10||!Array.isArray(deck)||deck.length!==n+3) return false;
   const counts = new Map<Role,number>();
-  for(const role of deck){
+  for(const role of deck as readonly Role[]){
     if(!Object.hasOwn(inventory,role)) return false;
     const count=(counts.get(role)??0)+1;
     if(count>inventory[role]) return false;
@@ -127,7 +127,7 @@ export function createEngine(deck?:readonly Role[]){
 function project(s:State,id:string){
  const i=seat(s,id);if(i<0)throw new Error("Unknown player");
  const finished=s.phase==="finished";
- const canAct=decision(s).actors.includes(id);
+ const canAct=decision(s).actors.some(actor=>actor===id);
  const recognition=s.phase==="night"&&canAct? (s.original[i]==="mason"?"mason":s.original[i]==="werewolf"||s.original[i]==="minion"?"werewolf":null):null;
  const visiblePeers=recognition===null?[]:s.original.flatMap((r,j)=>r===recognition&&j!==i?[j]:[]);
  const canPeekCenter=s.phase==="night"&&canAct&&s.original[i]==="werewolf"&&visiblePeers.length===0;
