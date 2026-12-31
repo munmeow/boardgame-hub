@@ -1,0 +1,10 @@
+.tlm-card{--tlm-team:#C5A46D;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;aspect-ratio:2/3;padding:12px;border:1px solid var(--tlm-team);border-radius:12px;background:#1B2331;color:var(--tlm-team);font:inherit;text-align:center;overflow:hidden}
+.tlm-card[data-team=village]{--tlm-team:#B4C9DB}
+.tlm-card[data-team=wolf]{--tlm-team:#E28B8B}
+.tlm-card[data-team=independent]{--tlm-team:#BCA2D9}
+.tlm-card img{width:82%;height:auto;max-height:70%;object-fit:contain}
+.tlm-card span{font-size:var(--bgh-text-label,.8125rem);font-weight:700;overflow-wrap:anywhere}
+button.tlm-card{cursor:pointer;min-height:44px;transition:transform 150ms,border-color 150ms}
+.tlm-card[aria-pressed=true]{outline:3px solid #C5A46D;outline-offset:2px}
+.tlm-card:focus-visible{outline:3px solid #F8FAFC;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){button.tlm-card{transition:none}}
