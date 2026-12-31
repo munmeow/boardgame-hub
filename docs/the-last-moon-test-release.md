@@ -1,50 +1,51 @@
-# Test & Release — the-last-moon
-Commit: pending | Date: 2026-12-31 | Reviewer: pending | Environment: Preview (not provisioned)
-- [x] GDD v1.1 — core rules and owner settings approved
-- [ ] Remaining technical policies and preset balance reviewed
-- [ ] Custom deck: 15-card inventory, 11 roles, N+3, wolf minimum, Mason pair, Insomniac dependency
-- [ ] Night: eight role groups, lone wolf peek always available, no Doppelgänger
-- [ ] Vote: editable before confirmation, sealed after, tied maximum >1, no deaths at maximum 1, Hunter and all eliminated roles resolved
-- [ ] Unlimited discussion; unanimous ready only; no automatic deadline
-- [ ] Integrated discussion text chat: room isolation, safe rendering, rate/length limits
-- [ ] Narrator: VI/EN text and voice, mute, no secret leakage
-- [ ] Reconnect: pause, 120s grace, same seat restore, expiry abort
-- [ ] Engine contract, unit, simulation
-- [ ] Headless complete match (Local UI out of scope)
-- [ ] Online 3–10 clients
-- [ ] Private view, reconnect, stale/duplicate, rematch
-- [ ] VI/EN, How to Play, responsive 390/1440
-- [ ] Keyboard, focus, reduced motion, asset rights
-- [ ] Regression, fast gate, simulations
-- [ ] Preview độc lập
-- [ ] Vercel deployment verified
-- [ ] Render deployment verified
-- [ ] Production smoke
-- [ ] Docs/release note
-## Evidence
-| Check | Command/scenario | Result | Evidence/seed |
-|---|---|---|---|
-| GDD | Handbook/template review | Core rules approved | [GDD](the-last-moon.md) |
-| Engine | Fixed seed, actions, card conservation, all endgame cases | Not run | Pending |
-| Secrecy | Private projection and transport metadata | Not run | Pending |
-| Online | 3–10 clients, disconnect, abort, restart, rematch | Not run | Pending |
-| Regression | bash scripts/qa/framework-gate.sh fast; simulations | Not run | Pending |
-## Exceptions / known issues
-Core rules and selected room policies approved; no implementation or deployments. Chat limits/retention, preset balance, night/vote timeout and room TTL details remain under review; unlimited discussion must not be auto-ended. Night timing and privacy transport feasibility need review. Local mode excluded by owner. No AI/history proposed.
-## Rollback
-Before release record exact compatible frontend/backend SHAs, deployment IDs and DB backup/migration compatibility. Restore compatible versions and verify hub, health, namespace and isolated room; never reset production DB.
+# The Last Moon · Nghiệm thu và bàn giao Phase 8.0
 
+31/12/2026 · Luật v1.1 · **Đã phát hành · Nghiệm thu một phần**
 
-## Owner-approved fixed night timeline (supersedes earlier night timing)
-Online only. Only waking role types included in the public configured deck receive a slot, in canonical order, 15 seconds each. Total active night time is 15 seconds multiplied by the number of selected waking role types (maximum 120 seconds). Roles dealt exclusively to the center and early confirmations never shorten a configured slot. Unselected roles receive no slot. Server monotonic deadlines alone close slots; pause on reconnect and resume remaining time. On timeout acknowledge recognition roles, skip optional skills, randomly swap Drunk with one center card using server RNG, and record Insomniac's observation. No public actor IDs or completion metadata. Tests must verify exactly one slot per configured waking role type regardless of deal, timeout behavior and reconnect timing. Server scheduler and transport verification remain pending.
+[GDD](the-last-moon.md) · [Cách chơi](the-last-moon-how-to-play.md) · [Tiến độ](the-last-moon-progress.md) · [Local](https://boardgame-hub-psi.vercel.app/#/games/the-last-moon) · [Online](https://boardgame-hub-psi.vercel.app/#/games/the-last-moon/online)
 
+## Bản đang phục vụ
 
-## Approved basic AutoBot takeover (supersedes disconnect-abort policy)
-After 120 seconds of reconnect grace, a disconnected seat is controlled by a basic rule-based bot, not removed. Reconnecting restores human control without undoing actions. No lobby bots or simulated chat. Bot uses only seat projection and injected RNG, acknowledges recognition, chooses legal random night targets, auto-readies discussion and votes using observed roles or random fallback. Online human timeouts retain previous defaults. Server integration must resume the paused clock when all remaining seats are connected or under takeover; do not shorten configured night slots. Test reconnect, takeover, privacy, legal actions and no duplicate actions. Bot policy implemented; room integration pending.
+| Thành phần | Mốc đối chiếu | Kết quả |
+|---|---|---|
+| Vercel | [84a1449](https://github.com/munmeow/boardgame-hub/commit/84a1449789982f730fd8aade796da99954821291) · `dpl_63Hnu4rd7aa1DToKPjE4WQDAy5ev` | READY, alias boardgame-hub-psi.vercel.app |
+| Render | [570c5d3](https://github.com/munmeow/boardgame-hub/commit/570c5d331ef108fd60c6590978e552ff07f98dec) · [dep-dcr706mi0phs73f0vh40](https://dashboard.render.com/web/srv-dc4rh1d6e07s738cqkgg/deploys/dep-dcr706mi0phs73f0vh40) | live, không có thay đổi mã chạy server hoặc engine của game từ mốc này tới bản kiểm thử |
+| Kiểm thử | [f92c3c7](https://github.com/munmeow/boardgame-hub/commit/f92c3c7e7f4a5d6e485e4aa5ea0d520942aee028) | Chỉ thay đổi tệp kiểm thử server. Vercel ghi CANCELED cho lần dựng này. Bản web đang chạy vẫn là 84a1449. |
 
-## Local Pass & Play QA plan (not run)
-- [ ] Local route and offline setup: 3–10 seats, at least one human, mixed bot/human configurations.
-- [ ] Handoff never renders private information, including after tab blur; no observer audio; every human gets the same neutral handoff regardless of eligibility.
-- [ ] Legal action only, explicit completion, bot private projection only, phase progression, results, rematch and exit.
-- [ ] EN/VI, mobile, default deck, no persistence, no network calls from the local controller.
-- [ ] Online regression: no change to authoritative room and timing. No new tests executed; evidence remains pending.
+## Bằng chứng tự động
+
+[Nhật ký job](https://github.com/munmeow/boardgame-hub/actions/runs/53000978368/job/164106804662) · [Workflow](../.github/workflows/the-last-moon.yml) · Node 24 · Ubuntu 24.04 · [Kiểm tra hồi quy Astral Dominion](https://github.com/munmeow/boardgame-hub/actions/runs/53000978475) thành công riêng.
+
+| Nhóm | Đạt | Phạm vi |
+|---|---:|---|
+| Engine | 9/9 | Chia bài theo seed, bảo toàn thẻ, bộ tùy chỉnh, vai bí mật, bot, đồng phiếu, Thợ săn và Thợ thuộc da |
+| Scaffold | 2/2 | Tạo workspace và từ chối đầu vào không hợp lệ |
+| Đồng hồ độc lập | 3/3 | Thời lượng, tạm dừng, hết hạn của mô-đun đồng hồ riêng |
+| Phòng | 5/5 | Ready, dữ liệu riêng, tiếp quản ở 120 giây, thời lượng đêm, chat và phiếu kín |
+| Registry | 5/5 | Route, liên kết cũ, RNG, phân tách Local và Online |
+| Socket.IO | 8/8 | Một ván cho từng số người từ 3 đến 10, gồm kết quả và chơi lại |
+| **Tổng** | **32/32** | Build web thành công riêng, không cộng vào số ca |
+
+[Ca Socket.IO](../apps/server/test/the-last-moon-socket.test.mjs) mở các kết nối WebSocket độc lập tới server trên loopback, dùng đồng hồ giả lập. Ván ba người kiểm tra chat và không phát sự kiện cho người khác khi khóa phiếu. Với 4–10 người, ngắt một ghế sau 5 giây đầu đêm, nối lại sau 60 giây và xác nhận còn đúng 10 giây. Sau đó thử gửi lại phiếu, so sánh góc nhìn ghế khác, bỏ phiếu vòng tròn và đối chiếu kết quả tất cả máy. Khi chơi lại, đủ ghế và mọi người đều chưa sẵn sàng.
+
+Ca hết hạn của đồng hồ độc lập chỉ kiểm tra callback. Quy tắc thực tế do [phòng Online](../apps/server/src/the-last-moon-rooms.mjs) điều khiển. Bot tiếp quản sau 120 giây. Đây cũng là lý do cần kiểm tra riêng đường truyền qua Internet.
+
+## Giao diện và các mục chưa nghiệm thu
+
+Đã quan sát trên Production ở 1363 × 936 trong Phase 7.9. Local 7 người và 3 bot hiển thị 10 ghế, ba bài giữa, vai riêng và nút xác nhận. Sau khi xác nhận và chuyền máy, màn hình chỉ hiện người tiếp theo. Chưa xác minh trọn ván bằng trình duyệt.
+
+| Còn mở | Điều kiện ghi nhận đạt |
+|---|---|
+| Mobile 390 px và desktop 1440 px | Chạy trọn ván Local ở hai ngôn ngữ, chọn và đổi mục tiêu, không tràn khung, che khi mất focus, xem lại bàn và chơi lại |
+| Online qua Internet | Phòng thử riêng, thiết bị độc lập, link mời, tải lại, thay phiên, chuyển chủ phòng, tạm dừng, bot tiếp quản và nhận lại ghế. Không lộ vai hoặc phiếu qua UI |
+| Trải nghiệm | Kiểm tra bàn phím, focus, giảm chuyển động, giọng đọc thực tế, tắt tiếng, nội dung riêng tư và hồ sơ nguồn tài sản |
+| Hồi quy rộng | Ghi kết quả riêng cho hai lệnh framework-gate fast và simulations trên môi trường cô lập. CI của hai game chưa bao phủ toàn bộ Hub |
+| Cân bằng | Theo dõi bộ mặc định và bot qua các ván chơi có ghi số ghế, phiên bản và tình huống. Không suy luận cân bằng từ việc test qua |
+
+Khi bổ sung bằng chứng, ghi ngày, SHA, thiết bị, thao tác, kết quả kỳ vọng và thực tế. Không đính kèm token hay dữ liệu riêng của người chơi.
+
+## Vận hành và khôi phục
+
+Phòng nằm trong bộ nhớ tiến trình Render. Khởi động lại sẽ làm mất phòng. Không có lịch sử trận hoặc khôi phục xuyên lần restart. Không có migration trong Phase 8.0. Không khởi động lại server để khắc phục lỗi giao diện.
+
+Nếu có lỗi web chặn chơi, đối chiếu bản [8150f54](https://github.com/munmeow/boardgame-hub/commit/8150f549cb1a09efd589431c576692861999b6e9) · `dpl_4f9P7JFYmhfe7HfqW8f8uJuUi3pV` trước khi phục hồi alias. Xác minh lại Hub, route Local, lời mời Online và kết quả phòng thử sau khi phục hồi. Với lỗi server, ghi nhận ảnh hưởng tới phòng đang hoạt động và kiểm tra tương thích giao thức trước khi thay phiên bản.

@@ -1,25 +1,28 @@
 # Development Progress — The Last Moon
 
 Last updated: 2026-12-31 | Owner: munmeow | Game ID: the-last-moon
-Branch: main | Scope: OPEN | Latest increment: Phase 7.9 (responsive gameplay and controls)
+Branch: main | Phase 8.0 · Production | Phạm vi tính năng v1 đã triển khai · Nghiệm thu một phần
+
 Playbook: [v2.0](new-game-playbook.md) · [GDD](the-last-moon.md) · [Guide](the-last-moon-how-to-play.md) · [Test & Release](the-last-moon-test-release.md)
-Source baseline before this increment: f1011329598b54178d5bb6777a7fbe5539355d37. Playbook copied from main without merging game code.
 
-| Phase | Code | Deployment | QA |
-|---|---|---|---|
-| Product/GDD | IMPLEMENTED (core scope; remaining technical decisions open) | N/A | NOT_RUN |
-| Scaffold | IMPLEMENTED | N/A | NOT_RUN |
-| Engine | Existing implementation; no rule changes in this increment | N/A | NOT_RUN |
-| Demo UI | IN_PROGRESS | NOT_DEPLOYED (this increment not yet verified) | NOT_RUN |
-| Online | IN_PROGRESS | NOT_DEPLOYED (this increment not yet verified) | NOT_RUN |
-| Experience | IN_PROGRESS | NOT_DEPLOYED (this increment not yet verified) | NOT_RUN |
-| Preview/QA | IN_PROGRESS | NOT_DEPLOYED (this increment not yet verified) | NOT_RUN |
-| Production | NOT_STARTED | NOT_DEPLOYED | NOT_RUN |
-| Handover | NOT_STARTED | N/A | NOT_RUN |
+## Phase 8.0 — Bàn giao ngày 31/12/2026
 
-Deployment state describes this increment only; existing historical deployment readiness must be recorded separately from branch code. No manual tests/builds run in this increment. CI remains unchanged.
+| Phạm vi | Trạng thái | Bằng chứng |
+|---|---|---|
+| Local, bot và chuyền máy | Đã triển khai | Kiểm tra một phần màn hình 10 ghế trên desktop |
+| Online | Đã triển khai | Socket.IO từ 3 đến 10 ghế trên server CI cô lập |
+| UI song ngữ và hướng dẫn | Đã triển khai | [Hướng dẫn](the-last-moon-how-to-play.md), còn kiểm tra thiết bị |
+| Production | Vercel READY · Render live | Web `84a1449`, server `570c5d3` |
+| Kiểm thử tự động | 32/32 đạt | [The Last Moon Engine](https://github.com/munmeow/boardgame-hub/actions/runs/53000978368) tại `f92c3c7` |
+| Nghiệm thu tổng thể | PARTIAL | [Các mục còn mở và phương án phục hồi](the-last-moon-test-release.md) |
 
-## Increment
+Đợt này bổ sung bảy ca Socket.IO vào bộ kiểm thử hiện có và cập nhật tài liệu. Không thay đổi bản chạy, luật, giao thức hoặc chính sách lưu trữ. Ưu tiên bảo trì là xử lý lỗi có thể tái hiện và hoàn thành những mục nghiệm thu còn mở. Không tự thêm chế độ hoặc đổi luật khi xử lý phản hồi.
+
+## Nhật ký trước Phase 8.0
+
+Các trạng thái dưới đây mô tả từng thời điểm triển khai. Bảng trên và hồ sơ nghiệm thu ghi nhận bản hiện hành.
+
+### Increment
 - Shared framework result presentation, private action notification, EN/VI language selection without reconnecting, reconnect status and retry, seated-player connection/takeover indicators, narrator respects shared sound/volume, mobile layout.
 - Library online onboarding guide; does not replace full design/rule documentation.
 - Waiting room: edit applied deck or clear draft, remove expired disconnected seats, reset configured deck and readiness when membership changes.
@@ -27,38 +30,38 @@ Deployment state describes this increment only; existing historical deployment r
 - The Last Moon uses its existing in-memory room store; server restarts cannot restore rooms. Do not claim durable reconnect through restart. Browser reconnection to the same running process is a separate capability.
 - Next: establish compatible isolated Preview frontend/backend baselines; review original game design, privacy, edge cases, and release gates. No production release until separately approved.
 
-## Evidence
+### Evidence
 Code paths in this increment: `apps/web/src/app/games/the-last-moon/`, the scoped library entry in `App.tsx`, `apps/server/src/the-last-moon-rooms.mjs`. Release and QA evidence pending.
 
-## Local Pass & Play increment — 2026-12-31
+### Local Pass & Play increment — 2026-12-31
 Owner expanded scope to Local + Online with local bots. Local route uses the existing engine and private player projections, with 3–10 configurable seats (at least one human), basic bot policy, default deck, shared results, rematch and exit. Night and private confirmations advance by explicit handoffs instead of the online deadline. Each human receives a neutral handoff, even if no action is available. Local group discussion has no time limit and no integrated bot chat. Private UI is unmounted during handoffs and when the tab loses focus; no game state is stored on disk. Shared-device trust is required: client memory/DevTools and shoulder-surfing cannot be secured like independent online sessions. No engine rules or Online server changes. New increment QA: NOT_RUN; deployment UNVERIFIED until pipeline evidence. Local custom-deck editing and more advanced bot policies are not included in this increment.
 
-## Local setup and guide follow-up — 2026-12-31
+### Local setup and guide follow-up — 2026-12-31
 Vercel deployment for fix `ebe0cd5` was READY; this is build evidence only, not gameplay QA. Added seat presets for solo/multiplayer/mixed play, custom deck editor using existing engine inventory/validation, rematch preserves the selected deck, explicit handoff progress and confirmation, and Local/Online onboarding tabs. Changing seat count resets the deck to a valid default. No new gameplay rules, bot policy changes or online server changes. New deployment and manual QA remain unverified.
 
-## Production release — 2026-12-31
+### Production release — 2026-12-31
 Owner requested direct Production releases starting with this increment. Merge the existing game branch into current main without undoing other games' shared framework updates. Preview frontend SHA `7c06ca50e5e109016e18d1afc6737fcd69624258` was READY. Include the existing engine in the Render build chain and retain automated gates. Production frontend/backend deployment evidence is pending; no manual gameplay QA requested or run. No further preview branch required for subsequent owner-requested Production updates. Room state is still in-memory for The Last Moon; a server restart can interrupt active matches.
 
-## Phase 7.1–7.2 — Responsive board and Pass & Play
+### Phase 7.1–7.2 — Responsive board and Pass & Play
 2026-12-31: Compact board with a separate private/interaction column, scaled cards on small screens, accessible target names, explicit selection count and clear action, horizontally scrollable private observations, and focus restoration on the handoff screen. Private UI hides on page background, blur or Escape. No rules, bot policy or server changes. Production frontend release requested; backend remains on the compatible live version. No manual tests performed. Layout and privacy behavior need player acceptance.
 
-## Phase 7.3 — Local Bot discussion — 2026-12-31
+### Phase 7.3 — Local Bot discussion — 2026-12-31
 Implemented a rule-based public discussion panel before private confirmations, with opening remarks, questions directed to one or all bots, candidate opinions and confidence replies. Each discussion profile receives only its own engine projection; no raw private data, other seat views or final results are used in its answer generation. Dialogue and generated profiles are ephemeral; questions use predefined choices, not a free-text language model. No changes to the existing voting policy, room server or rules. Online takeover bots do not impersonate disconnected humans in chat. Production frontend release requested; manual gameplay QA not run.
 
-## Phase 7.4 — Presentation and narration — 2026-12-31
+### Phase 7.4 — Presentation and narration — 2026-12-31
 Added shared browser speech controls (opt-in, replay, language-matched installed voice, global audio/volume, cancellation when hidden), public phase sound cues, and phase/selection animations using shared motion speed and reduced-motion preference. Local speech announces public phases only (never seat, role, private selection or handoff); no private-action sounds or animations delaying state. Online slot durations unchanged. Speech availability depends on browser/device voices. No audio asset or gameplay rules changed. Production frontend release; no manual tests run.
 
-## Phase 7.5 — Final results and visual recap — 2026-12-31
+### Phase 7.5 — Final results and visual recap — 2026-12-31
 Reused MatchResults and ResultsActions for a compact, bilingual winner announcement, preserving View board and host-controlled rematch. Added a final-only recap showing initial and final roles, recorded swaps, eliminated status, individual votes and received vote counts, plus center card transitions. Winner flags and elimination always come from the authoritative final projection; vote counting is presentation only. No new rule inference, rank or win-reason calculation, no match archival. Local and online use the same components; private panel is hidden after the public result. No backend or other-game changes. Production frontend release; manual QA not run.
 
-## Phase 7.6 — Private role guidance and selection review — 2026-12-31
+### Phase 7.6 — Private role guidance and selection review — 2026-12-31
 Local and Online share bilingual hints for all eleven starting roles. Active night prompts use only the viewer’s projected peers and peek permission. The lone wolf can explicitly decline the peek. Selection review lists player names or center positions and required counts before submitting a night action or vote. Only the original role is labelled as such. No engine, timing, bot, transport or backend changes. Manual gameplay QA not run.
 
-## Phase 7.7 — Online lobby and reconnect — 2026-12-31
+### Phase 7.7 — Online lobby and reconnect — 2026-12-31
 Show connected ready seats, minimum players, host guidance, missing members and takeover status in VI/EN. The 120-second grace period is a policy label because snapshots do not include disconnect timestamps. During a local network interruption the online board unmounts until the shared connection confirms a resumed snapshot. Unsubmitted targets and chat drafts clear. Retry reconnects only. Replaced sessions direct players to the active tab. The existing server remains responsible for pausing, role timing, host transfer and takeover. No backend, shared transport, rules or Local changes. Manual multiplayer QA not run.
 
-## Phase 7.8 — Bilingual How to Play — 2026-12-31
+### Phase 7.8 — Bilingual How to Play — 2026-12-31
 The Hub guide now opens on a quick start, with illustrated role order, voting and victory examples, Local handoffs and Online timing/recovery. The guide and private prompts share role instructions. Reconciled the written guide with implemented takeover and final-role rules. No gameplay, server or protocol changes. Manual browser and multiplayer QA not run.
 
-## Phase 7.9 — Responsive gameplay and controls — 2026-12-31
+### Phase 7.9 — Responsive gameplay and controls — 2026-12-31
 Compact face-down seats on phones and tablets, expanded mobile selection hit areas with check marks, and role guidance above the targets. On small screens reveal and discussion prioritize private information and chat. Vote hides the inactive center cards. Wide layouts balance player rows, preserve visible card labels and highlight enabled primary actions. Updated deck steppers, chat input, handoff controls and narrow recap layout. No engine, online protocol or other game changes. Full multiplayer and multi-viewport acceptance pending.

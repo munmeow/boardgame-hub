@@ -304,3 +304,7 @@ Bài học áp dụng cho game mới:
 4. Đảm bảo README, GDD, How to Play và release note phản ánh bản đã phát hành, ghi chính xác commit, frontend/backend, phạm vi hỗ trợ, giới hạn và những gì chưa kiểm chứng.
 5. Phân biệt **hoàn thành code / phát hành / nghiệm thu**: user đóng scope Gemstone, không đồng nghĩa mọi QA trên bản cuối đều xanh. Chưa chạy lại QA toàn bộ sau các thay đổi cuối; ghi rõ thay vì đánh dấu đạt mọi gate. Chỉ thực hiện kiểm thử mới khi chủ dự án yêu cầu theo workflow hiện tại.
 6. Chỉ bắt đầu game mới trên preview riêng với backend phù hợp; không trộn feature chưa duyệt vào Production. Tài liệu project mới có thể tham khảo cấu trúc này nhưng không sao chép dữ liệu, thiết kế đặc thù hay asset game khác.
+
+## Bài học bàn giao từ The Last Moon
+
+Tham khảo [hồ sơ Phase 8.0](the-last-moon-test-release.md) khi game có vai trò bí mật, nhiều người quyết định cùng lúc hoặc chuyền thiết bị. Kiểm tra cả dữ liệu mỗi ghế nhận được lẫn sự kiện mà các ghế khác có thể quan sát. Với pha có đồng hồ, ngắt kết nối giữa pha và đo thời gian còn lại khi trở lại. Tách ba loại bằng chứng gồm ván chạy bằng engine, ván qua socket cô lập và trải nghiệm thật trên trình duyệt. Ghi rõ vòng đời phòng trên server trước khi hứa khôi phục sau khi khởi động lại.

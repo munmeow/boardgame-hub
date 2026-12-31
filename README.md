@@ -28,7 +28,7 @@ The development web and server use ports 5173 and 3001 by default. For an isolat
 
 - **[Gemstone Dynasty — phát triển hoàn thành, Production](docs/astral-dominion.md)** — luật/chế độ đã chốt, mốc release 2026-12-31, bằng chứng kiểm thử và backlog bảo trì. Hoàn thành scope không thay thế kiểm thử lại bản cuối.
 
-- **[The Last Moon — Production release requested](docs/the-last-moon-progress.md)** — Local Pass & Play, basic Bots and Online; deployment and QA tracked independently.
+- **[The Last Moon — Phase 8.0 · Production](docs/the-last-moon-progress.md)** — Local Pass & Play, bot và Online. [Hồ sơ nghiệm thu](docs/the-last-moon-test-release.md) gồm kết quả CI, các kiểm tra còn mở và phương án phục hồi.
 
 ## Framework V2
 
