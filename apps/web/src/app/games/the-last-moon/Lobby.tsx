@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {defaultDeck,inventory,validateDeck} from '@boardgame-hub/the-last-moon';
+import {defaultOnlineDeck,inventory,validateOnlineDeck,canEditOnlineDeck} from '@boardgame-hub/the-last-moon';
 import {RoomEntry} from '../../online/RoomEntry';
 import {OnlineLobbyFrame} from '../../online/OnlineLobbyFrame';
 import {readNickname} from '../../PlayerProfile';
@@ -29,16 +29,16 @@ export function MoonLobby({connection,locale='vi',inviteCode='',onLocaleChange}:
   {sessionReplaced?null:!room?<div className="moon-entry"><RoomEntry privateOnly language={locale} name={name} onName={setName} code={code} onCode={setCode} visibility="private" onVisibility={()=>{}} codeLength={6} maxSeats={10} connected={connected} disabled={disabled} rooms={[]} onCreate={()=>request('create',{name:name.trim(),visibility:'private'})} onJoin={roomCode=>request('join',{name:name.trim(),code:roomCode})} extra={<p className="moon-entry-note">{t('3–10 người chơi · Chia sẻ mã phòng hoặc liên kết mời với bạn bè.','3–10 players · Share a room code or invite link with friends.')}</p>}/></div>:<MoonWaiting key={room.code+':'+room.members.map(m=>m.id).sort().join(',')+':'+(room.deck?.join(',')??'default')} room={room} connection={connection} locale={locale}/>}
  </OnlineLobbyFrame>;
 }
-function DeckGrid({deck,editing=false,disabled=false,target,locale,onChange}:{deck:readonly Role[];editing?:boolean;disabled?:boolean;target:number;locale:MoonLocale;onChange?:(deck:Role[])=>void}){
+function DeckGrid({deck,editing=false,disabled=false,playerCount,locale,onChange}:{deck:readonly Role[];editing?:boolean;disabled?:boolean;playerCount:number;locale:MoonLocale;onChange?:(deck:Role[])=>void}){
  const vi=locale==='vi',t=(a:string,b:string)=>vi?a:b;
  return <div className="moon-deck-grid">{roles.filter(role=>editing||occurrences(deck,role)>0).map(role=>{
   const count=occurrences(deck,role);
   return <article key={role} className="moon-deck-item" data-count={count}>
    <RoleCard role={role} locale={locale}/>
    <div className="moon-count">
-    {editing&&<button type="button" className="moon-secondary" disabled={disabled||count===0} aria-label={t('Bớt ','Remove ')+roleNames[role][vi?0:1]} onClick={()=>{const index=deck.indexOf(role);onChange?.(deck.filter((_,i)=>i!==index));}}>−</button>}
+    {editing&&<button type="button" className="moon-secondary" disabled={disabled||!canEditOnlineDeck(playerCount,deck,role,-1)} aria-label={t('Bớt ','Remove ')+roleNames[role][vi?0:1]} onClick={()=>{const index=deck.indexOf(role);onChange?.(deck.filter((_,i)=>i!==index));}}>−</button>}
     <strong aria-label={roleNames[role][vi?0:1]+': '+count}>{editing?count:'×'+count}</strong>
-    {editing&&<button type="button" className="moon-secondary" disabled={disabled||count>=inventory[role]||deck.length>=target} aria-label={t('Thêm ','Add ')+roleNames[role][vi?0:1]} onClick={()=>onChange?.([...deck,role])}>+</button>}
+    {editing&&<button type="button" className="moon-secondary" disabled={disabled||!canEditOnlineDeck(playerCount,deck,role,1)} aria-label={t('Thêm ','Add ')+roleNames[role][vi?0:1]} onClick={()=>onChange?.([...deck,role])}>+</button>}
    </div>
   </article>;
  })}</div>;
@@ -48,10 +48,10 @@ function MoonWaiting({room,connection,locale}:{room:MoonRoom;connection:Connecti
  const {connected,busy,request}=connection,disabled=!connected||busy;
  const me=room.members.find(m=>m.id===room.self),host=room.host===room.self;
  const enough=room.members.length>=3,playerCount=Math.max(3,room.members.length),target=playerCount+3;
- const preset=defaultDeck(playerCount),applied=room.deck??preset,custom=!sameDeck(applied,preset);
+ const preset=defaultOnlineDeck(playerCount),applied=room.deck??preset,custom=!sameDeck(applied,preset);
  const [draft,setDraft]=useState<Role[]|null>(null);
  const editing=host&&draft!==null,shown=host&&draft!==null?draft:applied;
- const valid=enough&&validateDeck(playerCount,shown);
+ const valid=enough&&validateOnlineDeck(playerCount,shown);
  const ready=room.members.every(m=>m.ready&&m.connected);
  const changed=editing&&!sameDeck(shown,applied);
  const canStart=!disabled&&host&&valid&&ready&&!changed;
@@ -61,6 +61,7 @@ function MoonWaiting({room,connection,locale}:{room:MoonRoom;connection:Connecti
    !occurrences(shown,'werewolf')?t('Cần ít nhất 1 Ma sói.','Include at least 1 Werewolf.'):null,
    occurrences(shown,'mason')===1?t('Hội kín phải có đủ 2 lá hoặc bỏ cả hai.','Masons must appear as a pair or not at all.'):null,
    occurrences(shown,'insomniac')&&!occurrences(shown,'robber')&&!occurrences(shown,'troublemaker')?t('Kẻ mất ngủ cần Kẻ trộm hoặc Kẻ gây rối.','Insomniac requires Robber or Troublemaker.'):null,
+   playerCount===4&&shown.length===target&&!valid?t('Chỉ chấp nhận Classic, More Bluffing hoặc Solo-Wolf.','Only Classic, More Bluffing or Solo-Wolf is supported.'):null,
  ].filter(Boolean):[];
  return <div className="moon-waiting-layout">
   <WaitingRoom language={locale} hideEmptyNotice code={room.code} visibility="private" invitePath={'/games/the-last-moon/online/'+room.code} maxSeats={10}
@@ -74,13 +75,13 @@ function MoonWaiting({room,connection,locale}:{room:MoonRoom;connection:Connecti
   </WaitingRoom>
   <section className="bgh-room-card moon-deck-panel" aria-label={t('Bộ nhân vật','Role deck')}>
    <header className="moon-deck-heading"><div><h2>{t('Bộ nhân vật','Role deck')}</h2><small>{editing?t('Bản chỉnh sửa chưa áp dụng','Unsaved deck changes'):custom?t('Bộ tùy chỉnh','Custom deck'):t('Bộ mặc định','Default deck')}</small></div><strong className="moon-deck-size" data-valid={valid} aria-live="polite">{shown.length}/{target}</strong></header>
-   {!enough&&<p className="moon-entry-note">{t('Xem trước bộ bài cho 3 người. Có thể tùy chỉnh khi đủ người chơi.','Preview for 3 players. Editing unlocks when enough players join.')}</p>}
+   {!enough&&<p className="moon-entry-note">{t('Xem trước bộ bài cố định cho 3 người. Tùy chỉnh từ 4 người.','Preview of the fixed three-player deck. Editing unlocks at four players.')}</p>}
    {host&&<div className="moon-deck-tabs">
     <button type="button" className="moon-secondary" disabled={disabled||!enough} aria-pressed={!editing&&!custom} onClick={()=>{if(!custom){setDraft(null);return;}setDraft([...preset]);}}>{t('Mặc định','Default')}</button>
     <button type="button" className="moon-secondary" disabled={disabled||!enough} aria-pressed={editing||custom} onClick={()=>setDraft(d=>d??[...applied])}>{t('Tùy chỉnh','Custom')}</button>
    </div>}
-   <DeckGrid deck={shown} editing={editing} disabled={disabled} target={target} locale={locale} onChange={setDraft}/>
-   {editing&&<><div className="moon-deck-validation" aria-live="polite">{errors.length>0?<ul>{errors.map(e=><li key={e}>{e}</li>)}</ul>:valid?<p>{t('Bộ bài hợp lệ.','Deck is valid.')}</p>:<p>{t('Bộ bài không hợp lệ.','Invalid deck.')}</p>}</div>
+   <DeckGrid deck={shown} editing={editing} disabled={disabled} playerCount={playerCount} locale={locale} onChange={setDraft}/>
+   {editing&&<><div className="moon-deck-validation" aria-live="polite">{errors.length>0?<ul>{errors.map(e=><li key={e}>{e}</li>)}</ul>:valid?<p>{playerCount===3?t('Bộ bài 3 người cố định.','Fixed three-player deck.'):t('Bộ bài hợp lệ.','Deck is valid.')}</p>:<p>{t('Bộ bài không hợp lệ.','Invalid deck.')}</p>}</div>
     <div className="bgh-room-actions moon-deck-actions">
      <button type="button" className="moon-secondary" disabled={disabled} onClick={()=>setDraft(null)}>{t('Hủy chỉnh sửa','Cancel')}</button>
      <button type="button" className="moon-secondary" disabled={disabled} onClick={()=>setDraft([...preset])}>{t('Khôi phục mặc định','Reset default')}</button>

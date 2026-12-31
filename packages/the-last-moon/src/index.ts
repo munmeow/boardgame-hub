@@ -23,6 +23,39 @@ export function defaultDeck(n:number): Role[] {
   if(!validateDeck(n,deck)) throw new Error("Invalid player count");
   return deck;
 }
+
+/** Lobby-only policy. Keep the shared engine and Local deck rules unchanged. */
+const onlineFourDecks: readonly (readonly Role[])[] = [
+  ["werewolf","werewolf","seer","robber","troublemaker","villager","villager"],
+  ["werewolf","werewolf","seer","robber","troublemaker","tanner","drunk"],
+  ["werewolf","minion","seer","robber","troublemaker","insomniac","tanner"],
+];
+const roleKeys=Object.keys(inventory) as Role[];
+const countRole=(deck:readonly Role[],role:Role)=>deck.filter(r=>r===role).length;
+const containsDeck=(pool:readonly Role[],deck:readonly Role[])=>roleKeys.every(role=>countRole(deck,role)<=countRole(pool,role));
+export function defaultOnlineDeck(n:number): Role[] {
+  return n===4?[...onlineFourDecks[0]]:defaultDeck(n);
+}
+export function validateOnlineDeck(n:number,deck:readonly Role[]):boolean {
+  if(!validateDeck(n,deck))return false;
+  if(n===3)return containsDeck(defaultOnlineDeck(n),deck);
+  if(n===4)return onlineFourDecks.some(pool=>containsDeck(pool,deck));
+  return true;
+}
+/** A four-seat draft must remain a subset of a permitted pool, with all common roles retained. */
+export function canEditOnlineDeck(n:number,deck:readonly Role[],role:Role,delta:1|-1):boolean {
+  if(!Number.isInteger(n)||n<4||n>10||!Object.hasOwn(inventory,role)||!Array.isArray(deck))return false;
+  const count=countRole(deck,role);
+  if(delta===1&&(count>=inventory[role]||deck.length>=n+3))return false;
+  if(delta===-1&&count===0)return false;
+  if(delta!==1&&delta!==-1)return false;
+  if(n>=5)return true;
+  const next=delta===1?[...deck,role]:deck.filter((_,i)=>i!==deck.indexOf(role));
+  if(!next.every(r=>Object.hasOwn(inventory,r)))return false;
+  return roleKeys.every(r=>countRole(next,r)>=Math.min(...onlineFourDecks.map(pool=>countRole(pool,r)))) &&
+    onlineFourDecks.some(pool=>containsDeck(pool,next));
+}
+
 export function deal(players:readonly PlayerSpec[],rng:RNG,deck:readonly Role[]=defaultDeck(players.length)){
   if(!validateDeck(players.length,deck)||players.some(p=>!p.id||p.bot!==undefined)||new Set(players.map(p=>p.id)).size!==players.length) throw new Error("Invalid setup");
   const cards=deck.map((role,i)=>({id:i,role}));

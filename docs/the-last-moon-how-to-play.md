@@ -60,7 +60,7 @@
 
 ### Online
 
-**Phòng riêng** — Mỗi người dùng thiết bị riêng. Tạo phòng và gửi liên kết hoặc mã 6 ký tự. Chốt bộ bài, rồi tất cả kể cả chủ phòng chọn Sẵn sàng. Chủ phòng bắt đầu ván.
+**Phòng riêng** — Mỗi người dùng thiết bị riêng. Tạo phòng và gửi liên kết hoặc mã 6 ký tự. Phòng 3 người có bộ cố định; phòng 4 người chỉ dùng Classic, More Bluffing hoặc Solo-Wolf (đổi bằng nút +/− hiện tại); từ 5 người có thể tùy chỉnh theo luật. Chốt bộ bài, rồi tất cả kể cả chủ phòng chọn Sẵn sàng. Chủ phòng bắt đầu ván.
 
 **Hai đồng hồ** — Số ở giữa là số giây còn lại của lượt. Đồng hồ kim bên phải mô phỏng từ 22:00 đến 06:00. Khi ván tạm dừng, cả hai đồng hồ cùng dừng.
 
@@ -132,7 +132,7 @@ The first eight roles wake in this order if included in the deck. The last three
 
 ### Online
 
-**Private room** — Use separate devices. Create a room and share the link or six-character code. Set the deck, then everyone including the host marks ready. The host starts the game.
+**Private room** — Use separate devices. Create a room and share the link or six-character code. Three seats use a fixed deck; four seats use Classic, More Bluffing or Solo-Wolf via the existing +/- controls; five or more allow legal free customization. Set the deck, then everyone including the host marks ready. The host starts the game.
 
 **Two clocks** — The center shows seconds left in the current slot. The analog clock on the right runs from 22:00 to 06:00. Both freeze when play pauses.
 

@@ -78,3 +78,6 @@ Implemented same-revision clock refresh for active public cues (Last Moon only),
 
 ### Phase 9.1 — Online acceptance and concurrency fix — 2027-01-01
 Production browser acceptance found simultaneous recognition and discussion confirmations could be rejected due to another seat's public revision. Accept only valid, same-match, same-phase independent confirmations from the current seat; all private night and vote actions retain strict revision checks. Bot takeover uses the same private revision policy as human actions. Added targeted room and Socket.IO regression tests and a reproducible exhaustive deck-composition acceptance script. See the detailed test-release record. No rules, Local UI, bot decision policy or other games changed.
+
+### Phase 9.2 — Restricted Online deck setup — 2027-01-01
+Owner supplied one fixed three-player deck and three permitted four-player pools (Classic default, More Bluffing, Solo-Wolf). Reused current +/- controls and existing Apply validation, no new UI layout. Four-player draft buttons permit only transitions toward one of the approved pools; the server rejects all other configurations. Five to ten players keep the existing customization rules. Local and core engine untouched. Acceptance simulation now samples only eligible server configurations while retaining the exhaustive shared-engine matrix.

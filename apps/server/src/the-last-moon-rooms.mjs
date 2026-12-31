@@ -2,7 +2,7 @@ import {randomBytes,randomInt} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import {registerSeatSocket} from './room-seat-socket.mjs';
 import {PersistentSeatRooms} from './room-lifecycle.mjs';
-import {engine,createEngine,validateDeck,defaultDeck,nightSchedule,closeNightSlot,botAction} from '../../../packages/the-last-moon/dist/index.js';
+import {engine,createEngine,validateOnlineDeck,defaultOnlineDeck,nightSchedule,closeNightSlot,botAction} from '../../../packages/the-last-moon/dist/index.js';
 import {nightCue,actionMs,nightTimeline} from './the-last-moon-narration.mjs';
 const rng=()=>randomInt(0,2**32)/2**32;
 export class LastMoonRooms extends PersistentSeatRooms {
@@ -18,10 +18,11 @@ export class LastMoonRooms extends PersistentSeatRooms {
  join(r,name,socket){const m=super.join(r,name,socket);r.deck=null;r.members.forEach(x=>x.ready=false);return m;}
  disconnect(r,m,leave=false,now=this.now()){this.pump(r);super.disconnect(r,m,leave,now);if(leave&&!r.game){r.deck=null;r.members.forEach(x=>x.ready=false);}this.pump(r);}
  resume(r,token,socket){this.pump(r);const result=super.resume(r,token,socket);this.pump(r);return result;}
- configure(r,m,deck){this.host(r,m);if(r.game||!validateDeck(r.members.length,deck))throw Error('Invalid deck');r.deck=[...deck];r.members.forEach(x=>x.ready=false);this.touch(r);}
+ configure(r,m,deck){this.host(r,m);if(r.game||!validateOnlineDeck(r.members.length,deck))throw Error('Invalid deck');r.deck=[...deck];r.members.forEach(x=>x.ready=false);this.touch(r);}
  start(r,m){
   this.assertStartable(r,m);if(r.members.length<3||r.members.some(x=>!x.ready))throw Error('Waiting for ready players');
-  const deck=r.deck??defaultDeck(r.members.length);
+  const deck=r.deck??defaultOnlineDeck(r.members.length);
+  if(!validateOnlineDeck(r.members.length,deck))throw Error('Invalid deck');
   r.game=createEngine(deck).setup(r.members.map(({id,name})=>({id,name})),rng);r.match++;r.chat=[];r.deadline=null;r.remaining=null;r.narration=null;r.introVariant=randomInt(1,6);r.dawnVariant=randomInt(1,6);this.touch(r);r.phaseStartRevision=r.revision;
  }
  rematch(r,m){this.host(r,m);if(r.game?.phase!=='finished')throw Error('Match not finished');r.members=r.members.filter(x=>!x.left);r.members.forEach(x=>x.ready=false);r.game=null;r.chat=[];r.deck=null;r.deadline=null;r.remaining=null;r.narration=null;r.introVariant=randomInt(1,6);r.dawnVariant=randomInt(1,6);this.touch(r);}

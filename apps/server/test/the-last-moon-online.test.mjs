@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {LastMoonRooms} from '../src/the-last-moon-rooms.mjs';
-import {engine} from '../../../packages/the-last-moon/dist/index.js';
+import {engine,defaultOnlineDeck,validateOnlineDeck} from '../../../packages/the-last-moon/dist/index.js';
 function fixture(){
  let time=0;const store=new LastMoonRooms({now:()=>time});
  const {r,m}=store.create('A','a');
@@ -13,7 +13,8 @@ test('private room, host configuration, readiness and projection',()=>{
  assert.match(r.code,/^[A-F0-9]{6}$/);
  assert.throws(()=>store.start(r,m));
  assert.throws(()=>store.configure(r,b,['werewolf','seer','robber','villager','villager','villager']));
- store.configure(r,m,['werewolf','seer','robber','villager','villager','villager']);
+ assert.throws(()=>store.configure(r,m,['werewolf','seer','robber','villager','villager','villager']));
+ store.configure(r,m,defaultOnlineDeck(3));
  for(const x of [m,b,c])store.ready(r,x,true);
  store.start(r,m);
  const view=store.view(r,b);
@@ -115,4 +116,25 @@ test('takeover bot private ballot does not advance other seats revision',()=>{
  store.pump(r);
  assert.equal(r.game.phase,'vote');assert.notEqual(r.game.votes[1],null);
  assert.deepEqual(store.view(r,m),before);
+});
+
+test('online room enforces the fixed three-seat deck and three four-seat pools',()=>{
+ const {store,r,m}=fixture();
+ const classic=['werewolf','werewolf','seer','robber','troublemaker','villager','villager'];
+ const bluff=['werewolf','werewolf','seer','robber','troublemaker','tanner','drunk'];
+ const solo=['werewolf','minion','seer','robber','troublemaker','insomniac','tanner'];
+ const invalid=['werewolf','werewolf','seer','robber','troublemaker','villager','minion'];
+ assert.throws(()=>store.configure(r,m,['werewolf','werewolf','seer','robber','villager','villager']));
+ store.configure(r,m,defaultOnlineDeck(3));
+ store.join(r,'D','d');
+ assert.equal(r.deck,null);
+ assert.deepEqual(defaultOnlineDeck(4),classic);
+ for(const deck of [classic,bluff,solo]){store.configure(r,m,deck);assert.deepEqual(r.deck,deck);}
+ assert.throws(()=>store.configure(r,m,invalid));
+ assert.deepEqual(r.deck,solo);
+ store.join(r,'E','e');
+ assert.equal(r.deck,null);
+ assert.ok(validateOnlineDeck(5,[...invalid,'villager']));
+ store.configure(r,m,[...invalid,'villager']);
+ store.close();
 });

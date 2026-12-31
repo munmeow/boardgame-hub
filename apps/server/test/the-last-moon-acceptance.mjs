@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {inventory,validateDeck,createEngine,closeNightSlot,nightSchedule,botAction,resolveVotes} from '../../../packages/the-last-moon/dist/index.js';
+import {inventory,validateDeck,validateOnlineDeck,createEngine,closeNightSlot,nightSchedule,botAction,resolveVotes} from '../../../packages/the-last-moon/dist/index.js';
 import {LastMoonRooms} from '../src/the-last-moon-rooms.mjs';
 import {nightCue,actionMs,voiceLengths} from '../src/the-last-moon-narration.mjs';
 const rand=seed=>{let x=seed>>>0;return()=>((x=Math.imul(x,1664525)+1013904223|0)>>>0)/4294967296;};
@@ -81,7 +81,7 @@ for(const [di,deck] of decks.entries()){
 console.log(JSON.stringify({decks:decks.length,deckCount,matches,privateProjectionChecks:checks,actions,activeRoles:[...coverage],roleSeats},null,2));
 let serverMatches=0,pauseChecks=0,stages=0;
 for(let n=3;n<=10;n++){
- const candidates=decks.filter(d=>d.length===n+3);
+ const candidates=decks.filter(d=>d.length===n+3&&validateOnlineDeck(n,d));
  for(let i=0;i<25;i++){
   const deck=candidates[Math.floor(i*(candidates.length-1)/24)],rng=rand(n*100+i);let now=0;
   const store=new LastMoonRooms({now:()=>now});const {r,m}=store.create('QA0','s0');
