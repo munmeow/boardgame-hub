@@ -7,11 +7,11 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "predev": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic && npm run build:gemstone",
+    "predev": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic && npm run build:gemstone && npm run build -w @boardgame-hub/the-last-moon",
     "dev": "node --watch src/index.mjs",
-    "prestart": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic && npm run build:gemstone",
+    "prestart": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic && npm run build:gemstone && npm run build -w @boardgame-hub/the-last-moon",
     "start": "node src/index.mjs",
-    "pretest": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic && npm run build:gemstone",
+    "pretest": "npm run build -w @boardgame-hub/abyss-relay && npm run build -w @boardgame-hub/salt-pepper-lime && npm run build:rail && npm run build:mosaic && npm run build:gemstone && npm run build -w @boardgame-hub/the-last-moon",
     "test": "node --test test/*.test.mjs",
     "build:rail": "npm run build -w @boardgame-hub/rail-and-ticket",
     "test:rail": "node --test test/rail-online.test.mjs test/rail-integration.test.mjs",
