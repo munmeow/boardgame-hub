@@ -2,6 +2,8 @@ import type { PlayerSpec, RNG, GameEngine, DecisionWindow, ResultRow } from "@bo
 export const inventory = {werewolf:2,minion:1,mason:2,seer:1,robber:1,troublemaker:1,drunk:1,insomniac:1,hunter:1,tanner:1,villager:3} as const;
 export type Role = keyof typeof inventory;
 export const nightOrder = ["werewolf","minion","mason","seer","robber","troublemaker","drunk","insomniac"] as const;
+export const NIGHT_SLOT_MS = 15000;
+export const NIGHT_DURATION_MS = NIGHT_SLOT_MS * nightOrder.length;
 const preset: readonly Role[] = ["werewolf","werewolf","seer","robber","troublemaker","villager","minion","drunk","insomniac","hunter","tanner","villager","villager"];
 export function validateDeck(n:number, deck:readonly Role[]): boolean {
   if (!Number.isInteger(n)||n<3||n>10||!Array.isArray(deck)||deck.length!==n+3) return false;
@@ -70,13 +72,12 @@ function legal(s:State,id:string,input:unknown):input is Action{
  }
 }
 function progress(s:State):State{
- if(s.phase==="resolve"||s.phase==="finished"||active(s).length)return s;
+ if(s.phase==="night"||s.phase==="resolve"||s.phase==="finished"||active(s).length)return s;
  if(s.phase==="reveal"){s.phase="night";s.step=0;}
- else if(s.phase==="night"){s.step++;if(s.step===nightOrder.length)s.phase="discussion";}
  else if(s.phase==="discussion")s.phase="vote";
  else if(s.phase==="vote")s.phase="resolve";
  s.done=[];
- return s.phase==="night"?progress(s):s;
+ return s;
 }
 export function resolveVotes(roles:readonly Role[],votes:readonly number[]){
  const n=roles.length;
@@ -116,7 +117,7 @@ export function createEngine(deck?:readonly Role[]){
  }
  next.done.push(i);return progress(next);
  },
- advance(s){if(decision(s).kind!=="automatic")throw new Error("Not automatic");const next=structuredClone(s);if(next.phase==="resolve"){Object.assign(next,resolveVotes(next.players.map((_,i)=>roleAt(next,i)),next.votes.map(v=>v??-1)));next.phase="finished";return next;}return progress(next);},
+ advance(s){if(s.phase==="night")throw new Error("Night slots require server deadline");if(decision(s).kind!=="automatic")throw new Error("Not automatic");const next=structuredClone(s);if(next.phase==="resolve"){Object.assign(next,resolveVotes(next.players.map((_,i)=>roleAt(next,i)),next.votes.map(v=>v??-1)));next.phase="finished";return next;}return progress(next);},
  viewFor:project,
  results(s):ResultRow[]{return s.phase!=="finished"?[]:s.players.map((p,i)=>({playerId:p.id,score:s.winners.includes(i)?1:0,rank:s.winners.includes(i)?1:1+s.winners.length}));}
  };
@@ -133,3 +134,27 @@ function project(s:State,id:string){
  ...(finished?{originalRoles:[...s.original],finalRoles:s.positions.map((_,j)=>roleAt(s,j)),votes:[...s.votes],eliminated:[...s.eliminated],winners:[...s.winners],swaps:s.swaps.map(p=>[...p])}:{})};
 }
 export const engine=createEngine();
+
+/** Trusted server only. Call once per elapsed slot, never from a client action.
+ * The room scheduler owns monotonic deadlines and reconnect pauses. */
+export function closeNightSlot(s:State,rng:RNG):State {
+ if(s.phase!=="night")throw new Error("Not night");
+ let next=structuredClone(s);
+ const e=createEngine();
+ for(const i of active(next)){
+ const role=next.original[i];
+ let action:Action;
+ switch(role){
+ case "werewolf":action={type:"wolfAcknowledge"};break;
+ case "minion":action={type:"minionAcknowledge"};break;
+ case "mason":action={type:"masonAcknowledge"};break;
+ case "insomniac":action={type:"insomniacAcknowledge"};break;
+ case "drunk":{const value=rng();if(!Number.isFinite(value)||value<0||value>=1)throw new Error("Invalid RNG");action={type:"drunkSwap",center:Math.floor(value*3)};break;}
+ default:action={type:"skip"};
+ }
+ next=e.applyAction(next,next.players[i].id,action,rng);
+ }
+ next.step++;next.done=[];
+ if(next.step===nightOrder.length)next.phase="discussion";
+ return next;
+}
