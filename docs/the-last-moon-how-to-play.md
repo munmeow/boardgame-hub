@@ -43,3 +43,6 @@ After 120 seconds of reconnect grace, a disconnected seat is controlled by a bas
 ## Local Pass & Play (VI / EN)
 VI: Chọn 3–10 ghế gồm người thật hoặc bot cơ bản. Trên một thiết bị, xác nhận tên người nhận máy trước khi xem màn hình của mình. Hoàn tất thao tác, che màn hình rồi chuyển máy. Thảo luận trực tiếp, không giới hạn thời gian. Không có lịch sử trận; đóng trang sẽ mất trận Local.
 EN: Configure 3–10 human or basic-bot seats. On one device, confirm the named recipient before revealing their screen. Complete the action, hide the screen and pass the device. Discuss in person without a timer. No match history; closing the page loses the local match.
+
+VI: Có thể chọn bộ mặc định hoặc tùy chỉnh; nút Bắt đầu chỉ bật khi bộ hợp lệ. Đổi số ghế sẽ đưa bộ bài về mặc định. Khi chơi lại, giữ nguyên ghế và bộ bài đã chọn.
+EN: Select a default or custom deck; Start requires a valid deck. Changing the number of seats resets the deck to default. Rematch retains the chosen seats and deck.

@@ -72,3 +72,6 @@ After 120 seconds of reconnect grace, a disconnected seat is controlled by a bas
 
 ## Owner-approved scope update: Local Pass & Play — 2026-12-31
 Supersedes the Online-only scope. Local and Online share the existing engine. Local supports 3–10 configurable seats including basic bots and at least one human; bots use the existing private-view policy. Local uses trusted device memory only, neutral handoff screens, private action confirmation, hidden cards during device transfer and physical group discussion. Each human receives a private window per phase/slot regardless of eligibility. Local progression waits for explicit handoffs, not the Online 15-second deadline; online timing, reconnect and room policies are unchanged. No persistent match history. Default deck for the first local increment; local custom setup and richer bot dialogue are not in scope yet. Same-device privacy is UI-level only, not protection against developer tools or other people looking at the screen.
+
+## Local setup follow-up
+Local setup now supports default or customized deck via existing engine validation. Seat-count changes reset custom configuration; rematch preserves the applied deck and roster, with a fresh deal. The bot policy remains unchanged.

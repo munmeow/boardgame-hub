@@ -19,11 +19,29 @@ const steps={
  ['Results','Review the results and board after the match. The host can start a new match.']
  ]
 };
+const localSteps={
+ vi:[
+ ['Thiết lập ghế','Chọn từ 3 đến 10 ghế. Mỗi ghế có thể là người thật hoặc bot; cần ít nhất một người thật.'],
+ ['Chọn bộ bài','Giữ bộ mặc định hoặc điều chỉnh bộ bài trong giới hạn cho phép.'],
+ ['Chuyển thiết bị','Chỉ người được chỉ định xác nhận để mở màn hình của mình. Che thông tin trước khi chuyền máy.'],
+ ['Thao tác riêng','Thực hiện và xác nhận thao tác trên màn hình riêng; không có đồng hồ đếm ngược khi chuyền máy.'],
+ ['Thảo luận','Trao đổi trực tiếp với những người cùng chơi, sau đó xác nhận riêng từng ghế.'],
+ ['Kết quả','Xem kết quả chung, chơi lại với cùng thiết lập hoặc thoát trận.']
+ ],
+ en:[
+ ['Set up seats','Choose 3–10 seats. Each seat can be human or bot; at least one human is required.'],
+ ['Choose a deck','Keep the default deck or customize within the permitted limits.'],
+ ['Pass the device','Only the named player confirms to reveal their screen. Hide private information before passing the device.'],
+ ['Private actions','Complete and confirm actions privately; there is no handoff countdown.'],
+ ['Discuss','Talk together in person, then confirm privately at each seat.'],
+ ['Results','Review the shared results, play again with the same setup or leave.']
+ ]
+};
 export function MoonOnlineGuide(){
- const dialog=useRef<HTMLDialogElement>(null),[locale,setLocale]=useState<MoonLocale>('vi'),vi=locale==='vi',id='the-last-moon-online-guide';
- return <><button type="button" className="bgh-rules-link" aria-haspopup="dialog" aria-controls={id} onClick={()=>dialog.current?.showModal()}>Online guide</button>
+ const dialog=useRef<HTMLDialogElement>(null),[locale,setLocale]=useState<MoonLocale>('vi'),[mode,setMode]=useState<'local'|'online'>('local'),vi=locale==='vi',id='the-last-moon-online-guide';
+ return <><button type="button" className="bgh-rules-link" aria-haspopup="dialog" aria-controls={id} onClick={()=>dialog.current?.showModal()}>How to play</button>
  <dialog ref={dialog} id={id} className="bgh-rules bgh-library-guide" lang={locale} aria-labelledby={id+'-title'} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
- <header className="bgh-rules-header"><div><p className="bgh-eyebrow">THE LAST MOON</p><h2 id={id+'-title'}>{vi?'Hướng dẫn chơi online':'Online guide'}</h2></div><div className="bgh-guide-controls"><div className="bgh-guide-language" aria-label={vi?'Ngôn ngữ':'Language'}><button type="button" aria-pressed={!vi} onClick={()=>setLocale('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>setLocale('vi')}>VI</button></div><button type="button" className="bgh-rules-close" onClick={()=>dialog.current?.close()}>{vi?'Đóng':'Close'}</button></div></header>
- <div className="bgh-rules-body"><div className="bgh-rules-grid">{steps[locale].map(([title,detail])=><article className="bgh-rule" key={title}><header className="bgh-rule-heading"><h3>{title}</h3></header><div className="bgh-rule-detail"><p>{detail}</p></div></article>)}</div></div>
+ <header className="bgh-rules-header"><div><p className="bgh-eyebrow">THE LAST MOON</p><h2 id={id+'-title'}>{vi?'Hướng dẫn nhanh':'Quick guide'}</h2></div><div className="bgh-guide-controls"><div className="bgh-guide-language" aria-label={vi?'Ngôn ngữ':'Language'}><button type="button" aria-pressed={!vi} onClick={()=>setLocale('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>setLocale('vi')}>VI</button></div><button type="button" className="bgh-rules-close" onClick={()=>dialog.current?.close()}>{vi?'Đóng':'Close'}</button></div></header>
+ <div className="bgh-rules-body"><div className="tlm-guide-modes bgh-guide-language" aria-label={vi?"Chế độ":"Mode"}><button type="button" aria-pressed={mode==='local'} onClick={()=>setMode('local')}>Local</button><button type="button" aria-pressed={mode==='online'} onClick={()=>setMode('online')}>Online</button></div><div className="bgh-rules-grid">{(mode==='local'?localSteps:steps)[locale].map(([title,detail])=><article className="bgh-rule" key={title}><header className="bgh-rule-heading"><h3>{title}</h3></header><div className="bgh-rule-detail"><p>{detail}</p></div></article>)}</div></div>
  </dialog></>;
 }

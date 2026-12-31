@@ -50,3 +50,7 @@ button.tlm-card{cursor:pointer;min-height:44px;transition:transform 150ms,border
 .tlm-local-pass button:last-child,.tlm-handoff button:first-of-type{background:#C5A46D;color:#10141F;font-weight:700}
 .tlm-local-error{padding:12px;color:#F0AD9C}
 @media(max-width:560px){.tlm-local-seat{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tlm-local-seat button{grid-column:1/-1}.tlm-local-pass button{flex:1}}
+
+.tlm-setup-presets{display:flex;gap:8px;flex-wrap:wrap}.tlm-local .tlm-setup-presets button[aria-pressed=true],.tlm-local .tlm-start{background:#C5A46D;color:#10141F;font-weight:700}.tlm-deck-editor{display:grid;gap:12px;padding:12px;background:#202838;border-radius:10px}.tlm-deck-editor h3{margin:0}.tlm-deck-editor .tlm-deck-tools strong{margin-right:0;margin-left:auto}.tlm-local-deck{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.tlm-deck-item{min-width:0;display:grid;gap:8px}.tlm-deck-item .tlm-count{justify-content:center}.tlm-pass-status{width:100%;text-align:center;color:#C5A46D}.tlm-local-setup .tlm-start{width:100%}@media(max-width:560px){.tlm-local-deck{grid-template-columns:repeat(3,minmax(0,1fr))}.tlm-local-deck .tlm-card{padding:6px}.tlm-local-deck .tlm-count button{min-width:28px;padding:4px 8px}}
+
+.tlm-guide-modes{margin-bottom:16px}
