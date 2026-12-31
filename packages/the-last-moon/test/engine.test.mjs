@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {engine,resolveVotes,createEngine,closeNightSlot,NIGHT_SLOT_MS,nightDurationMs,nightSchedule} from "../dist/index.js";
+import {engine,resolveVotes,createEngine,closeNightSlot,NIGHT_SLOT_MS,nightDurationMs,nightSchedule,botAction} from "../dist/index.js";
 test("ties, no deaths, hunter and tanner",()=>{
  assert.deepEqual(resolveVotes(["werewolf","villager","villager"],[1,2,0]).eliminated,[]);
  assert.deepEqual(resolveVotes(["werewolf","hunter","tanner","villager"],[1,2,1,0]).eliminated,[1,2]);
@@ -75,4 +75,22 @@ test("configured slots include center roles but exclude unselected roles",()=>{
  for(let i=0;i<4;i++){assert.equal(s.phase,"night");assert.equal(s.step,i);s=closeNightSlot(s,()=>0.5);}
  assert.equal(s.phase,"discussion");
  assert.equal(s.swaps.length,1);assert.deepEqual(s.swaps[0],[1,4]);
+});
+
+test("basic takeover bots complete seeded games using private projections",()=>{
+ for(let n=3;n<=10;n++)for(let seed=1;seed<=20;seed++){
+ let v=seed;const rng=()=>((v=Math.imul(v,1664525)+1013904223|0)>>>0)/4294967296;
+ let s=engine.setup(Array.from({length:n},(_,i)=>({id:String(i),name:String(i)})),rng),steps=0;
+ while(s.phase!=="finished"){
+ assert.ok(++steps<150);
+ const d=engine.decision(s);
+ if(d.kind==="automatic"){s=s.phase==="night"?closeNightSlot(s,rng):engine.advance(s,rng);continue;}
+ for(const id of d.actors){
+ const a=botAction(engine.viewFor(s,id),rng);
+ assert.ok(a);assert.ok(engine.isLegalAction(s,id,a));
+ s=engine.applyAction(s,id,a,rng);
+ }
+ }
+ assert.equal(engine.results(s).length,n);
+ }
 });
