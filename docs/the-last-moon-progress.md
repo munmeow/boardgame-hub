@@ -1,7 +1,7 @@
 # Development Progress — The Last Moon
 
 Last updated: 2026-12-31 | Owner: munmeow | Game ID: the-last-moon
-Branch: main | Scope: OPEN | Latest increment: Phase 7.8 (bilingual How to Play)
+Branch: main | Scope: OPEN | Latest increment: Phase 7.9 (responsive gameplay and controls)
 Playbook: [v2.0](new-game-playbook.md) · [GDD](the-last-moon.md) · [Guide](the-last-moon-how-to-play.md) · [Test & Release](the-last-moon-test-release.md)
 Source baseline before this increment: f1011329598b54178d5bb6777a7fbe5539355d37. Playbook copied from main without merging game code.
 
@@ -59,3 +59,6 @@ Show connected ready seats, minimum players, host guidance, missing members and 
 
 ## Phase 7.8 — Bilingual How to Play — 2026-12-31
 The Hub guide now opens on a quick start, with illustrated role order, voting and victory examples, Local handoffs and Online timing/recovery. The guide and private prompts share role instructions. Reconciled the written guide with implemented takeover and final-role rules. No gameplay, server or protocol changes. Manual browser and multiplayer QA not run.
+
+## Phase 7.9 — Responsive gameplay and controls — 2026-12-31
+Compact face-down seats on phones and tablets, expanded mobile selection hit areas with check marks, and role guidance above the targets. On small screens reveal and discussion prioritize private information and chat. Vote hides the inactive center cards. Wide layouts balance player rows, preserve visible card labels and highlight enabled primary actions. Updated deck steppers, chat input, handoff controls and narrow recap layout. No engine, online protocol or other game changes. Full multiplayer and multi-viewport acceptance pending.
