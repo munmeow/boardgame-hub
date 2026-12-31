@@ -60,7 +60,7 @@ function legal(s:State,id:string,input:unknown):input is Action{
  if(s.phase==="reveal")return simple("confirmRole");
  if(s.phase==="discussion")return simple("readyDiscussion");
  if(s.phase==="vote")return a.type==="vote"&&keys("type","target")&&other(a.target);
- switch(nightOrder[s.step]){
+ switch(nightSchedule(s.cards.map(c=>c.role))[s.step]){
  case "werewolf":return simple("wolfAcknowledge")||(a.type==="wolfPeek"&&keys("type","center")&&center(a.center)&&s.original.filter(r=>r==="werewolf").length===1);
  case "minion":return simple("minionAcknowledge");
  case "mason":return simple("masonAcknowledge");
@@ -158,4 +158,32 @@ export function closeNightSlot(s:State,rng:RNG):State {
  next.step++;next.done=[];
  if(next.step===nightSchedule(next.cards.map(c=>c.role)).length)next.phase="discussion";
  return next;
+}
+
+/** Basic takeover policy: consumes only the acting seat's projection. */
+export function botAction(view:ReturnType<typeof project>,rng:RNG):Action|null {
+ if(!view.canAct)return null;
+ const others=view.players.filter(p=>p.id!==view.viewer);
+ const pick=<T>(items:readonly T[]):T=>{const v=rng();if(!items.length||!Number.isFinite(v)||v<0||v>=1)throw Error("Invalid bot selection");return items[Math.floor(v*items.length)];};
+ if(view.phase==="reveal")return {type:"confirmRole"};
+ if(view.phase==="discussion")return {type:"readyDiscussion"};
+ if(view.phase==="vote"){
+ const self=view.players.findIndex(p=>p.id===view.viewer);
+ const known=view.observations.filter(o=>o.position<view.players.length&&o.position!==self);
+ const wolfSide=view.originalRole==="werewolf"||view.originalRole==="minion";
+ const preferred=wolfSide?others.filter(p=>!known.some(o=>o.role==="werewolf"&&view.players[o.position].id===p.id)):others.filter(p=>known.some(o=>o.role==="werewolf"&&view.players[o.position].id===p.id));
+ return {type:"vote",target:pick(preferred.length?preferred:others).id};
+ }
+ if(view.phase!=="night")return null;
+ switch(view.originalRole){
+ case "werewolf":return view.canPeekCenter?{type:"wolfPeek",center:pick([0,1,2])}:{type:"wolfAcknowledge"};
+ case "minion":return {type:"minionAcknowledge"};
+ case "mason":return {type:"masonAcknowledge"};
+ case "seer":{const a=pick([0,1,2]);return {type:"seerCenter",centers:[a,pick([0,1,2].filter(i=>i!==a))]};}
+ case "robber":return {type:"robberSwap",target:pick(others).id};
+ case "troublemaker":{const a=pick(others);return {type:"troublemakerSwap",targets:[a.id,pick(others.filter(p=>p.id!==a.id)).id]};}
+ case "drunk":return {type:"drunkSwap",center:pick([0,1,2])};
+ case "insomniac":return {type:"insomniacAcknowledge"};
+ default:return null;
+ }
 }
