@@ -15,7 +15,7 @@ export function MoonLobby({connection,locale='vi',inviteCode=''}:{connection:Ret
  const me=room.members.find(m=>m.id===room.self),host=room.host===room.self;
  const count=(r:Role)=>draft.filter(x=>x===r).length;
  const valid=draft.length===room.members.length+3&&count('werewolf')>0&&count('mason')!==1&&(!count('insomniac')||count('robber')+count('troublemaker')>0);
- return <section className="tlm-lobby"><WaitingRoom language={locale} code={room.code} visibility="private" invitePath={'/games/the-last-moon/'+room.code} maxSeats={10} players={room.members.map(m=>({...m,self:m.id===room.self,role:m.id===room.host?t('Chủ phòng','Host'):''}))}>
+ return <section className="tlm-lobby"><WaitingRoom language={locale} code={room.code} visibility="private" invitePath={'/games/the-last-moon/online/'+room.code} maxSeats={10} players={room.members.map(m=>({...m,self:m.id===room.self,role:m.id===room.host?t('Chủ phòng','Host'):''}))}>
  <button disabled={disabled} onClick={()=>request('ready',{ready:!me?.ready})}>{me?.ready?t('Hủy sẵn sàng','Not ready'):t('Sẵn sàng','Ready')}</button>
  {host&&<button disabled={disabled||room.members.length<3||!room.members.every(m=>m.ready&&m.connected)} onClick={()=>request('start')}>{t('Bắt đầu','Start')}</button>}
  <button disabled={disabled} onClick={()=>request('leave')}>{t('Rời phòng','Leave')}</button></WaitingRoom>
