@@ -1,3 +1,4 @@
+import {registerLastMoon} from './the-last-moon-rooms.mjs';
 import {registerGemstone} from './gemstone-rooms.mjs';
 import {registerMosaic} from './mosaic-rooms.mjs';
 import {registerRail} from './rail-rooms.mjs';
@@ -24,6 +25,7 @@ registerSpl(io,dbPath);
 registerRail(io,dbPath);
 registerMosaic(io,dbPath);
 registerGemstone(io,dbPath);
+registerLastMoon(io);
 const rooms=new Rooms({animationLocks:true, store, turnMs});
 rooms.sweep();
 const jobs=new Map();
