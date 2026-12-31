@@ -5,7 +5,7 @@ import type {MoonRoom} from './Lobby';
 import './night-cycle.css';
 
 type Slot = NonNullable<MoonRoom['night']>;
-type Props = {locale:MoonLocale; dawn:boolean; paused?:boolean; clock?:Slot; localProgress?:number};
+type Props = {locale:MoonLocale; dawn:boolean; paused?:boolean; clock?:Slot; localProgress?:number; online?:boolean; stage?:NonNullable<MoonRoom['narration']>['stage']};
 const roman = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
 const clamp = (n:number)=>Math.max(0,Math.min(1,n));
 const two = (n:number)=>String(n).padStart(2,'0');
@@ -63,9 +63,10 @@ const DialFace=memo(function DialFace(){
  </>;
 });
 
+const timeLabel=(progress:number)=>{const minutes=Math.min(progress===1?480:479,Math.floor(480*progress));return two((22+Math.floor(minutes/60))%24)+':'+two(minutes%60);};
 function Dial({progress,vi}:{progress:number;vi:boolean}){
  const minutes=480*progress;
- const label=two((22+Math.floor(minutes/60))%24)+':'+two(Math.floor(minutes%60));
+ const label=timeLabel(progress);
  return <svg className="tlm-dial" viewBox="-60 -60 120 120" role="img" aria-label={(vi?'Giờ trong làng ':'Village time ')+label}>
   <DialFace/>
   <path d="M-2 5L-2 -18 0 -29 2 -18 2 5Z" fill="#e8b45c" transform={'rotate('+(300+minutes/2)+')'}/>
@@ -106,10 +107,11 @@ const Stars=memo(function Stars(){
 });
 
 export function NightCycle(props:Props){
- const {locale,dawn,clock,paused}=props,vi=locale==='vi';
+ const {locale,dawn,clock,paused,online,stage}=props,vi=locale==='vi';
  const {progress:p,ms}=useNightTime(props);
  const seconds=Math.ceil(ms/1000);
  const glow=clamp((p-.69)/.31);
+ const cueStatus=paused?(vi?'Tạm dừng':'Paused'):stage==='intro'?(vi?'Mở đầu':'Opening'):stage==='sleep'?(vi?'Đi ngủ':'Sleep'):stage==='wake'?(vi?'Thức dậy':'Wake up'):(vi?'Lời dẫn':'Narration');
  const phase=dawn?(vi?'Bình minh':'Dawn'):(vi?'Ban đêm':'Night');
  return <div className="tlm-cycle" data-paused={!!paused} data-dawn={dawn}>
   <div aria-hidden="true" className="tlm-sky">
@@ -121,9 +123,9 @@ export function NightCycle(props:Props){
    <div className="tlm-clouds"/>
    <Hills/><Village lights={p<.32}/>
   </div>
-  <strong className="tlm-night-label">{phase}</strong>
-  {dawn?<strong className="tlm-daybreak">06:00</strong>:clock?
-   <div className="tlm-seconds" role="timer" aria-label={vi?'Giây hành động còn lại':'Action seconds left'} data-urgency={seconds<=3?'critical':seconds<=5?'soon':'normal'}>
+  <strong className="tlm-night-label">{phase}{online&&<small>{timeLabel(p)}</small>}</strong>
+  {dawn?<strong className="tlm-daybreak">06:00</strong>:online&&clock?.running===false?<strong className="tlm-cue-status" role="status">{cueStatus}</strong>:clock?
+   <div className="tlm-seconds" role="timer" aria-label={vi?'Giây hành động còn lại':'Action seconds left'} data-urgency={paused?'normal':seconds<=3?'critical':seconds<=5?'soon':'normal'}>
     <svg viewBox="0 0 100 100" aria-hidden="true">
      <circle cx="50" cy="50" r="46" stroke="#44506a"/>
      <circle cx="50" cy="50" r="46" pathLength="100" stroke="currentColor" strokeDasharray="100" strokeDashoffset={100*(1-clamp(ms/NIGHT_SLOT_MS))} transform="rotate(-90 50 50)"/>

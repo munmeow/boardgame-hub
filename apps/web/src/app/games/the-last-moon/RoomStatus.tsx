@@ -15,7 +15,7 @@ const errors:Record<string,[string,string]>={
  'Waiting for ready players':['Chưa đủ người sẵn sàng.','Waiting for everyone to be ready.'],
  'Resume failed':['Không thể khôi phục phiên chơi.','Could not restore the session.'],
 };
-export function RoomStatus({connection,locale}:{connection:Connection;locale:MoonLocale}){
+export function RoomStatus({connection,locale,showSeats=true}:{connection:Connection;locale:MoonLocale;showSeats?:boolean}){
  const {connected,room,busy,error}=connection;
  const vi=locale==='vi',t=(a:string,b:string)=>vi?a:b;
  if(error==='Session opened elsewhere')return <aside className="tlm-room-note" role="alert">
@@ -32,11 +32,11 @@ export function RoomStatus({connection,locale}:{connection:Connection;locale:Moo
  }
  return <>
   {error&&<p className="tlm-room-note" role="alert">{errors[error]?.[vi?0:1]??t('Không thực hiện được yêu cầu. Hãy kiểm tra lại phòng.','Request failed. Check the room state.')}</p>}
-  {room&&<SeatStatus room={room} locale={locale}/>}
+  {showSeats&&room&&<SeatStatus room={room} locale={locale}/>}
  </>;
 }
 
-function SeatStatus({room,locale}:{room:MoonRoom;locale:MoonLocale}){
+export function SeatStatus({room,locale}:{room:MoonRoom;locale:MoonLocale}){
  const vi=locale==='vi',t=(a:string,b:string)=>vi?a:b;
  const waiting=room.members.filter(m=>!m.connected&&!m.takeover).map(m=>m.name);
  const absent=room.members.filter(m=>m.takeover).map(m=>m.name);

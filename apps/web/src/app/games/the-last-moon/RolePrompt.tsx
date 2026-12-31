@@ -12,7 +12,7 @@ export function RolePrompt({game,locale}:{game:MoonView;locale:MoonLocale}){
  if(game.phase==='night'){
   const names=game.visiblePeers.map(i=>game.players[i]?.name).join(' · ');
   if(role==='werewolf'&&game.canPeekCenter)hint=vi?'Bạn là Sói đơn độc. Chọn một bài giữa để xem hoặc bỏ qua.':'You are the lone wolf. Choose one center card to peek at or skip.';
-  else if(role==='mason')hint=names?(vi?'Thợ xây còn lại: ':'Other Mason: ')+names:(vi?'Không có Thợ xây nào khác trong nhóm người chơi.':'No other player is a Mason.');
+  else if(role==='mason')hint=names?(vi?'Thành viên Hội kín còn lại: ':'Other Mason: ')+names:(vi?'Không có thành viên Hội kín nào khác trong nhóm người chơi.':'No other player is a Mason.');
   else if(role==='minion'||role==='werewolf')hint=names?(vi?'Ma sói bạn nhận ra: ':'Wolves you recognize: ')+names:(vi?'Không có Ma sói nào trong nhóm người chơi.':'No player is a Werewolf.');
  }
  return <p className="tlm-task">{hint}</p>;

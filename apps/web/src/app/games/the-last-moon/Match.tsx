@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {nightSchedule} from '@boardgame-hub/the-last-moon';
 import {RoomStatus} from './RoomStatus';
 import {RolePrompt} from './RolePrompt';
 import {MoonResults,MoonRecap} from './MoonResults';
@@ -18,13 +19,14 @@ export function LastMoon({locale:initialLocale='vi',inviteCode=''}:{locale?:Moon
  const motionStyle=useMoonMotionStyle();
  useMoonPhaseCue(room?.game?room.code+':'+room.match:null,room?.game?.phase??null);
  const changeLocale=(next:MoonLocale)=>{setLocale(next);try{localStorage.setItem(LANGUAGE_KEY,next);}catch{/* storage is optional */}};
- return <main className="tlm-shell" lang={locale} style={motionStyle}>
- <div className="tlm-toolbar"><span>{room?room.code:'The Last Moon'}</span><div className="tlm-toolbar-actions">
+ if(!room?.game)return <MoonLobby connection={connection} locale={locale} inviteCode={inviteCode} onLocaleChange={changeLocale}/>;
+ return <main className="tlm-shell tlm-online-match" lang={locale} style={motionStyle}>
+ <div className="tlm-toolbar"><span>The Last Moon · {room.code}</span><div className="tlm-toolbar-actions">
  <span className="tlm-connection" data-connected={connection.connected}>{connection.connected?(vi?'Đã kết nối':'Connected'):connection.error==='Session opened elsewhere'?(vi?'Đã ngắt':'Disconnected'):connection.busy||room?(vi?'Đang kết nối lại…':'Reconnecting…'):(vi?'Đang kết nối…':'Connecting…')}</span>
  <div className="bgh-guide-language" aria-label={vi?'Ngôn ngữ':'Language'}><button type="button" aria-pressed={!vi} onClick={()=>changeLocale('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>changeLocale('vi')}>VI</button></div>
  </div></div>
  <RoomStatus connection={connection} locale={locale}/>
- {connection.error==='Session opened elsewhere'?null:room?.game?connection.connected&&<><Narrator room={room} locale={locale} connected={connection.connected}/><MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale}/></>:<MoonLobby connection={connection} locale={locale} inviteCode={inviteCode}/>}
+ {connection.error==='Session opened elsewhere'?null:<><Narrator room={room} locale={locale} connected={connection.connected}/><MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale}/></>}
  </main>;
 }
 export function MoonMatch({room,game:g,connection:c,locale,local=false}:{room:MoonRoom;game:MoonView;connection:Connection;locale:MoonLocale;local?:boolean}){
@@ -42,20 +44,23 @@ export function MoonMatch({room,game:g,connection:c,locale,local=false}:{room:Mo
  const targets=players.length?players.map(id=>g.players.find(p=>p.id===id)?.name):centers.map(i=>position(g.players.length+i));
  const required=centers.length?centerLimit:playerLimit;
  const either=night&&role==='seer'&&!targets.length;
+ const currentRole=room.night?nightSchedule(g.deck)[room.night.slot]:undefined;
+ const stage=room.narration?.stage;
+ const waitText=local?t('Hãy chờ trong im lặng','Wait quietly'):room.paused||!c.connected?t('Tạm dừng, đang chờ kết nối lại.','Paused for reconnection.'):stage!=='action'?t('Hãy lắng nghe lời dẫn và chờ đến lượt.','Follow the narration and wait for your turn.'):role===currentRole?t('Đã hoàn tất hành động.','Your action is complete.'):t('Đang chờ lượt của nhân vật khác.','Waiting for another role.');
  const phaseNames:Record<string,string>={reveal:t('Nhận nhân vật','Reveal role'),night:t('Ban đêm','Night'),discussion:t('Thảo luận','Discussion'),vote:t('Bỏ phiếu','Vote'),finished:t('Kết quả','Results')};
- return <section className="tlm-match" data-phase={g.phase} data-local={local} data-targeting={playerSelect||centerSelect}>{!local&&<TurnNotice turnKey={g.canAct&&!finished?room.code+':'+room.match+':'+g.phase+':'+(room.night?.slot??0):null} eligible={active} language={locale} online/>}<header className="tlm-match-header"><div><h2>The Last Moon</h2><strong>{phaseNames[g.phase]}</strong></div>{local&&c.error&&<p role="status">{c.error}</p>}</header>
- {!room.paused&&(night||vote)&&<RolePrompt game={g} locale={locale}/>}
+ return <section className="tlm-match" data-phase={g.phase} data-local={local} data-targeting={playerSelect||centerSelect} data-active={active} data-stage={stage}>{!local&&<TurnNotice turnKey={g.canAct&&!finished?room.code+':'+room.match+':'+g.phase+':'+(room.night?.slot??0):null} eligible={active} language={locale} online/>}<header className="tlm-match-header"><div>{local?<><h2>The Last Moon</h2><strong>{phaseNames[g.phase]}</strong></>:<h2>{phaseNames[g.phase]}</h2>}</div>{local&&c.error&&<p role="status">{c.error}</p>}</header>
+ {!room.paused&&(local||c.connected)&&(night||vote)&&<RolePrompt game={g} locale={locale}/>}
  <div className="tlm-table"><div className="tlm-seats" data-count={g.players.length} aria-label={t('Người chơi','Players')}>{g.players.map((p,i)=><div key={p.id} className="tlm-seat" data-self={p.id===g.viewer} data-selected={g.canAct&&players.includes(p.id)}><RoleCard label={p.name} role={finished?g.finalRoles?.[i]:undefined} locale={locale} selected={g.canAct&&players.includes(p.id)} onSelect={playerSelect&&p.id!==g.viewer?()=>{setCenters([]);setPlayers(xs=>toggle(xs,p.id,playerLimit))}:undefined}/><strong>{p.name}{p.id===g.viewer?t(' (bạn)',' (you)'):''}</strong>{room.members.find(m=>m.id===p.id)?.takeover?<small className="tlm-seat-status">{local?t('Máy','Bot'):t('Bot thay thế','Bot takeover')}</small>:!room.members.find(m=>m.id===p.id)?.connected?<small className="tlm-seat-status">{t('Mất kết nối','Disconnected')}</small>:null}{night&&g.visiblePeers.includes(i)&&<small>{t('Đồng đội','Known ally')}</small>}{finished&&<small>{g.eliminated?.includes(i)?t('Bị loại','Eliminated'):''} {g.winners?.includes(i)?t('Thắng','Winner'):''}</small>}</div>)}</div>
  <div className="tlm-center-zone"><h3>{t('Bài giữa','Center cards')}</h3><div className="tlm-centers">{[0,1,2].map(i=><div className="tlm-center-seat" data-selected={g.canAct&&centers.includes(i)} key={i}><RoleCard label={t('Bài giữa ','Center ')+(i+1)} locale={locale} role={finished?g.finalRoles?.[g.players.length+i]:undefined} selected={g.canAct&&centers.includes(i)} onSelect={centerSelect?()=>{setPlayers([]);setCenters(xs=>toggle(xs,i,centerLimit))}:undefined}/><small>{i+1}</small></div>)}</div></div></div>
  <aside className="tlm-side">{!finished&&<div className="tlm-private"><div className="tlm-private-role"><h3>{t('Vai trò ban đầu','Starting role')}</h3><RoleCard role={role} locale={locale}/></div>{g.observations.length>0&&<div className="tlm-observations"><h3>{t('Thông tin đã biết','Your information')}</h3><div className="tlm-observation-list">{g.observations.map((o,i)=><div key={i} className="tlm-observation"><RoleCard role={o.role} locale={locale}/><small>{position(o.position)}</small></div>)}</div></div>}</div>}<div className="tlm-action-panel">
- {!room.paused&&g.phase==='reveal'&&<RolePrompt game={g} locale={locale}/>}
+ {!room.paused&&(local||c.connected)&&g.phase==='reveal'&&<RolePrompt game={g} locale={locale}/>}
  {(playerSelect||centerSelect)&&<div className="tlm-selection" aria-live="polite" aria-atomic="true">
  <div><span>{either?t('1 người hoặc 2 bài giữa','1 player or 2 center cards'):t('Đã chọn','Selected')+' '+targets.length+'/'+required}</span>
  {targets.length>0&&<strong>{targets.join(' · ')}</strong>}
  {required===2&&targets.length===2&&<small>{t('Bỏ chọn một thẻ để đổi mục tiêu.','Deselect a card to change targets.')}</small>}</div>
  {targets.length>0&&<button type="button" onClick={()=>{setPlayers([]);setCenters([]);}}>{t('Bỏ chọn','Clear')}</button>}</div>}
  {g.phase==='reveal'&&button(t('Xác nhận nhân vật','Confirm role'),'confirmRole')}
- {night&&<div className="tlm-actions">{!g.canAct?<p>{t('Hãy chờ trong im lặng','Wait quietly')}</p>:<>
+ {night&&<div className="tlm-actions">{!g.canAct||(!local&&!c.connected)?<p className={local?undefined:'moon-action-status'} role={local?undefined:'status'}>{waitText}</p>:<>
  {role==='werewolf'&&<>{g.canPeekCenter&&button(t('Xem bài giữa','Peek center'),'wolfPeek',{center:centers[0]},centers.length===1)}{button(g.canPeekCenter?t('Không xem','Skip peek'):t('Xác nhận','Confirm'),'wolfAcknowledge')}</>}
  {role==='minion'&&button(t('Xác nhận','Confirm'),'minionAcknowledge')}
  {role==='mason'&&button(t('Xác nhận','Confirm'),'masonAcknowledge')}
@@ -68,8 +73,8 @@ export function MoonMatch({room,game:g,connection:c,locale,local=false}:{room:Mo
  </>}</div>}
  {g.phase==='discussion'&&<><h3>{t('Thảo luận','Discussion')} · {g.discussionReady??0}/{g.players.length}</h3>{!local&&<><div className="tlm-chat" role="log">{room.chat?.map(m=><p key={m.id}><strong>{g.players.find(p=>p.id===m.sender)?.name}: </strong>{m.text}</p>)}</div><form onSubmit={e=>{e.preventDefault();if(!disabled&&message.trim()){c.request('chat',{message:message.trim()});setMessage('')}}}><input aria-label={t('Tin nhắn','Message')} maxLength={500} value={message} onChange={e=>setMessage(e.target.value)}/><button disabled={disabled||!message.trim()}>{t('Gửi','Send')}</button></form></>}{button(t('Sẵn sàng bỏ phiếu','Ready to vote'),'readyDiscussion')}</>}
  {vote&&<>{g.ownVote!==null?<p>{t('Đã khóa phiếu','Vote sealed')}: {position(g.ownVote)}</p>:button(t('Xác nhận phiếu','Confirm vote'),'vote',{target:players[0]},players.length===1)}</>}
- {finished&&<div className="tlm-finished-actions"><MoonResults room={room} g={g} c={c} locale={locale}/>{room.host===room.self&&<button disabled={disabled} onClick={()=>c.request('rematch')}>{t('Chơi lại','Rematch')}</button>}<button disabled={disabled} onClick={()=>c.request('leave')}>{t('Rời phòng','Leave')}</button></div>}
+ {finished&&<div className="tlm-finished-actions"><MoonResults room={room} g={g} c={c} locale={locale} online={!local}/>{room.host===room.self&&<button disabled={disabled} onClick={()=>c.request('rematch')}>{t('Chơi lại','Rematch')}</button>}<button disabled={disabled} onClick={()=>c.request('leave')}>{t('Rời phòng','Leave')}</button></div>}
  </div></aside>
- {finished&&<MoonRecap g={g} locale={locale}/>}
+ {finished&&<MoonRecap g={g} locale={locale} online={!local}/>}
  </section>;
 }

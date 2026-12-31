@@ -9,7 +9,7 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
  const preferences=useMatchPreferences(),cue=room.narration;
  const [enabled,setEnabled]=useState(()=>{try{return localStorage.getItem(preference)==='on';}catch{return false;}});
  const [blocked,setBlocked]=useState(false);
- const audio=useRef<HTMLAudioElement|null>(null);
+ const audio=useRef<HTMLAudioElement|null>(null),playSequence=useRef(0);
  const current=useRef({cue,paused,receivedAt:performance.now()});
  if(current.current.cue!==cue||current.current.paused!==paused)current.current={cue,paused,receivedAt:performance.now()};
  const permitted=preferences.sound&&preferences.volume>0;
@@ -24,7 +24,8 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
   if(offset>=(c.durationMs-250)/1000)return;
   try{a.currentTime=offset;}catch{/* seek after metadata when possible */}
   a.volume=preferences.volume/100;
-  a.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));
+  const sequence=++playSequence.current;
+  a.play().then(()=>{if(sequence===playSequence.current)setBlocked(false);}).catch(()=>{if(sequence===playSequence.current)setBlocked(true);});
  }
  useEffect(()=>{
   if(!enabled)return;
@@ -34,26 +35,28 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
  },[enabled]);
  useEffect(()=>{
   const a=audio.current;if(!a)return;
-  a.pause();
+  playSequence.current++;a.pause();
   if(enabled&&permitted&&!paused&&clip)play();
-  return ()=>a.pause();
+  return ()=>{playSequence.current++;a.pause();};
  },[key,enabled,permitted,paused]);
  useEffect(()=>{if(audio.current)audio.current.volume=preferences.volume/100;},[preferences.volume]);
  useEffect(()=>{
   const visibility=()=>{if(document.hidden)audio.current?.pause();else if(enabled)play();};
   document.addEventListener('visibilitychange',visibility);
   return ()=>document.removeEventListener('visibilitychange',visibility);
- },[enabled]);
+ },[enabled,permitted,preferences.volume]);
  function toggle(){
   const next=!enabled||blocked;
   setEnabled(next);setBlocked(false);
   try{localStorage.setItem(preference,next?'on':'off');}catch{/* optional */}
-  if(next)play();else audio.current?.pause();
+  if(next)play();else{playSequence.current++;audio.current?.pause();}
  }
  return <div className="tlm-voice-controls">
   <audio ref={audio} preload="auto" aria-hidden="true"/>
   <button type="button" aria-pressed={enabled&&!blocked} disabled={!permitted} onClick={toggle}>
    {!permitted?'Âm thanh tắt':blocked?'Tiếp tục giọng đọc':enabled?'Tắt giọng đọc':'Bật giọng đọc'}
   </button>
+  {!permitted&&<small className="moon-voice-hint">Bật âm thanh trên thanh công cụ để nghe quản trò.</small>}
+  {permitted&&blocked&&<small className="moon-voice-hint" role="status">Nhấn tiếp tục để cho phép trình duyệt phát giọng đọc.</small>}
  </div>;
 }

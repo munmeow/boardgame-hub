@@ -1,0 +1,95 @@
+/* Scoped palette and waiting-room extension. Common frame owns the layout. */
+.bgh-rooms.moon-online{
+ --lobby-text:#e4eaf2;--lobby-card:#202838;--lobby-card-border:#43516a;
+ --lobby-field:#10141f;--lobby-field-border:#697c96;--lobby-button:#303e54;
+ --lobby-button-border:#697c96;--lobby-member:#192231;--lobby-rule:#43516a;--lobby-accent:#e8c97a;
+ box-sizing:border-box;font-family:var(--bgh-font-sans);
+}
+.moon-online .bgh-eyebrow{color:var(--lobby-accent)}
+.moon-online .moon-entry{width:min(100%,620px);margin-inline:auto}
+.moon-online .bgh-room-layout[data-private-only=true]{grid-template-columns:minmax(0,1fr)}
+.moon-online .bgh-room-card input,.moon-online .bgh-room-card button,.moon-online .bgh-room-heading-actions button{min-height:44px}
+.moon-online .bgh-room-card input{font-size:max(16px,1em)}
+.moon-online .bgh-room-card button:disabled{opacity:.7;color:#a8b4c6;background:#252e3d;border-color:#4b586b}
+.moon-online .bgh-room-card button:enabled:hover{filter:brightness(1.13)}
+.moon-online .bgh-room-card button:focus-visible,.moon-online .bgh-room-heading-actions button:focus-visible{
+ outline:2px solid #fff0c6;outline-offset:2px
+}
+.moon-online .moon-primary:enabled,.moon-online .bgh-room-entry>button:enabled{
+ background:#e8c97a;color:#10141f;border-color:#e8c97a;font-weight:700
+}
+.moon-online .moon-secondary:enabled{background:#283648;border-color:#6e8097;color:#f4f6fa}
+.moon-online .moon-danger:enabled,.moon-online .bgh-kick-button:enabled{background:#3b2530;border-color:#985965;color:#ffd7dd}
+.moon-online .moon-entry-note,.moon-online .moon-start-hint{color:#c2cede;font-size:var(--bgh-type-label);line-height:1.5}
+.moon-online .moon-lobby-connection{display:grid;gap:8px;justify-items:start}
+.moon-online .bgh-status[data-connected=true]{color:#b8efc5;border-color:#477e60;background:#17352c}
+.moon-online .tlm-room-note{display:grid;gap:4px;line-height:1.5;margin:0;width:100%;box-sizing:border-box;padding:10px 12px;background:#182231;border-inline-start:3px solid #c5a46d;border-radius:6px;overflow-wrap:anywhere}
+.moon-online .tlm-room-note[role=alert]{border-color:#e28b8b;color:#ffd2d2}
+.moon-online .moon-waiting-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start;gap:16px}
+.moon-online .moon-waiting-layout>*{min-width:0;max-width:none}
+.moon-online .bgh-room-waiting .bgh-room-members{max-height:none}
+.moon-online .moon-start{width:100%}
+.moon-online .moon-start-hint{text-align:center}
+.moon-online .moon-deck-panel{gap:12px}
+.moon-online .moon-deck-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.moon-online .moon-deck-heading h2{font-size:var(--bgh-type-section);margin:0 0 3px}
+.moon-online .moon-deck-size{font-size:var(--bgh-type-score);font-variant-numeric:tabular-nums;color:#e8c97a}
+.moon-online .moon-deck-size[data-valid=true]{color:#b8efc5}
+.moon-online .moon-deck-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.moon-online .moon-deck-tabs button[aria-pressed=true]:enabled{color:#10141f;background:#e8c97a;border-color:#e8c97a;font-weight:700}
+.moon-online .moon-deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,118px),1fr));gap:8px}
+.moon-online .moon-deck-item{display:grid;align-content:start;gap:4px;min-width:0;border:1px solid #43516a;background:#192231;padding:4px;border-radius:9px}
+.moon-online .moon-deck-item[data-count="0"] .tlm-card{opacity:.68}
+.moon-online .moon-deck-item .tlm-card{min-height:104px;aspect-ratio:auto;overflow:visible;justify-content:flex-start;padding:5px;gap:4px;border:0;background:none}
+.moon-online .moon-deck-item .tlm-card img{width:min(100%,56px);height:70px;max-height:none;object-fit:contain}
+.moon-online .moon-deck-item .tlm-card span{font-size:var(--bgh-type-label);overflow-wrap:anywhere;line-height:1.25;text-align:center}
+.moon-online .moon-count{display:flex;justify-content:center;align-items:center;gap:3px;font-variant-numeric:tabular-nums;color:#e8c97a}
+.moon-online .moon-count strong{min-width:14px;text-align:center}
+.moon-online .moon-count button{flex:0 0 44px;width:44px;min-height:44px;font-size:18px;padding:0}
+.moon-online .moon-deck-validation{background:#182231;border-radius:8px;padding:8px 10px;font-size:var(--bgh-type-label);color:#c2cede}
+.moon-online .moon-deck-validation ul{margin:0;padding-inline-start:20px;color:#ffd9a0}
+.moon-online .moon-deck-actions button{flex:1 1 auto;white-space:normal}
+@media(max-width:850px){
+ .moon-online .moon-waiting-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .moon-online .moon-entry{width:100%}
+}
+@media(max-width:560px){
+ .moon-online .moon-deck-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,110px),1fr))}
+ .moon-online .moon-deck-item{padding:2px}
+ .moon-online .moon-deck-item .tlm-card{min-height:100px}
+ .moon-online .moon-ready-actions button{min-width:0}
+}
+
+/* Online-only in-match affordances. The Local layout and timing are untouched. */
+.tlm-online-match .tlm-toolbar>span{font-weight:700;color:#f1e5c4}
+.tlm-online-match .tlm-cycle .tlm-night-label{display:grid;gap:2px;text-align:center}
+.tlm-online-match .tlm-night-label small{font-size:var(--bgh-type-body);font-variant-numeric:tabular-nums;color:#ffdf99}
+.tlm-online-match .tlm-cue-status{justify-self:center;padding:8px 12px;border-radius:12px;background:#081121ee;color:#ffe3a3;font-size:var(--bgh-type-section);text-align:center;max-width:100%;box-sizing:border-box}
+.tlm-online-match .moon-action-status{padding:10px 12px;border-radius:8px;background:#202838;color:#d9e2ec;width:100%;box-sizing:border-box;margin:0}
+.tlm-online-match .tlm-side .tlm-private-role{flex-basis:clamp(86px,10vw,110px)}
+.tlm-online-match .tlm-private-role .tlm-card{min-height:122px}
+.tlm-online-match .tlm-match[data-active=true] .tlm-action-panel{outline:1px solid #687c96;outline-offset:4px;border-radius:8px}
+.tlm-online-match .tlm-result-heading .moon-winning-teams{color:#f4dca9;font-size:var(--bgh-type-section);overflow-wrap:anywhere}
+@media(max-width:560px){
+ .tlm-online-match .tlm-cue-status{font-size:var(--bgh-type-label);padding:6px 8px}
+ .tlm-online-match .tlm-side .tlm-private-role{flex-basis:78px}
+ .tlm-online-match .tlm-private-role .tlm-card{min-height:100px}
+ .tlm-online-match .tlm-match{padding:10px;gap:10px}
+ .tlm-online-match .tlm-match[data-targeting=true] .tlm-side{display:contents}
+ .tlm-online-match .tlm-match[data-targeting=true] .tlm-action-panel{
+  position:sticky;bottom:0;z-index:4;order:2;display:grid;gap:6px;
+  background:#10141f;border:1px solid #43516a;outline:none;border-radius:10px;
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #080e1a80;
+ }
+ .tlm-online-match .tlm-match[data-targeting=true] .tlm-private{order:1}
+ .tlm-online-match .tlm-match[data-targeting=true] .tlm-table :is(button,input){scroll-margin-bottom:176px}
+ .tlm-online-match .tlm-match[data-targeting=true] .tlm-action-panel .tlm-actions{display:flex;gap:6px}
+ .tlm-online-match .tlm-match[data-targeting=true] .tlm-action-panel .tlm-actions button{flex:1;min-width:0;overflow-wrap:anywhere}
+}
+@media(max-height:420px){
+ .tlm-online-match .tlm-match[data-targeting=true] .tlm-action-panel{position:static}
+}
+
+.tlm-online-match .tlm-voice-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.tlm-online-match .moon-voice-hint{font-size:var(--bgh-type-caption);color:#c2cede;max-width:24ch;line-height:1.35}
+@media(max-width:560px){.tlm-online-match .moon-voice-hint{max-width:none}}
