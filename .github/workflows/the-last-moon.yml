@@ -19,3 +19,4 @@ jobs:
       - run: npm test -w @boardgame-hub/the-last-moon
       - run: node --test scripts/scaffold-game.test.mjs
       - run: node --test apps/server/test/the-last-moon-clock.test.mjs
+      - run: node --test apps/server/test/the-last-moon-online.test.mjs
