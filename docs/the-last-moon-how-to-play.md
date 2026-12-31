@@ -1,48 +1,143 @@
-# How to Play — The Last Moon
-Version luật/engine: 1.1.0 / not implemented. Core rules approved.
-Mode: Local Pass & Play + Online / Chơi chung thiết bị hoặc trực tuyến.
-## Quick Guide (VI / EN)
-VI: 3–10 người nhận một vai trò bí mật, ba thẻ ở giữa. Thực hiện kỹ năng theo vai trò ban đầu trong một đêm, thảo luận rồi bỏ phiếu bí mật. Phe thắng dựa trên vai trò cuối cùng.
-EN: 3–10 players receive one secret role each, with three cards in the center. Perform original-role abilities during one night, discuss, then vote secretly. Victory depends on final roles.
-## Full Rules (VI / EN)
-### 1. Objective — Mục tiêu
-VI: Dân tìm Sói; Sói tránh bị loại; Kẻ muốn chết tìm cách bị loại.
-EN: Villagers seek wolves; wolves avoid elimination; the Tanner seeks elimination.
-### 2. Components — Thành phần
-VI: 15 thẻ: 2 Sói, 2 Thợ xây, 3 Dân, mỗi vai trò còn lại một thẻ (Kẻ phản bội, Tiên tri, Kẻ trộm, Kẻ gây rối, Kẻ say rượu, Kẻ mất ngủ, Thợ săn, Kẻ muốn chết).
-EN: 15 cards: 2 Werewolves, 2 Masons, 3 Villagers, one each of Minion, Seer, Robber, Troublemaker, Drunk, Insomniac, Hunter, Tanner.
-### 3. Setup — Thiết lập
-VI: Chọn bộ mặc định hoặc tùy chỉnh N+3 thẻ, công khai thành phần bộ bài, ít nhất một thẻ Sói, Thợ xây phải theo cặp, Kẻ mất ngủ yêu cầu Kẻ trộm hoặc Kẻ gây rối; xáo, chia mỗi người một thẻ, đặt ba thẻ úp ở giữa.
-EN: Choose a default or custom N+3 deck, disclose role counts, include at least one wolf card, use Masons in pairs and Insomniac only with Robber or Troublemaker; shuffle, deal one per player and place three face down in the center.
-### 4. Your Turn — Phase
-VI: Xem vai trò → đêm → thảo luận → bỏ phiếu → kết quả.
-EN: Role reveal → night → discussion → vote → results.
-### 5. Actions — Hành động
-VI: Theo thứ tự Sói (nhận biết nhau; Sói đơn độc luôn có quyền xem một thẻ giữa), Kẻ phản bội (biết Sói), Thợ xây (nhận biết nhau), Tiên tri (xem một người khác hoặc hai thẻ giữa, có thể bỏ qua), Kẻ trộm (có thể đổi với người khác và xem thẻ mới), Kẻ gây rối (có thể đổi hai người khác, không xem), Kẻ say rượu (bắt buộc đổi với một thẻ giữa, không xem), Kẻ mất ngủ (xem thẻ hiện tại). Không được chọn trùng mục tiêu hoặc chọn mình khi yêu cầu người khác.
-EN: In order: Wolves identify one another; a lone wolf always has the option to peek at one center card. Minion sees wolves. Masons identify each other. Seer may peek at another player or two center cards. Robber may swap with another player and see their new card. Troublemaker may swap two other players without looking. Drunk must swap with a center card without looking. Insomniac sees their current card. Targets must be distinct and exclude self where another player is required.
-### 6. Endgame & Scoring — Kết thúc
-VI: Thảo luận không giới hạn, chỉ chuyển sang bỏ phiếu khi tất cả đồng ý. Chọn một người khác, được đổi lựa chọn trước khi xác nhận; phiếu đã xác nhận không thể đổi và giữ bí mật đến khi tất cả hoàn tất. Tất cả người đồng phiếu cao nhất bị loại nếu có ít nhất hai phiếu. Nếu không ai nhận quá một phiếu thì không ai bị loại. Nếu Thợ săn bị loại, mục tiêu phiếu của họ cũng bị loại. Xét vai trò cuối cùng của tất cả người bị loại. Dân thắng nếu Sói bị loại hoặc không có Sói và không ai bị loại. Sói thắng nếu có Sói và không Sói nào bị loại, trừ khi Kẻ muốn chết bị loại. Kẻ muốn chết thắng khi bị loại, cùng Dân nếu Sói cũng bị loại, nếu không thì thắng riêng. Không có Sói: Kẻ phản bội thắng nếu người không phải Kẻ phản bội bị loại và Kẻ muốn chết không bị loại. Nếu không có người thắng, tất cả thua.
-EN: Discussion has no time limit and ends only when everyone agrees. Select another player; change your selection before confirming. Confirmed votes are immutable and secret until all are submitted. Eliminate all tied highest targets if the maximum is at least two. If nobody receives more than one vote, nobody dies. An eliminated Hunter also eliminates their vote target. Resolve the final roles of all eliminated players. Village wins if a wolf is eliminated or no wolves are present and nobody is eliminated. Wolves win if present and none are eliminated, unless Tanner is eliminated. Tanner wins when eliminated, sharing victory with village if a wolf is also eliminated, otherwise alone. With no wolves, Minion wins if a non-Minion player is eliminated and Tanner is not eliminated. If no victory condition holds, everyone loses.
-### 7. Special Rules — Ngoại lệ
-VI: Kỹ năng theo vai trò ban đầu; phe thắng theo vai trò cuối. Không xem thẻ mới nếu kỹ năng không cho phép. Không tự bỏ phiếu.
-EN: Original roles determine abilities; final roles determine teams. Never inspect a new card unless permitted. No self-votes.
-### 8. Online
-VI: Phòng riêng, tất cả ready trước khi host bắt đầu. Mất mạng tạm dừng; reconnect trong 120 giây; rời trận hoặc quá hạn hủy trận không tính điểm. Chat chữ tích hợp trong giai đoạn thảo luận. Quản trò tự động bằng văn bản và giọng đọc, có thể tắt âm thanh.
-EN: Private rooms, all ready before host starts. Disconnect pauses play; reconnect within 120 seconds; leaving or expiry aborts without scoring. Integrated text chat during discussion. Automatic text and spoken narration with mute control.
-## Review
-Derived from [GDD v1.1](the-last-moon.md); reconcile after implementation. No UI or translation tests yet. Link from Overview when implemented.
+# The Last Moon · How to play / Cách chơi
 
+[GDD v1.1](the-last-moon.md) · [Hub](../apps/web/src/app/games/the-last-moon/OnlineGuide.tsx) · [Engine](../packages/the-last-moon/src/index.ts) · Phase 7.8 · 2026-12-31
 
-## Owner-approved fixed night timeline (supersedes earlier night timing)
-Online only. Only waking role types included in the public configured deck receive a slot, in canonical order, 15 seconds each. Total active night time is 15 seconds multiplied by the number of selected waking role types (maximum 120 seconds). Roles dealt exclusively to the center and early confirmations never shorten a configured slot. Unselected roles receive no slot. Server monotonic deadlines alone close slots; pause on reconnect and resume remaining time. On timeout acknowledge recognition roles, skip optional skills, randomly swap Drunk with one center card using server RNG, and record Insomniac's observation. No public actor IDs or completion metadata. Tests must verify exactly one slot per configured waking role type regardless of deal, timeout behavior and reconnect timing. Server scheduler and transport verification remain pending.
+## Tiếng Việt
 
+### Chơi nhanh
 
-## Approved basic AutoBot takeover (supersedes disconnect-abort policy)
-After 120 seconds of reconnect grace, a disconnected seat is controlled by a basic rule-based bot, not removed. Reconnecting restores human control without undoing actions. No lobby bots or simulated chat. Bot uses only seat projection and injected RNG, acknowledges recognition, chooses legal random night targets, auto-readies discussion and votes using observed roles or random fallback. Online human timeouts retain previous defaults. Server integration must resume the paused clock when all remaining seats are connected or under takeover; do not shorten configured night slots. Test reconnect, takeover, privacy, legal actions and no duplicate actions. Bot policy implemented; room integration pending.
+**Mục tiêu** — Phe Dân tìm Ma sói. Sói tìm cách sống sót. Thợ thuộc da muốn bị loại. Bạn dùng kỹ năng của vai ban đầu, nhưng thắng hay thua theo lá bài trước mặt khi kết thúc.
 
-## Local Pass & Play (VI / EN)
-VI: Chọn 3–10 ghế gồm người thật hoặc bot cơ bản. Trên một thiết bị, xác nhận tên người nhận máy trước khi xem màn hình của mình. Hoàn tất thao tác, che màn hình rồi chuyển máy. Thảo luận trực tiếp, không giới hạn thời gian. Không có lịch sử trận; đóng trang sẽ mất trận Local.
-EN: Configure 3–10 human or basic-bot seats. On one device, confirm the named recipient before revealing their screen. Complete the action, hide the screen and pass the device. Discuss in person without a timer. No match history; closing the page loses the local match.
+**Chia bài** — 3–10 người. Chọn bộ mặc định hoặc số thẻ bằng số người cộng 3. Mỗi người nhận một thẻ bí mật, ba thẻ còn lại úp giữa bàn. Với 5 người, dùng 8 thẻ.
 
-VI: Có thể chọn bộ mặc định hoặc tùy chỉnh; nút Bắt đầu chỉ bật khi bộ hợp lệ. Đổi số ghế sẽ đưa bộ bài về mặc định. Khi chơi lại, giữ nguyên ghế và bộ bài đã chọn.
-EN: Select a default or custom deck; Start requires a valid deck. Changing the number of seats resets the deck to default. Rematch retains the chosen seats and deck.
+**Bộ tùy chỉnh** — Chọn ít nhất một Ma sói. Thợ xây phải đi theo cặp. Kẻ mất ngủ cần có Kẻ trộm hoặc Kẻ gây rối. Có tối đa 2 Sói, 2 Thợ xây, 3 Dân làng và 1 thẻ cho mỗi vai khác.
+
+**Một đêm** — Xem vai riêng rồi xác nhận. Làm theo quản trò khi đến lượt. Chỉ xem lá bài mà kỹ năng cho phép. Nếu đổi bài, bạn không thức dậy lần nữa theo vai mới.
+
+**Ví dụ đổi vai** — An là Kẻ trộm, đổi với Bình và thấy lá Ma sói. Nếu không ai đổi tiếp, An thuộc phe Sói và Bình là Kẻ trộm. Bình không được dùng kỹ năng trộm.
+
+**Khi trời sáng** — Kể lại thông tin, hỏi về những lần đổi bài và suy luận vai cuối. Thảo luận không giới hạn thời gian. Khi tất cả sẵn sàng, mỗi người bí mật bỏ một phiếu cho người khác.
+
+### Vai trò
+
+8 vai đầu thức dậy theo thứ tự dưới đây nếu có trong bộ bài. Ba vai cuối không thức dậy.
+
+- **Ma sói** — Nhận diện các Ma sói khác. Nếu là Sói duy nhất trong nhóm người chơi, bạn có thể xem một bài giữa.
+- **Tay sai** — Nhận diện Ma sói. Họ không được biết bạn là Tay sai.
+- **Thợ xây** — Tìm Thợ xây còn lại trong nhóm người chơi.
+- **Tiên tri** — Bạn có thể xem bài của một người khác hoặc hai bài giữa. Chọn nhóm mới sẽ bỏ lựa chọn cũ.
+- **Kẻ trộm** — Bạn có thể đổi bài của bạn với một người khác rồi xem bài mới của bạn.
+- **Kẻ gây rối** — Bạn có thể chọn hai người khác để đổi bài cho nhau. Bạn không được xem bài của họ.
+- **Kẻ say rượu** — Bạn phải chọn một bài giữa để đổi với bài của bạn. Bạn không được xem bài mới.
+- **Kẻ mất ngủ** — Xem lại bài của bạn sau các lượt đổi bài trong đêm.
+- **Thợ săn** — Không thức dậy ban đêm. Nếu cuối ván bạn là Thợ săn và bị loại, người bạn bỏ phiếu cũng bị loại.
+- **Thợ thuộc da** — Không thức dậy ban đêm. Nếu cuối ván bạn là Thợ thuộc da, bạn thắng khi bị loại.
+- **Dân làng** — Không thức dậy ban đêm. Khi thảo luận, đối chiếu lời kể để tìm Ma sói.
+
+### Bỏ phiếu & thắng
+
+**Khóa phiếu** — Chọn người khác. Bạn có thể đổi mục tiêu trước khi xác nhận. Sau khi xác nhận, phiếu bị khóa và chỉ công bố khi mọi người bỏ xong.
+
+**Ai bị loại?** — Nếu số phiếu cao nhất từ 2 trở lên, tất cả người cùng đứng đầu bị loại. Ví dụ 2–2–0–0 loại hai người. Với 1–1–1, không ai bị loại. Thợ săn bị loại kéo theo người mà họ bỏ phiếu.
+
+**Phe Dân** — Xét vai cuối của người chơi, bỏ qua ba thẻ giữa. Dân thắng nếu ít nhất một Sói bị loại, hoặc nếu không ai là Sói và không ai bị loại.
+
+**Ma sói và Tay sai** — Nếu có Sói trong nhóm người chơi, Sói và Tay sai thắng khi không Sói nào bị loại và Thợ thuộc da cũng không bị loại.
+
+**Không có Sói** — Nếu tất cả Sói đều ở giữa, Tay sai thắng khi có người khác bị loại và Thợ thuộc da không bị loại. Nếu không phe nào đạt điều kiện thắng, tất cả cùng thua.
+
+**Thợ thuộc da** — Thắng khi bị loại. Nếu một Sói cũng bị loại, Thợ thuộc da và phe Dân cùng thắng. Nếu không, chỉ Thợ thuộc da thắng.
+
+### Local
+
+**Thiết lập ghế** — Chọn 3–10 ghế với ít nhất một người thật. Bot có thể ngồi các ghế còn lại. Đổi số ghế sẽ đặt lại bộ bài mặc định.
+
+**Chuyền máy** — Chỉ người có tên trên màn hình mới mở thông tin riêng. Hoàn tất thao tác và che màn hình trước khi chuyền máy, kể cả khi không có kỹ năng. Không có đồng hồ đếm ngược.
+
+**Thảo luận chung** — Cùng trao đổi trực tiếp. Dùng câu hỏi có sẵn để hỏi bot. Sau đó chuyền máy cho từng người xác nhận riêng và bỏ phiếu.
+
+**Xem lại ván** — Xem vai đầu, vai cuối, các lần đổi và phiếu bầu. Chơi lại giữ nguyên ghế và bộ bài. Ván Local không được lưu khi đóng trang.
+
+### Online
+
+**Phòng riêng** — Mỗi người dùng thiết bị riêng. Tạo phòng và gửi liên kết hoặc mã 6 ký tự. Chốt bộ bài, rồi tất cả kể cả chủ phòng chọn Sẵn sàng. Chủ phòng bắt đầu ván.
+
+**15 giây mỗi vai** — Mỗi loại vai thức dậy có trong bộ bài được 15 giây, kể cả khi ở giữa hoặc đã xác nhận sớm. Hai Sói dùng chung một lượt. Bốn loại vai thức dậy mất 60 giây, chưa tính tạm dừng.
+
+**Khi hết giờ** — Hệ thống xác nhận nhận diện và bỏ qua kỹ năng tùy chọn chưa dùng. Kẻ say rượu tự đổi với một lá giữa ngẫu nhiên. Kẻ mất ngủ vẫn nhận thông tin về lá hiện tại.
+
+**Kết nối lại** — Giữ nguyên thẻ trình duyệt. Ván tạm dừng khi mất mạng. Sau 120 giây, bot tiếp quản ghế mất kết nối. Khi trở lại, kiểm tra lượt vì hành động của bot được giữ nguyên.
+
+**Thảo luận** — Chat trong phòng khi trời sáng. Bot thay thế không giả làm người chơi trong chat. Giọng quản trò có thể tắt và phụ thuộc giọng đọc trên thiết bị.
+
+**Chơi lại** — Xem kết quả và bàn cuối. Chủ phòng có thể đưa mọi người về phòng chờ. Chọn lại bộ bài và xác nhận sẵn sàng cho ván mới.
+
+## English
+
+### Quick start
+
+**Goal** — The village hunts wolves. Wolves try to survive. The Tanner wants to be eliminated. Use your starting ability, but win or lose with your final card.
+
+**Deal** — For 3–10 players, use the default deck or choose three more cards than players. Deal one secret card each and leave three face down in the center. Five players use eight cards.
+
+**Custom deck** — Include at least one Werewolf. Masons come in pairs. The Insomniac needs a Robber or Troublemaker. Use up to two wolves, two Masons, three Villagers and one of each other role.
+
+**One night** — Check your role privately and confirm. Follow the narrator. Look only at cards your ability allows. A swap never gives you another night action.
+
+**Example swap** — An starts as Robber, swaps with Binh and sees a Werewolf. With no later swaps, An is a wolf and Binh is the Robber. Binh does not get a Robber action.
+
+**At dawn** — Compare observations and reconstruct the swaps. Discussion is untimed. Once everyone is ready, each player secretly votes for someone else.
+
+### Roles
+
+The first eight roles wake in this order if included in the deck. The last three have no night action.
+
+- **Werewolf** — Identify the other Werewolves. If you are the only wolf among players, you may peek at one center card.
+- **Minion** — Identify the Werewolves. They do not learn who the Minion is.
+- **Mason** — Look for the other Mason among the players.
+- **Seer** — You may inspect one other player or two center cards. Switching groups clears the previous selection.
+- **Robber** — You may swap your card with one other player, then look at your new card.
+- **Troublemaker** — You may swap the cards of two other players without looking at them.
+- **Drunk** — You must swap your card with one center card without looking at your new card.
+- **Insomniac** — Check your own card after the night swaps.
+- **Hunter** — No night action. If you end as the Hunter and are eliminated, your vote also eliminates its target.
+- **Tanner** — No night action. If you end as the Tanner, you win by getting eliminated.
+- **Villager** — No night action. Compare accounts during discussion to find the Werewolves.
+
+### Votes & victory
+
+**Lock your vote** — Choose another player. You can change targets until you confirm. Locked votes are revealed only after everyone has voted.
+
+**Who is eliminated?** — If the highest count is at least two, eliminate everyone tied for first. A 2–2–0–0 vote eliminates two players. At 1–1–1 nobody is eliminated. An eliminated Hunter also eliminates their vote target.
+
+**Village** — Check final player cards, excluding the center. The village wins if at least one wolf is eliminated, or if no player is a wolf and nobody is eliminated.
+
+**Werewolves and Minion** — If any player ends as a wolf, the wolves and Minion win when no wolf and no Tanner is eliminated.
+
+**No wolves in play** — If all wolves are in the center, the Minion wins if another player is eliminated and the Tanner is not. If no win condition is met, everyone loses.
+
+**Tanner** — The Tanner wins by being eliminated. If a wolf is also eliminated, the Tanner shares victory with the village. Otherwise the Tanner wins alone.
+
+### Local
+
+**Set up seats** — Choose 3–10 seats with at least one human. Bots can fill the rest. Changing the seat count restores the default deck.
+
+**Pass the device** — Only the named player should reveal their screen. Finish and hide it before passing, even without an ability. There is no countdown.
+
+**Group discussion** — Discuss in person. Use preset questions to ask bots. Then pass the device for private confirmations and voting.
+
+**Review the match** — Review starting and final roles, swaps and votes. Rematches keep the seats and deck. Closing the page loses the local match.
+
+### Online
+
+**Private room** — Use separate devices. Create a room and share the link or six-character code. Set the deck, then everyone including the host marks ready. The host starts the game.
+
+**15 seconds per role** — Each waking role type in the deck gets 15 seconds, even if dealt to the center or confirmed early. Two wolves share one slot. Four waking types take 60 seconds excluding pauses.
+
+**When time runs out** — Recognition completes and unused optional skills are skipped. The Drunk swaps with a random center card. The Insomniac still learns their current card.
+
+**Reconnect** — Keep the same browser tab open. Play pauses on disconnect. After 120 seconds a bot takes the disconnected seat. Check your turn on return because bot actions stand.
+
+**Discussion** — Chat in the room at dawn. A replacement bot does not speak for a player in chat. Narration is optional and depends on device voices.
+
+**Rematch** — Review the results and final board. The host can return everyone to the lobby. Set the deck and mark ready for the new match.

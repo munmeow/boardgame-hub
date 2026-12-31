@@ -1,7 +1,7 @@
 # Development Progress — The Last Moon
 
 Last updated: 2026-12-31 | Owner: munmeow | Game ID: the-last-moon
-Branch: main | Scope: OPEN | Latest increment: Phase 7.7 (online room and recovery UX)
+Branch: main | Scope: OPEN | Latest increment: Phase 7.8 (bilingual How to Play)
 Playbook: [v2.0](new-game-playbook.md) · [GDD](the-last-moon.md) · [Guide](the-last-moon-how-to-play.md) · [Test & Release](the-last-moon-test-release.md)
 Source baseline before this increment: f1011329598b54178d5bb6777a7fbe5539355d37. Playbook copied from main without merging game code.
 
@@ -56,3 +56,6 @@ Local and Online share bilingual hints for all eleven starting roles. Active nig
 
 ## Phase 7.7 — Online lobby and reconnect — 2026-12-31
 Show connected ready seats, minimum players, host guidance, missing members and takeover status in VI/EN. The 120-second grace period is a policy label because snapshots do not include disconnect timestamps. During a local network interruption the online board unmounts until the shared connection confirms a resumed snapshot. Unsubmitted targets and chat drafts clear. Retry reconnects only. Replaced sessions direct players to the active tab. The existing server remains responsible for pausing, role timing, host transfer and takeover. No backend, shared transport, rules or Local changes. Manual multiplayer QA not run.
+
+## Phase 7.8 — Bilingual How to Play — 2026-12-31
+The Hub guide now opens on a quick start, with illustrated role order, voting and victory examples, Local handoffs and Online timing/recovery. The guide and private prompts share role instructions. Reconciled the written guide with implemented takeover and final-role rules. No gameplay, server or protocol changes. Manual browser and multiplayer QA not run.
