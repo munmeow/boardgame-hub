@@ -31,3 +31,7 @@ VI: Phòng riêng, tất cả ready trước khi host bắt đầu. Mất mạng
 EN: Private rooms, all ready before host starts. Disconnect pauses play; reconnect within 120 seconds; leaving or expiry aborts without scoring. Integrated text chat during discussion. Automatic text and spoken narration with mute control.
 ## Review
 Derived from [GDD v1.1](the-last-moon.md); reconcile after implementation. No UI or translation tests yet. Link from Overview when implemented.
+
+
+## Owner-approved fixed night timeline (supersedes earlier night timing)
+Online only. Eight ordered role slots, 15 seconds each, 120 seconds of active night time. Absent roles and early confirmations never shorten a slot. Server monotonic deadlines alone close slots; pause on reconnect and resume remaining time. On timeout acknowledge recognition roles, skip optional skills, randomly swap Drunk with one center card using server RNG, and record Insomniac's observation. No public actor IDs or completion metadata. Tests must verify eight slots regardless of deck, timeout behavior and reconnect timing. Server scheduler and transport verification remain pending.
