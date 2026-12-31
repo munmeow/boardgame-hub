@@ -23,3 +23,5 @@ jobs:
 
       - run: node --test packages/game-core/test/registry.test.mjs
       - run: npm run build -w web
+
+      - run: node --test apps/server/test/the-last-moon-socket.test.mjs
