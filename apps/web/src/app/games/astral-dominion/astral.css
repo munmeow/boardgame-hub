@@ -711,3 +711,81 @@
 .ad-activity-deck{display:grid;place-items:center;flex:0 0 34px;aspect-ratio:5/7;border:1px solid #b89a70;border-radius:4px;background:var(--deck-base,#4a3e48);font-size:var(--bgh-text-20);font-weight:var(--bgh-weight-bold)}
 @keyframes adActivityEnter{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){.ad-shell .ad-recent-card,.ad-shell .ad-recent-deck,.ad-shell .ad-recent-gem,.ad-shell .ad-recent-stack,.ad-activity-notice{animation:none}}
+
+/* Return-phase progress uses confirmed hand size, including Gold. */
+.ad-shell .ad-return-progress{display:grid;gap:4px;padding:6px 8px}
+.ad-return-head,.ad-return-counts{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ad-return-head>b{font-variant-numeric:tabular-nums;color:#ffe1ad}
+.ad-return-progress progress{display:block;width:100%;height:6px;appearance:none;border:0;border-radius:5px;background:#2b2022;overflow:hidden}
+.ad-return-progress progress::-webkit-progress-bar{background:#2b2022;border-radius:5px}
+.ad-return-progress progress::-webkit-progress-value{background:#efc578;border-radius:5px}
+.ad-return-progress progress::-moz-progress-bar{background:#efc578;border-radius:5px}
+.ad-return-counts{font-size:var(--bgh-text-11);color:#f2d8b3;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.ad-return-counts [data-valid="false"]{color:#ffbe87}
+.ad-return-counts [data-valid="true"]{color:#a9efaa}
+.ad-shell .ad-return-progress.ad-return-ready{border-color:#83ce83;background:#263e2d}
+.ad-return-ready progress::-webkit-progress-value{background:#83ce83}
+.ad-return-ready progress::-moz-progress-bar{background:#83ce83}
+/* Reuse shared standings, with a Gemstone-specific score breakdown. */
+.ad-result-breakdown{display:grid;gap:4px;max-width:260px;min-width:0;font-size:var(--bgh-text-13)}
+.ad-result-breakdown>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ad-result-breakdown>div>b{color:#efd095;font-variant-numeric:tabular-nums}
+.ad-result-breakdown small{font-size:var(--bgh-text-11)}
+.ad-result-forfeit{color:#ffb8a4!important}
+.ad-shell .ad-result-tie{padding:8px;border:1px solid #a58554;border-radius:6px;background:#3d2f2b;color:#ffe1a5;text-align:center}
+/* Portrait: retain all five market columns, use full available width, and
+   keep tap targets large without adding any extra navigation or labels. */
+@media(max-width:760px) and (orientation:portrait){
+ .ad-shell.ad-compact-match{padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}
+ .ad-shell.ad-compact-match .ad-market{width:100%;max-width:none}
+ .ad-shell.ad-compact-match .ad-market-cards{gap:3px;margin-bottom:4px}
+ .ad-shell.ad-compact-match .ad-bank-token{min-height:48px}
+ .ad-shell.ad-compact-match .ad-bank-panel .ad-actions button{min-height:40px}
+ .ad-shell.ad-compact-match .ad-reserved .ad-structure,.ad-shell.ad-compact-match .ad-sealed .ad-structure{container-type:inline-size}
+ .ad-shell.ad-compact-match .ad-sealed .ad-cost .ad-energy{font-size:clamp(8px,21cqi,12px);gap:1px;padding:0 1px}
+ .ad-shell.ad-compact-match .ad-sealed .ad-cost .ad-gem{width:clamp(8px,22cqi,15px);height:clamp(8px,22cqi,15px)}
+ .ad-shell .ad-result-breakdown{font-size:var(--bgh-text-11);gap:2px}
+ .ad-shell .ad-result .bgh-match-standings{font-size:var(--bgh-text-12);table-layout:auto}
+}
+/* Landscape phones: keep market and controls side-by-side, scroll within
+   the inventory only if the available viewport cannot fit every card. */
+@media(orientation:landscape) and (max-height:600px) and (pointer:coarse){
+ .ad-shell.ad-compact-match{
+  --ad-card-h:clamp(74px,min(var(--ad-fit-card-h,calc((100dvh - 145px)/3)),calc((100vw - 245px)*7/25)),128px);
+  --ad-cost-icon:clamp(9px,calc(var(--ad-card-h)*.12),15px);
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 6px;
+  padding:3px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left));max-width:none;
+ }
+ .ad-shell.ad-compact-match>.ad-header{width:auto;gap:4px}
+ .ad-shell.ad-compact-match>.ad-header h1{font-size:var(--bgh-text-13)}
+ .ad-shell.ad-compact-match>.ad-match-nav{width:auto;gap:3px}
+ .ad-shell.ad-compact-match .ad-toolbar{gap:3px}
+ .ad-shell.ad-compact-match .ad-toolbar>strong,.ad-shell.ad-compact-match .ad-toolbar>span{font-size:var(--bgh-text-10)}
+ .ad-shell.ad-compact-match .ad-toolbar>button{min-height:28px;padding:2px 5px;font-size:var(--bgh-text-10)}
+ .ad-shell.ad-compact-match .ad-players.ad-all-players{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .ad-shell.ad-compact-match .ad-players>.ad-panel{padding:3px 4px}
+ .ad-shell.ad-compact-match .ad-player-summary{gap:2px;display:flex;flex-wrap:wrap}
+ .ad-shell.ad-compact-match .ad-player-stat{padding:1px 2px;gap:2px;flex-direction:row}
+ .ad-shell.ad-compact-match .ad-player-stat>span{font-size:var(--bgh-text-9)}
+ .ad-shell.ad-compact-match .ad-player-stat>b{font-size:var(--bgh-text-11)}
+ .ad-shell.ad-compact-match .ad-player-details .ad-resources{margin:2px 0;gap:1px}
+ .ad-shell.ad-compact-match .ad-player-details .ad-gem{width:12px;height:12px}
+ .ad-shell.ad-compact-match .ad-player-details .ad-noble-requirement{height:13px;min-height:13px;font-size:var(--bgh-text-10)}
+ .ad-shell.ad-compact-match .ad-board{grid-template-columns:minmax(0,calc(var(--ad-card-h)*25/7 + 12px)) minmax(0,1fr);gap:5px}
+ .ad-shell.ad-compact-match .ad-market{width:100%;max-width:none;justify-self:start}
+ .ad-shell.ad-compact-match .ad-market-cards{gap:3px;margin-bottom:3px}
+ .ad-shell.ad-compact-match .ad-market-cards :is(.ad-structure,.ad-deck){padding:2px;gap:1px}
+ .ad-shell.ad-compact-match .ad-market-cards .ad-cost .ad-energy{font-size:clamp(9px,calc(var(--ad-card-h)*.1),12px);padding:0 1px;gap:1px}
+ .ad-shell.ad-compact-match .ad-market-cards .ad-structure .ad-vp{font-size:clamp(13px,calc(var(--ad-card-h)*.16),21px)}
+ .ad-shell.ad-compact-match .ad-deck-info{font-size:var(--bgh-text-9);bottom:3px}
+ .ad-shell.ad-compact-match .ad-side{max-height:var(--ad-market-height,none);align-self:stretch;min-height:0;overflow:auto;grid-template-rows:auto minmax(76px,1fr);gap:4px}
+ .ad-shell.ad-compact-match .ad-side .ad-panel{padding:4px}
+ .ad-shell.ad-compact-match .ad-inventory{min-height:0;grid-auto-rows:minmax(76px,1fr);overflow:auto;align-items:stretch}
+ .ad-shell.ad-compact-match .ad-inventory>.ad-panel{min-height:0;overflow:auto}
+ .ad-shell.ad-compact-match .ad-bank-token{min-height:43px;padding:2px}
+ .ad-shell.ad-compact-match .ad-bank-token .ad-gem{width:23px;height:23px}
+ .ad-shell.ad-compact-match .ad-bank-token>span{font-size:var(--bgh-text-9)}
+ .ad-shell.ad-compact-match .ad-bank-panel .ad-actions button{min-height:32px}
+ .ad-shell .ad-activity-notice{bottom:7px;padding:4px 8px}
+ .ad-shell .ad-activity-card{width:30px;min-width:30px}
+}

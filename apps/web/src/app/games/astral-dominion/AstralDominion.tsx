@@ -99,6 +99,16 @@ function PublicCollection({player,lang}:{player:Player;lang:Language}){
   {player.guardians.length?<div className="ad-nobles-panel ad-collection-nobles" data-noble-count={player.guardians.length}>{player.guardians.map(noble=><NobleCard key={noble.id} noble={noble} lang={lang}/>)}</div>:<p>{lang==="vi"?"Chưa có quý tộc.":"No nobles."}</p>}
  </div>;
 }
+function ResultBreakdown({player,lang,forfeited}:{player?:Player;lang:Language;forfeited:boolean}){
+ if(!player)return null;
+ const cardPoints=player.built.reduce((sum,card)=>sum+card.points,0);
+ const noblePoints=player.guardians.reduce((sum,noble)=>sum+noble.points,0);
+ return <div className="ad-result-breakdown">
+  <div><span>{lang==="vi"?"Thẻ phát triển":"Developments"} <small>({player.built.length})</small></span><b>{cardPoints}</b></div>
+  <div><span>{labels[lang].nobles} <small>({player.guardians.length})</small></span><b>{noblePoints}</b></div>
+  {forfeited&&<small className="ad-result-forfeit">{lang==="vi"?"Bỏ cuộc":"Forfeited"}</small>}
+ </div>;
+}
 function ActivityNotice({activity,lang}:{activity:GemstoneActivity;lang:Language}){
  const verbs=lang==="vi"?{purchase:"Mua thẻ",reserve:"Đặt trước",collect:"Lấy đá",return:"Trả đá",noble:"Đón quý tộc",pass:"Bỏ lượt"}:{purchase:"Purchased",reserve:"Reserved",collect:"Collected",return:"Returned",noble:"Welcomed noble",pass:"Passed"};
  return <div className="ad-activity-notice" role="status">
@@ -152,11 +162,13 @@ export default function AstralDominion({online=false}:{online?:boolean}){
   const market=root.querySelector<HTMLElement>(".ad-market");
   if(!board||!market)return;
   const fit=()=>{
-   if(window.innerWidth<=760){root.style.removeProperty("--ad-fit-card-h");}
+   const landscape=window.matchMedia("(orientation: landscape) and (max-height: 600px) and (pointer: coarse)").matches;
+   if(window.innerWidth<=760&&!landscape){root.style.removeProperty("--ad-fit-card-h");}
    else{
     const top=board.getBoundingClientRect().top+window.scrollY;
-    const height=Math.floor((window.innerHeight-top-94)/3);
-    root.style.setProperty("--ad-fit-card-h",`${Math.max(100,height)}px`);
+    const viewportHeight=window.visualViewport?.height??window.innerHeight;
+    const height=Math.floor((viewportHeight-top-(landscape?20:94))/3);
+    root.style.setProperty("--ad-fit-card-h",`${Math.max(landscape?74:100,height)}px`);
    }
    const card=market.querySelector<HTMLElement>(".ad-market-cards .ad-deck");
    const width=Math.floor(card?.getBoundingClientRect().width??0);
@@ -169,8 +181,9 @@ export default function AstralDominion({online=false}:{online?:boolean}){
   for(const el of root.querySelectorAll(".ad-header,.ad-match-nav,.ad-players,.ad-market"))observer.observe(el);
   const hubHeader=root.parentElement?.querySelector(".bgh-header");if(hubHeader)observer.observe(hubHeader);
   window.addEventListener("resize",fit);
+  window.visualViewport?.addEventListener("resize",fit);
   return()=>{
-   observer.disconnect();window.removeEventListener("resize",fit);
+   observer.disconnect();window.removeEventListener("resize",fit);window.visualViewport?.removeEventListener("resize",fit);
    for(const property of ["--ad-fit-card-h","--ad-market-card-width","--ad-market-height"])root.style.removeProperty(property);
   };
  },[compactPlaying,lang]);
@@ -203,6 +216,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const options=s&&canAct?selectionOptions(s,activeMode,actions):[];
  const completed=completedOption(options,picked);
  const excess=current?excessTokens(current.tokens):0;
+ const returnRemaining=Math.max(0,excess-picked.length);
  const reset=()=>{setPicked([]);setInspected(null);setCollectionId(null);setError("");};
  const start=()=>{setShowResults(true);reset();if(online){net.request("rematch");return;}setLocalMatch(n=>n+1);const next=astralEngine.setup(names.slice(0,count).map((name,i)=>({id:String(i),name:name.trim()||(levels[i]?levelLabel(levels[i]!)+" Bot "+(i+1):t.player+" "+(i+1))})),Math.random);next.players.forEach((p,i)=>{if(levels[i])p.botLevel=levels[i]!;});setState(next);};
  const dispatch=(a:Action)=>{if(!s||!canAct)return;try{dispatchMatchAction<Action>(online?{mode:"online",send:net.action}:{mode:"local",apply:action=>{if("decks" in s)setState(astralEngine.applyAction(s,s.players[s.turn].id,action,Math.random));}},a);reset();}catch{setError("action");}};
@@ -216,12 +230,22 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  useEffect(()=>{const d=dialog.current;if(!d)return;if(inspected&&!d.open)d.showModal();else if(!inspected&&d.open)d.close();},[inspected]);
  const jumpTo=(id:string)=>{const section=document.getElementById(id);if(section){section.scrollIntoView({block:"start",behavior:"auto"});section.querySelector<HTMLElement>("h2")?.focus({preventScroll:true});}};
  useEffect(()=>{
-  if(!window.matchMedia("(max-width: 760px)").matches||!canAct)return;
+  if(!window.matchMedia("(max-width: 760px) and (orientation: portrait)").matches||!canAct)return;
   if(s?.phase==="return")jumpTo("ad-gem-bank");
   else if(s?.phase==="guardian")jumpTo("ad-nobles");
  },[s?.phase,s?.turn,canAct]);
  useEffect(()=>{if(s?.phase!=="finished")setShowResults(true)},[s?.phase,matchKey]);
  const ranked=s?.phase==="finished"?(online?net.room?.results??[]:results(s)):[];
+ const forfeited=online?net.room?.forfeited??[]:[];
+ const topScore=ranked[0]?.score;
+ const topTies=ranked.filter(row=>row.score===topScore);
+ const winningRows=ranked.filter(row=>row.rank===1);
+ const tieNote=topTies.length>1&&!forfeited.length?(
+  winningRows.length>1?
+   (lang==="vi"?"Cùng điểm và cùng sở hữu ít thẻ phát triển nhất: đồng chiến thắng.":"Equal score and fewest development cards: shared victory."):
+   (lang==="vi"?"Cùng điểm: người sở hữu ít thẻ phát triển hơn thắng.":"Equal score: the player with fewer development cards wins.")
+ ):null;
+
  const buildAction=inspected?find("build",inspected.id):undefined;
  const reserveAction=inspected?find("seal",inspected.id):undefined;
  if(!online&&!s)return <SharedLobby
@@ -254,10 +278,14 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  </div>
  <section className="ad-players ad-all-players" aria-label={t.players}>{s.players.map((p,i)=><article key={p.id} className={"ad-panel "+(s.phase!=="finished"&&i===s.turn?"ad-active":"")+(online&&p.id===self?.id?" ad-self":"")+(recent?.actorId===p.id?" ad-recent-player":"")}><div className="ad-player-top"><h3>{p.name}{online&&self?.id===p.id?" · "+(lang==="vi"?"Bạn":"You"):""}{(online?net.room?.members[i]?.bot:p.botLevel)?<span> · {levelLabel((online?net.room?.members[i]?.level:p.botLevel)??"normal")} Bot</span>:online&&net.room?.members[i]?.takeover?<span className="ad-player-offline"> · {lang==="vi"?"Bot Thường đang thay":"Normal Bot takeover"}</span>:online&&net.room?.members[i]?.connected===false&&<span className="ad-player-offline"> · {lang==="vi"?"Mất mạng":"Offline"}</span>}</h3><strong>{score(p)} / {TARGET} VP</strong></div><div className="ad-player-details"><div className="ad-resources">{ENERGIES.map(c=><div key={c} className={recent?.actorId===p.id&&recent.changes.some(x=>x.color===c)?" ad-recent-gem":undefined}><Gem lang={lang} color={c} count={p.tokens[c]}/>{c!=="gold"&&<NobleRequirement color={c} count={bonuses(p)[c]} lang={lang}/>}</div>)}</div><div className="ad-player-summary"><small className={"ad-token-count"+(total(p.tokens)>LIMIT?" ad-token-overflow":"")} data-token-count={total(p.tokens)}>{handLabel(lang,total(p.tokens),LIMIT)}</small><div className="ad-player-stats" role="group" aria-label={countsLabel(lang,p.built.length,("sealedCount" in p?Number(p.sealedCount):p.sealed.length),p.guardians.length)}><span className="ad-player-stat" data-stat="purchased"><b>{p.built.length}</b> <span>{lang==="vi"?"Đã mua":"purchased"}</span></span><span className="ad-player-stat" data-stat="reserved"><b>{"sealedCount" in p?Number(p.sealedCount):p.sealed.length}</b> <span>{lang==="vi"?"Đặt trước":"reserved"}</span></span><span className="ad-player-stat" data-stat="nobles"><b>{p.guardians.length}</b> <span>{lang==="vi"?"Quý tộc":"nobles"}</span></span></div></div></div><button type="button" className="ad-player-open" aria-haspopup="dialog" aria-label={(lang==="vi"?"Xem bộ sưu tập của ":"View collection of ")+p.name} title={lang==="vi"?"Xem bộ sưu tập":"View collection"} onClick={()=>setCollectionId(p.id)}/></article>)}</section>
 
- {s.phase==="finished"&&showResults?<MatchResults className="ad-panel ad-result"><ResultHeading language={lang} winners={ranked.filter(r=>r.rank===1).map(r=>s.players.find(p=>p.id===r.playerId)?.name??r.playerId)}/>{s.endReason==="stalemate"&&<p>{t.stalemate}</p>}{online&&!!net.room?.forfeited.length&&<p>{lang==="vi"?"Có người bỏ cuộc hoặc mất kết nối quá hạn.":"A player forfeited or timed out."}</p>}<Standings language={lang} rows={ranked.map(r=>({id:r.playerId,rank:r.rank,name:s.players.find(p=>p.id===r.playerId)?.name??r.playerId,score:r.score+" VP",detail:(s.players.find(p=>p.id===r.playerId)?.built.length??0)+(lang==="vi"?" thẻ":" cards")+" · "+(s.players.find(p=>p.id===r.playerId)?.guardians.length??0)+(lang==="vi"?" quý tộc":" nobles")}))}/><ResultsActions className="ad-actions" language={lang} onViewBoard={()=>setShowResults(false)} onPlayAgain={start} replayClass="ad-primary" replayDisabled={online&&(!net.connected||net.busy||net.room?.host!==self?.id)}/></MatchResults>:<>
+ {s.phase==="finished"&&showResults?<MatchResults className="ad-panel ad-result"><ResultHeading language={lang} winners={ranked.filter(r=>r.rank===1).map(r=>s.players.find(p=>p.id===r.playerId)?.name??r.playerId)}/>{s.endReason==="stalemate"&&<p>{t.stalemate}</p>}{online&&!!net.room?.forfeited.length&&<p>{lang==="vi"?"Có người bỏ cuộc hoặc mất kết nối quá hạn.":"A player forfeited or timed out."}</p>}<Standings language={lang} rows={ranked.map(r=>({id:r.playerId,rank:r.rank,name:s.players.find(p=>p.id===r.playerId)?.name??r.playerId,score:r.score+" VP",detail:<ResultBreakdown player={s.players.find(p=>p.id===r.playerId)} lang={lang} forfeited={forfeited.includes(r.playerId)}/>}))}/>{tieNote&&<p className="ad-result-tie">{tieNote}</p>}<ResultsActions className="ad-actions" language={lang} onViewBoard={()=>setShowResults(false)} onPlayAgain={start} replayClass="ad-primary" replayDisabled={online&&(!net.connected||net.busy||net.room?.host!==self?.id)}/></MatchResults>:<>
  <div className="ad-board"><section className="ad-market" id="ad-market"><div className="ad-market-heading"><h2 tabIndex={-1}>{t.marketTitle}</h2></div>{[0,1,2].map(i=>{const reserveDeck=actions.find(a=>a.kind==="sealDeck"&&a.tier===i+1);return <section key={i} aria-label={t.tier+" "+(i+1)+" · "+t.tiers[i]}><div className="ad-cards ad-market-cards"><button className={"ad-deck ad-deck-"+(i+1)+(recent?.decreasedDecks.includes(i+1)?" ad-recent-deck":"")} disabled={!reserveDeck} onClick={()=>reserveDeck&&dispatch(reserveDeck)} aria-label={hiddenLabel(lang,i+1)} title={deckCounts[i]===0?t.emptyDeck:hand.sealed.length>=3?t.reservationLimit:t.reserveHidden}><span className="ad-deck-level">{i+1}</span><small className="ad-deck-info">{deckLabel(lang,deckCounts[i])}</small></button>{s.market[i].map(card=><Card lang={lang} key={card.id} card={card} ready={s.phase!=="finished"&&payment(hand,card).affordable} recent={recent?.newMarketIds.includes(card.id)} inspect={()=>setInspected(card)}/>)}</div></section>})}</section>
  <aside className="ad-side"><section className="ad-panel ad-bank-panel" id="ad-gem-bank"><h2 tabIndex={-1}>{activeMode==="return"?t.returnTokens:t.bank}</h2>
- {activeMode==="return"?<div className="ad-overflow" role="status"><strong>{returnLabel(lang,excess)}</strong><p>{t.after}: {total(hand.tokens)-picked.length} / {LIMIT}</p></div>:<p className="ad-hand-limit" role="status">{t.inHand}: {total(hand.tokens)} / {LIMIT}</p>}
+ {activeMode==="return"?<div className={"ad-overflow ad-return-progress"+(returnRemaining===0?" ad-return-ready":"")} role="status" aria-live="polite">
+  <div className="ad-return-head"><strong>{returnRemaining>0?(lang==="vi"?"Còn phải trả ":"Still to return: ")+returnRemaining:(lang==="vi"?"Đã chọn đủ":"Ready to return")}</strong><b>{picked.length} / {excess}</b></div>
+  <progress max={Math.max(1,excess)} value={Math.min(excess,picked.length)} aria-label={lang==="vi"?"Tiến độ trả đá":"Gem return progress"}/>
+  <div className="ad-return-counts"><span>{t.inHand}: {total(hand.tokens)} / {LIMIT}</span><span>{t.after}: <b data-valid={total(hand.tokens)-picked.length<=LIMIT}>{total(hand.tokens)-picked.length} / {LIMIT}</b></span></div>
+ </div>:<p className="ad-hand-limit" role="status">{t.inHand}: {total(hand.tokens)} / {LIMIT}</p>}
 
  <div className="ad-bank">{ENERGIES.map(c=>{
   const selected=picked.filter(x=>x===c).length;
@@ -276,7 +304,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
    </button>}
   </div>;
  })}</div>
- {s.phase!=="guardian"&&canAct&&<>{activeMode==="collect"&&completed&&total(hand.tokens)+picked.length>LIMIT&&<p className="ad-selection-warning" aria-live="polite">{returnLabel(lang,total(hand.tokens)+picked.length-LIMIT)} {lang==="vi"?"sau khi lấy":"after collection"}</p>}<div className="ad-actions"><button disabled={!picked.length} onClick={()=>setPicked([])}>{t.clear}</button><button className="ad-primary" onClick={confirm} disabled={!completed}>{activeMode==="return"?t.confirmReturn:t.confirmCollect}</button>{actions.some(a=>a.kind==="pass")&&<button onClick={()=>dispatch({kind:"pass"})}>{t.pass}</button>}</div></>}
+ {s.phase!=="guardian"&&canAct&&<>{activeMode==="collect"&&total(hand.tokens)+picked.length>LIMIT&&<p className="ad-selection-warning" aria-live="polite">{returnLabel(lang,total(hand.tokens)+picked.length-LIMIT)} {lang==="vi"?"sau khi lấy":"after collection"}</p>}<div className="ad-actions"><button disabled={!picked.length} onClick={()=>setPicked([])}>{t.clear}</button><button className="ad-primary" onClick={confirm} disabled={!completed}>{activeMode==="return"?t.confirmReturn:t.confirmCollect}</button>{actions.some(a=>a.kind==="pass")&&<button onClick={()=>dispatch({kind:"pass"})}>{t.pass}</button>}</div></>}
  {error&&<p role="alert">{error==="return"?t.returnError:t.actionError}</p>}</section>
  <div className="ad-inventory"><section className="ad-panel" id="ad-reserved"><h2 tabIndex={-1}>{t.reservedTitle}</h2>{hand.sealed.length===0?<p>{t.emptyReserved}</p>:<div className="ad-cards ad-sealed">{hand.sealed.map(card=><Card lang={lang} key={card.id} card={card} ready={s.phase!=="finished"&&payment(hand,card).affordable} recent={recent?.kind==="reserve"&&recent.actorId===hand.id&&(recent.card?.id===card.id||(!recent.card&&hand.sealed[hand.sealed.length-1]?.id===card.id))} inspect={()=>setInspected(card)}/>)}</div>}</section>
  <PurchasedDevelopments key={matchKey+":"+hand.id} cards={hand.built} lang={lang} recentColor={recent?.kind==="purchase"&&recent.actorId===hand.id?recent.card?.bonus:undefined}/>
