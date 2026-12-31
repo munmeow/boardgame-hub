@@ -9,10 +9,11 @@ type MotionFlight=BoardMotionSpec & {start:Point;end:Point;duration:number;delay
 type Measurement={scope:string;snapshot:unknown;current:Anchors;before:Anchors};
 const readAnchors=(root:HTMLElement|null):Anchors=>{
  const anchors:Anchors=new Map();
+ const viewportWidth=window.innerWidth,viewportHeight=window.innerHeight;
  if(!root)return anchors;
  for(const el of root.querySelectorAll<HTMLElement>("[data-bgh-motion]")){
   const id=el.dataset.bghMotion,r=el.getBoundingClientRect();
-  if(id&&r.width>0&&r.height>0&&r.right>0&&r.left<window.innerWidth&&r.bottom>0&&r.top<window.innerHeight)
+  if(id&&r.width>0&&r.height>0&&r.right>0&&r.left<viewportWidth&&r.bottom>0&&r.top<viewportHeight)
    anchors.set(id,{x:r.left+r.width/2,y:r.top+r.height/2});
  }
  return anchors;
@@ -23,20 +24,28 @@ function locate(keys:Anchor,first:Anchors,second:Anchors){
 }
 /** Confirmed-state motion. Preserve old anchors for removed cards, skip
  * missing/off-screen anchors, and never delay or alter a legal action. */
-export function useBoardMotion({rootRef,scope,snapshot,sequence,enabled,specs}:{
- rootRef:RefObject<HTMLElement|null>;scope:string;snapshot:unknown;sequence:number|null;enabled:boolean;specs:readonly BoardMotionSpec[];
+export function useBoardMotion({rootRef,scope,snapshot,sequence,enabled,specs,layoutKey}:{
+ rootRef:RefObject<HTMLElement|null>;scope:string;snapshot:unknown;sequence:number|null;enabled:boolean;specs:readonly BoardMotionSpec[];layoutKey?:string;
 }){
  const measures=useRef<Measurement|null>(null),last=useRef<number|null>(null);
  const timer=useRef<number|undefined>(undefined);
  const [flights,setFlights]=useState<MotionFlight[]>([]);
  const cancel=()=>{window.clearTimeout(timer.current);setFlights(old=>old.length?[]:old);};
  useEffect(()=>{
-  const onViewportChange=()=>cancel();
+  let frame:number|undefined;
+  const onViewportChange=()=>{
+   if(frame!==undefined)return;
+   frame=window.requestAnimationFrame(()=>{
+    frame=undefined;cancel();
+    const prior=measures.current;
+    if(prior){const current=readAnchors(rootRef.current);measures.current={...prior,current,before:current};}
+   });
+  };
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
   window.addEventListener("resize",onViewportChange);window.addEventListener("scroll",onViewportChange,true);
   window.visualViewport?.addEventListener("resize",onViewportChange);media.addEventListener?.("change",onViewportChange);
-  return()=>{window.clearTimeout(timer.current);window.removeEventListener("resize",onViewportChange);window.removeEventListener("scroll",onViewportChange,true);window.visualViewport?.removeEventListener("resize",onViewportChange);media.removeEventListener?.("change",onViewportChange);};
- },[]);
+  return()=>{if(frame!==undefined)window.cancelAnimationFrame(frame);window.clearTimeout(timer.current);window.removeEventListener("resize",onViewportChange);window.removeEventListener("scroll",onViewportChange,true);window.visualViewport?.removeEventListener("resize",onViewportChange);media.removeEventListener?.("change",onViewportChange);};
+ },[rootRef]);
  useLayoutEffect(()=>{
   const current=readAnchors(rootRef.current),prior=measures.current;
   if(!prior||prior.scope!==scope){measures.current={scope,snapshot,current,before:current};last.current=sequence;cancel();return;}
@@ -51,9 +60,10 @@ export function useBoardMotion({rootRef,scope,snapshot,sequence,enabled,specs}:{
    return [{...spec,start,end:{x:end.x,y:end.y-(spec.risePx??0)},duration:presentationDuration(spec.durationMs??520),
     delay:presentationDuration(spec.delayMs??0),key:scope+":"+sequence+":"+spec.id}];
   });
-  cancel();
-  if(next.length){setFlights(next);timer.current=window.setTimeout(()=>setFlights([]),Math.max(...next.map(f=>f.duration+f.delay))+50);}
- });
+  window.clearTimeout(timer.current);
+  setFlights(old=>next.length?next:old.length?[]:old);
+  if(next.length)timer.current=window.setTimeout(()=>setFlights([]),Math.max(...next.map(f=>f.duration+f.delay))+50);
+ },[rootRef,scope,snapshot,sequence,enabled,specs,layoutKey]);
  return flights;
 }
 export function BoardMotionLayer({flights}:{flights:readonly MotionFlight[]}){

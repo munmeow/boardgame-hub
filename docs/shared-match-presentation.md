@@ -101,3 +101,10 @@ Thông báo milestone (ví dụ vào vòng cuối) dùng một `useConfirmedActi
 - `ScoreComposition` (MatchResults): nhận segments gồm id/label/value không âm, render tỷ lệ điểm và nhãn hỗ trợ tiếp cận; dùng cạnh `ScoreBreakdown` khi có nhiều nguồn điểm. Không tính rank hay kết quả thay engine; theme có thể tùy chỉnh --bgh-match-accent và --bgh-score-secondary.
 - `MatchInspectorDialog` có tùy chọn `dismissOnBackdrop` cho thao tác chạm ngoài dialog. Mặc định tắt để không thay đổi hành vi các game đã dùng component. Game quản lý việc đóng selection lỗi thời khi snapshot xác nhận thay đổi hoặc trận kết thúc.
 - `MatchActivityLog` (MatchExperience): chỉ hiển thị nhật ký công khai trong trận hiện tại, không cần tab Players khi đã có panel thông tin trên bàn.
+
+## 8. Hiệu năng trình bày
+
+- `useCompactBoardFit` gom resize/orientation và ResizeObserver theo requestAnimationFrame, chỉ ghi CSS custom property khi giá trị thay đổi. Lần đo đầu vẫn đồng bộ để giữ layout, hủy frame/observer khi unmount.
+- `useBoardMotion` đo anchor khi snapshot, event sequence hoặc layout key/specs đổi; truyền specs ổn định qua useMemo và layoutKey khi game đổi ngôn ngữ/bố cục mà không đổi snapshot. Resize/scroll gom theo frame, hủy motion cũ và cập nhật baseline; reduced motion vẫn được tôn trọng.
+- Tính action hợp lệ, affordability, bonus, event label và kết quả bằng useMemo từ snapshot đã xác nhận. Memo hóa artwork thuần theo ID/cấp/màu để tránh dựng lại SVG không đổi. Không cache dữ liệu bí mật, không memo hóa RNG hoặc thay đổi engine.
+- Với Local, tính state mới một lần rồi cập nhật có điều kiện nếu snapshot đầu vào vẫn hiện hành; tránh ghi đè state mới bằng thao tác cũ khi bấm nhanh. Online tiếp tục dùng revision/match và controller hiện có.

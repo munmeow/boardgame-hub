@@ -1,3 +1,4 @@
+import {memo} from "react";
 import type {Structure} from "./engine";
 
 type Point = [number,number,number];
@@ -115,7 +116,7 @@ function Guild({variant:v}:{variant:number}){
  default:return <g><Hall x={10} y={5} w={43} d={27} h={25}/><Stall x={4} y={44} w={25} d={19}/><Stall x={42} y={42} w={25} d={20}/><Crystal x={32} y={58}/></g>;
  }
 }
-export function DevelopmentArt({card}:{card:Structure}){
+export const DevelopmentArt=memo(function DevelopmentArt({card}:{card:Structure}){
  const variant=Number(card.id.split("-")[2]);
  return <span className={"ad-art ad-scene-"+card.tier+" ad-"+card.bonus} aria-hidden="true">
   <svg className="ad-scene ad-isometric" viewBox="0 0 176 146" preserveAspectRatio="xMidYMid meet" data-art={card.tier+"-"+variant+"-"+card.bonus} focusable="false">
@@ -124,10 +125,10 @@ export function DevelopmentArt({card}:{card:Structure}){
    {card.tier===1?<Mine variant={variant}/>:card.tier===2?<Workshop variant={variant}/>:<Guild variant={variant}/>}
   </svg>
  </span>;
-}
+},(before,after)=>before.card.id===after.card.id&&before.card.tier===after.card.tier&&before.card.bonus===after.card.bonus);
 
 /** Minimal bronze chess silhouettes; two nobles share each original motif. */
-export function NobleArt({id}:{id:string}){
+export const NobleArt=memo(function NobleArt({id}:{id:string}){
  const family=Number(id.slice(1).split("-")[0]);
  const piece=Number.isFinite(family)?family%5:0;
  return <span className="ad-noble-art" aria-hidden="true">
@@ -140,4 +141,4 @@ export function NobleArt({id}:{id:string}){
    </g>
   </svg>
  </span>;
-}
+});

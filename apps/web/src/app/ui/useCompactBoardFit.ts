@@ -19,30 +19,33 @@ export function useCompactBoardFit(rootRef:RefObject<HTMLElement|null>,enabled:b
   const board=root.querySelector<HTMLElement>(options.boardSelector);
   const primary=root.querySelector<HTMLElement>(options.primarySelector);
   if(!board||!primary)return;
+  let frame:number|undefined;
+  const setProperty=(property:typeof PROPERTIES[number],value:string)=>{if(root.style.getPropertyValue(property)!==value)root.style.setProperty(property,value);};
   const fit=()=>{
    const landscape=window.matchMedia(COMPACT_LANDSCAPE_QUERY).matches;
-   if(window.innerWidth<=(options.portraitMaxWidth??760)&&!landscape)root.style.removeProperty(PROPERTIES[0]);
+   if(window.innerWidth<=(options.portraitMaxWidth??760)&&!landscape){if(root.style.getPropertyValue(PROPERTIES[0]))root.style.removeProperty(PROPERTIES[0]);}
    else{
     const top=board.getBoundingClientRect().top+window.scrollY;
     const viewportHeight=window.visualViewport?.height??window.innerHeight;
     const reserve=landscape?(options.landscapeBottomReserve??20):(options.desktopBottomReserve??94);
     const height=Math.floor((viewportHeight-top-reserve)/Math.max(1,options.rows));
     const minimum=landscape?(options.minLandscapeItemHeight??74):(options.minDesktopItemHeight??100);
-    root.style.setProperty(PROPERTIES[0],`${Math.max(minimum,height)}px`);
+    setProperty(PROPERTIES[0],`${Math.max(minimum,height)}px`);
    }
    const sample=primary.querySelector<HTMLElement>(options.sampleSelector);
    const width=Math.floor(sample?.getBoundingClientRect().width??0);
    const height=Math.floor(primary.getBoundingClientRect().height);
-   if(width>0)root.style.setProperty(PROPERTIES[1],`${width}px`);
-   if(height>0)root.style.setProperty(PROPERTIES[2],`${height}px`);
+   if(width>0)setProperty(PROPERTIES[1],`${width}px`);
+   if(height>0)setProperty(PROPERTIES[2],`${height}px`);
   };
+  const scheduleFit=()=>{if(frame!==undefined)return;frame=window.requestAnimationFrame(()=>{frame=undefined;fit();});};
   fit();
-  const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(fit);
+  const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(scheduleFit);
   for(const el of root.querySelectorAll(options.observeSelector))observer?.observe(el);
   const hubHeader=root.parentElement?.querySelector(".bgh-header");if(hubHeader)observer?.observe(hubHeader);
-  window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);
+  window.addEventListener("resize",scheduleFit);window.visualViewport?.addEventListener("resize",scheduleFit);
   return()=>{
-   observer?.disconnect();window.removeEventListener("resize",fit);window.visualViewport?.removeEventListener("resize",fit);
+   observer?.disconnect();if(frame!==undefined)window.cancelAnimationFrame(frame);window.removeEventListener("resize",scheduleFit);window.visualViewport?.removeEventListener("resize",scheduleFit);
    for(const property of PROPERTIES)root.style.removeProperty(property);
   };
  },[rootRef,enabled,layoutKey,options]);
