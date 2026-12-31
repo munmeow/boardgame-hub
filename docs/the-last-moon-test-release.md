@@ -33,3 +33,7 @@ Commit: pending | Date: 2026-12-31 | Reviewer: pending | Environment: Preview (n
 Core rules and selected room policies approved; no implementation or deployments. Chat limits/retention, preset balance, night/vote timeout and room TTL details remain under review; unlimited discussion must not be auto-ended. Night timing and privacy transport feasibility need review. Local mode excluded by owner. No AI/history proposed.
 ## Rollback
 Before release record exact compatible frontend/backend SHAs, deployment IDs and DB backup/migration compatibility. Restore compatible versions and verify hub, health, namespace and isolated room; never reset production DB.
+
+
+## Owner-approved fixed night timeline (supersedes earlier night timing)
+Online only. Eight ordered role slots, 15 seconds each, 120 seconds of active night time. Absent roles and early confirmations never shorten a slot. Server monotonic deadlines alone close slots; pause on reconnect and resume remaining time. On timeout acknowledge recognition roles, skip optional skills, randomly swap Drunk with one center card using server RNG, and record Insomniac's observation. No public actor IDs or completion metadata. Tests must verify eight slots regardless of deck, timeout behavior and reconnect timing. Server scheduler and transport verification remain pending.
