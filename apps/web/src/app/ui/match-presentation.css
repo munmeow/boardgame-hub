@@ -42,3 +42,6 @@
 :where(.bgh-score-composition>span){min-width:0;background:var(--bgh-match-accent,#67e8f9)}
 :where(.bgh-score-composition>span[data-source="1"]){background:var(--bgh-score-secondary,#fbbf24)}
 @media(prefers-reduced-motion:reduce){:where(.bgh-value-delta){animation:none}}
+
+/* Result overlay matches the established Mosaic and Rail modal layout. */
+:where(.bgh-results-overlay){position:fixed;inset:0;z-index:1200;background:#0c171cbb;display:grid;place-items:center;padding:12px}

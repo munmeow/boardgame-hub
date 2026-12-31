@@ -5,13 +5,13 @@ type MatchResultsProps = {
   className: string;
   children: ReactNode;
 } & (
-  | { modal?: false }
-  | { modal: true; label: string; labelledBy?: never }
-  | { modal: true; label?: never; labelledBy: string }
+  | { modal?: false; overlay?: never }
+  | { modal: true; overlay?: boolean; label: string; labelledBy?: never }
+  | { modal: true; overlay?: boolean; label?: never; labelledBy: string }
 );
 
 export function MatchResults(props: MatchResultsProps) {
-  return (
+  const panel = (
     <section className={props.className}
       role={props.modal ? "dialog" : undefined}
       aria-modal={props.modal ? true : undefined}
@@ -20,6 +20,7 @@ export function MatchResults(props: MatchResultsProps) {
       {props.children}
     </section>
   );
+  return props.modal&&props.overlay?<div className="bgh-results-overlay">{panel}</div>:panel;
 }
 
 export function ResultsActions({ className, onViewBoard, onPlayAgain, replayClass, replayDisabled, language="en" }: {

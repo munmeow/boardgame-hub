@@ -1,6 +1,8 @@
 import {MatchActivityLog,TurnNotice} from "../../ui/MatchExperience";
 import {TurnClock} from "../../online/TurnClock";
-import {memo,useEffect,useMemo,useRef,useState} from "react";
+import {memo,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
+import {presentationDuration,useMatchPreferences} from "../../experience/preferences";
+import {prefersReducedMotion} from "../../experience/timeline";
 import {MatchPanelTrigger,MatchInspectorDialog,MatchActionNotice,ResourceReturnProgress,MatchValueDelta} from "../../ui/MatchPresentation";
 import {useCompactBoardFit} from "../../ui/useCompactBoardFit";
 import {astralEngine,available,bonuses,COLORS,ENERGIES,eligible,payment,results,score,TARGET,total,LIMIT,excessTokens,type Action,type Energy,type State,type Structure,type Player,type Guardian} from "./engine";
@@ -123,28 +125,28 @@ function gemstoneMotions(recent:GemstoneActivity|null,handId:string|undefined,la
  const own=actor===handId,flights:BoardMotionSpec[]=[];
  for(const {color,delta} of recent.changes){
   const from=delta>0?"bank:"+color:player("gem:"+color),to=delta>0?player("gem:"+color):"bank:"+color;
-  flights.push({id:"gem:"+color,from,to,width:29,height:29,durationMs:600,delayMs:Math.min(150,flights.length*34),
+  flights.push({id:"gem:"+color,from,to,width:29,height:29,durationMs:900,delayMs:Math.min(220,flights.length*50),
    visual:<span className="ad-motion-gem"><GemArt color={color}/>{Math.abs(delta)>1&&<b>{Math.abs(delta)}</b>}</span>});
  }
  if(recent.kind==="purchase"&&recent.card){
   const card=recent.card;
   flights.push({id:"purchase:"+card.id,from:recent.cardFromMarket?"card:"+card.id:["card:"+card.id,player("stat:reserved")],
    to:own?["owned:"+card.bonus,player("stat:purchased")]:player("stat:purchased"),
-   width:58,height:81,durationMs:760,visual:<MotionDevelopment card={card} lang={lang}/>});
+   width:58,height:81,durationMs:1140,visual:<MotionDevelopment card={card} lang={lang}/>});
  }
  if(recent.kind==="reserve"){
   if(recent.card)flights.push({id:"reserve:"+recent.card.id,from:"card:"+recent.card.id,
-   to:own?["reserve:panel",player("stat:reserved")]:player("stat:reserved"),width:58,height:81,durationMs:700,
+   to:own?["reserve:panel",player("stat:reserved")]:player("stat:reserved"),width:58,height:81,durationMs:1050,
    visual:<MotionDevelopment card={recent.card} lang={lang}/>});
   else if(recent.hiddenTier!==undefined)flights.push({id:"reserve:hidden",from:"deck:"+recent.hiddenTier,
-   to:own?["reserve:panel",player("stat:reserved")]:player("stat:reserved"),width:55,height:77,durationMs:700,
+   to:own?["reserve:panel",player("stat:reserved")]:player("stat:reserved"),width:55,height:77,durationMs:1050,
    visual:<MotionBack tier={recent.hiddenTier}/>});
  }
- for(const card of recent.newMarketCards)flights.push({id:"refill:"+card.id,from:"deck:"+card.tier,to:"card:"+card.id,width:58,height:81,durationMs:550,delayMs:250,endScale:1,
+ for(const card of recent.newMarketCards)flights.push({id:"refill:"+card.id,from:"deck:"+card.tier,to:"card:"+card.id,width:58,height:81,durationMs:825,delayMs:375,endScale:1,
   visual:<MotionDevelopment card={card} lang={lang}/>});
- for(const noble of recent.nobles)flights.push({id:"noble:"+noble.id,from:"noble:"+noble.id,to:player("stat:nobles"),width:62,height:62,durationMs:720,delayMs:170,
+ for(const noble of recent.nobles)flights.push({id:"noble:"+noble.id,from:"noble:"+noble.id,to:player("stat:nobles"),width:62,height:62,durationMs:1080,delayMs:255,
   visual:<span className="ad-nobles-panel ad-motion-noble" data-noble-count="1"><NobleCard noble={noble} lang={lang}/></span>});
- if(recent.scoreDelta>0)flights.push({id:"score",from:player("score"),to:player("score"),width:52,height:26,risePx:32,endScale:1.1,durationMs:880,delayMs:220,
+ if(recent.scoreDelta>0)flights.push({id:"score",from:player("score"),to:player("score"),width:52,height:26,risePx:32,endScale:1.1,durationMs:1320,delayMs:330,
   visual:<span className="ad-motion-score">+{recent.scoreDelta}</span>});
  return flights;
 }
@@ -174,6 +176,8 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  useEffect(()=>{if(!online)writeLocalMatch(local);},[online,local]);
  const [localMatch,setLocalMatch]=useState(0);
  const [showResults,setShowResults]=useState(true);
+ const [resultReadyKey,setResultReadyKey]=useState<string|null>(null);
+ const {motionSpeed}=useMatchPreferences();
  const s=online?net.room?.game??null:local;
  const [error,setError]=useState("");
  
@@ -181,7 +185,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const [inspected,setInspected]=useState<Structure|null>(null);
  const [collectionId,setCollectionId]=useState<string|null>(null);
  const tableRef=useRef<HTMLElement>(null);
- const compactPlaying=!!s&&(s.phase!=="finished"||!showResults);
+ const compactPlaying=!!s;
  useCompactBoardFit(tableRef,compactPlaying,lang,BOARD_FIT);
  const current=s?.players[s.turn],self=online?s?.players[net.room?.seat??-1]:current;
  const matchKey=online?JSON.stringify([net.room?.code,net.room?.match]):"local:"+localMatch;
@@ -203,7 +207,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
   if(online||!local||local.phase==="finished"||!local.players[local.turn].botLevel)return;
   const timer=window.setTimeout(()=>{const move=chooseBotAction(local,local.players[local.turn].botLevel!);
    if(move){const next=applyLocalBot(local,move);setState(old=>old===local?next:old);}
-  },650);
+  },prefersReducedMotion()?650:presentationDuration(1750));
   return()=>window.clearTimeout(timer);
  },[online,local]);
  const actions=useMemo(()=>canAct&&s?(online?net.room?.actions??[]:"decks" in s?available(s):[]):[],[canAct,s,online,net.room?.actions]);
@@ -244,7 +248,16 @@ export default function AstralDominion({online=false}:{online?:boolean}){
   if(s?.phase==="return")jumpTo("ad-gem-bank");
   else if(s?.phase==="guardian")jumpTo("ad-nobles");
  },[s?.phase,s?.turn,canAct]);
- useEffect(()=>{if(s?.phase!=="finished")setShowResults(true)},[s?.phase,matchKey]);
+ // Leave the confirmed final board mounted so the final card/gem/score motion
+ // can finish before the shared result overlay appears. No server or turn delay.
+ useEffect(()=>{
+  setResultReadyKey(null);
+  setShowResults(true);
+  if(s?.phase!=="finished")return;
+  if(prefersReducedMotion()){setResultReadyKey(matchKey);return;}
+  const timer=window.setTimeout(()=>setResultReadyKey(matchKey),presentationDuration(1800));
+  return()=>window.clearTimeout(timer);
+ },[s?.phase,matchKey]);
  const ranked=useMemo(()=>s?.phase==="finished"?(online?net.room?.results??[]:results(s)):[],[s,online,net.room?.results]);
  const forfeited=online?net.room?.forfeited??[]:[];
  const topScore=ranked[0]?.score;
@@ -279,16 +292,16 @@ export default function AstralDominion({online=false}:{online?:boolean}){
   extras={gemstoneServerUrl?<a className="sl-online-link" href="#/games/gemstone-dynasty/online">{lang==="vi"?"Chơi trực tuyến":"Play online"}</a>:undefined}
  />;
  if(online&&!s)return <GemstoneLobby net={net} lang={lang} onLanguageChange={setLang}/>;
- return <main ref={tableRef} className={"ad-shell"+(online?" ad-online-match":"")+(compactPlaying?" ad-compact-match":"")} lang={lang}>
+ return <main ref={tableRef} className={"ad-shell"+(online?" ad-online-match":"")+(compactPlaying?" ad-compact-match":"")} lang={lang} style={{"--ad-motion-speed":motionSpeed} as CSSProperties}>
  <header className="ad-header"><div><a href="#/">← {t.library}</a><h1>Gemstone Dynasty</h1></div><div className="ad-header-actions"><div className="ad-language" aria-label="Language"><button lang="en" aria-label="English" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>EN</button><button lang="vi" aria-label="Tiếng Việt" aria-pressed={lang==="vi"} onClick={()=>setLang("vi")}>VI</button></div></div></header>
  {!s||!current||!hand?null:<>
- <TurnNotice turnKey={s.phase==="finished"?null:matchKey+":"+s.round+":"+s.turn} eligible={!botTurn&&(!online||net.connected&&self?.id===current.id)} name={current.name} online={online} language={lang}/>
+ <TurnNotice turnKey={s.phase==="finished"?null:matchKey+":"+s.round+":"+s.turn} eligible={!botTurn&&(!online||net.connected&&self?.id===current.id)} name={current.name} online={online} language={lang} durationMs={2500}/>
  <div className="ad-match-nav"><div className="ad-toolbar"><span>{t.round} {s.round}{finalRoundActive&&s.phase!=="finished"&&<b className="ad-final-round-badge"> · {t.finalRound}</b>}</span><strong aria-live="polite">{s.phase==="finished"?t.complete:turnLabel(lang,current.name)}{botTurn?" · "+(lang==="vi"?"Bot đang suy nghĩ":"Bot thinking"):""}</strong>{online&&<TurnClock room={net.room} language={lang}/>}<div className="bgh-inline-match-tools"><MatchActivityLog language={lang} events={activityEvents}/></div>{s.phase==="finished"&&!showResults&&<button onClick={()=>setShowResults(true)}>{t.results}</button>}<button disabled={online&&(!net.connected||net.busy)} onClick={()=>{if(window.confirm(online?(lang==="vi"?"Rời phòng? Bot Thường sẽ tiếp quản ghế.":"Leave room? A Normal Bot will take over your seat."):t.endPrompt)){if(online)net.request("leave");else setState(null);reset();}}}>{online?(lang==="vi"?"Rời phòng":"Leave room"):t.newMatch}</button></div>
  {online&&<GemstoneConnectionNotice net={net} lang={lang} inMatch/>}{online&&s.phase!=="finished"&&activeMember&&!activeMember.connected&&!activeMember.takeover&&<small role="status">{lang==="vi"?"Đang chờ người chơi kết nối lại (60 giây).":"Waiting for player to reconnect (60 seconds)."}</small>}
  </div>
  <section className="ad-players ad-all-players" aria-label={t.players}>{s.players.map((p,i)=><article key={p.id} className={"ad-panel "+(s.phase!=="finished"&&i===s.turn?"ad-active":"")+(online&&p.id===self?.id?" ad-self":"")+(recent?.actorId===p.id?" ad-recent-player":"")}><div className="ad-player-top"><div className="ad-player-identity"><h3>{p.name}{online&&self?.id===p.id?" · "+(lang==="vi"?"Bạn":"You"):""}{(online?net.room?.members[i]?.bot:p.botLevel)?<span> · {levelLabel((online?net.room?.members[i]?.level:p.botLevel)??"normal")} Bot</span>:online&&net.room?.members[i]?.takeover?<span className="ad-player-offline"> · {lang==="vi"?"Bot Thường đang thay":"Normal Bot takeover"}</span>:online&&net.room?.members[i]?.connected===false&&<span className="ad-player-offline"> · {lang==="vi"?"Mất mạng":"Offline"}</span>}</h3><small className={"ad-token-count"+(total(p.tokens)>LIMIT?" ad-token-overflow":"")} data-token-count={total(p.tokens)} aria-label={handLabel(lang,total(p.tokens),LIMIT)}>{total(p.tokens)}/{LIMIT}</small></div><span className="ad-player-score"><strong data-bgh-motion={"player:"+p.id+":score"} className={recent?.actorId===p.id&&recent.scoreDelta>0?"ad-score-gain":undefined}>{score(p)} / {TARGET} VP</strong>{recent?.actorId===p.id&&recent.scoreDelta>0&&<MatchValueDelta key={recent.sequence} delta={recent.scoreDelta} suffix=" VP" label={lang==="vi"?"Điểm mới":"Points gained"} className="ad-score-delta"/>}</span></div><div className="ad-player-details"><div className="ad-resources">{ENERGIES.map(c=><div key={c} data-bgh-motion={"player:"+p.id+":gem:"+c} className={recent?.actorId===p.id&&recent.changes.some(x=>x.color===c)?" ad-recent-gem":undefined}><Gem lang={lang} color={c} count={p.tokens[c]}/>{c!=="gold"&&<NobleRequirement color={c} count={playerBonuses.get(p.id)?.[c]??0} lang={lang}/>} {recent?.actorId===p.id&&<MatchValueDelta key={recent.sequence+":"+c} delta={recent.changes.find(change=>change.color===c)?.delta??0} label={GEM_LABELS[lang][c]} className="ad-gem-delta"/>}</div>)}</div><div className="ad-player-summary"><div className="ad-player-stats" role="group" aria-label={countsLabel(lang,p.built.length,("sealedCount" in p?Number(p.sealedCount):p.sealed.length),p.guardians.length)}><span className="ad-player-stat" data-stat="purchased" data-bgh-motion={"player:"+p.id+":stat:purchased"}><b>{p.built.length}</b> <span>{lang==="vi"?"Đã mua":"purchased"}</span></span><span className="ad-player-stat" data-stat="reserved" data-bgh-motion={"player:"+p.id+":stat:reserved"}><b>{"sealedCount" in p?Number(p.sealedCount):p.sealed.length}</b> <span>{lang==="vi"?"Đặt trước":"reserved"}</span></span><span className={"ad-player-stat"+(recent?.actorId===p.id&&recent.nobles.length?" ad-noble-gain":"")} data-stat="nobles" data-bgh-motion={"player:"+p.id+":stat:nobles"}><b>{p.guardians.length}</b> <span>{lang==="vi"?"Quý tộc":"nobles"}</span>{recent?.actorId===p.id&&<MatchValueDelta key={recent.sequence} delta={recent.nobles.length} label={t.nobles} className="ad-noble-delta"/>}</span></div></div></div><MatchPanelTrigger className="ad-player-open" label={(lang==="vi"?"Xem bộ sưu tập của ":"View collection of ")+p.name} title={lang==="vi"?"Xem bộ sưu tập":"View collection"} onOpen={()=>setCollectionId(p.id)}/></article>)}</section>
 
- {s.phase==="finished"&&showResults?<MatchResults className="ad-panel ad-result"><ResultHeading language={lang} winners={ranked.filter(r=>r.rank===1).map(r=>s.players.find(p=>p.id===r.playerId)?.name??r.playerId)}/>{s.endReason==="stalemate"&&<p>{t.stalemate}</p>}{online&&!!net.room?.forfeited.length&&<p>{lang==="vi"?"Có người bỏ cuộc hoặc mất kết nối quá hạn.":"A player forfeited or timed out."}</p>}<Standings language={lang} rows={ranked.map(r=>({id:r.playerId,rank:r.rank,name:s.players.find(p=>p.id===r.playerId)?.name??r.playerId,score:r.score+" VP",detail:<ResultBreakdown player={s.players.find(p=>p.id===r.playerId)} lang={lang} forfeited={forfeited.includes(r.playerId)}/>}))}/>{tieNote&&<p className="ad-result-tie">{tieNote}</p>}<ResultsActions className="ad-actions" language={lang} onViewBoard={()=>{reset();setShowResults(false);}} onPlayAgain={start} replayClass="ad-primary" replayDisabled={online&&(!net.connected||net.busy||net.room?.host!==self?.id)}/></MatchResults>:<>
+ 
  <div className="ad-board"><section className="ad-market" id="ad-market"><div className="ad-market-heading"><h2 tabIndex={-1}>{t.marketTitle}</h2></div>{[0,1,2].map(i=>{const reserveDeck=actions.find(a=>a.kind==="sealDeck"&&a.tier===i+1);return <section key={i} aria-label={t.tier+" "+(i+1)+" · "+t.tiers[i]}><div className="ad-cards ad-market-cards"><button className={"ad-deck ad-deck-"+(i+1)+(recent?.decreasedDecks.includes(i+1)?" ad-recent-deck":"")} data-bgh-motion={"deck:"+(i+1)} disabled={!reserveDeck} onClick={()=>reserveDeck&&dispatch(reserveDeck)} aria-label={hiddenLabel(lang,i+1)} title={deckCounts[i]===0?t.emptyDeck:hand.sealed.length>=3?t.reservationLimit:t.reserveHidden}><span className="ad-deck-level">{i+1}</span><small className="ad-deck-info">{deckLabel(lang,deckCounts[i])}</small></button>{s.market[i].map(card=><Card lang={lang} key={card.id} card={card} ready={affordableCards.has(card.id)} recent={recent?.newMarketIds.includes(card.id)} inspect={()=>setInspected(card)}/>)}</div></section>})}</section>
  <aside className="ad-side"><section className="ad-panel ad-bank-panel" id="ad-gem-bank"><h2 tabIndex={-1}>{activeMode==="return"?t.returnTokens:t.bank}</h2>
  {activeMode==="return"?<ResourceReturnProgress className="ad-overflow ad-return-progress" required={excess} selected={picked.length} inHand={total(hand.tokens)} limit={LIMIT}
@@ -315,7 +328,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  {error&&<p role="alert">{error==="return"?t.returnError:t.actionError}</p>}</section>
  <div className="ad-inventory"><section className="ad-panel" id="ad-reserved" data-bgh-motion="reserve:panel"><h2 tabIndex={-1}><span className="ad-inventory-full">{t.reservedTitle}</span><span className="ad-inventory-short">{t.reserved}</span></h2>{hand.sealed.length===0?<p>{t.emptyReserved}</p>:<div className="ad-cards ad-sealed">{hand.sealed.map(card=><Card lang={lang} key={card.id} card={card} ready={affordableCards.has(card.id)} recent={recent?.kind==="reserve"&&recent.actorId===hand.id&&(recent.card?.id===card.id||(!recent.card&&hand.sealed[hand.sealed.length-1]?.id===card.id))} inspect={()=>setInspected(card)}/>)}</div>}</section>
  <PurchasedDevelopments key={matchKey+":"+hand.id} cards={hand.built} lang={lang} recentColor={recent?.kind==="purchase"&&recent.actorId===hand.id?recent.card?.bonus:undefined}/>
- <section className="ad-panel ad-nobles-panel" id="ad-nobles" data-noble-count={s.guardians.length}><h2 tabIndex={-1}>{canAct&&s.phase==="guardian"?t.chooseNoble:t.nobles}</h2>{s.guardians.map(g=><NobleCard key={g.id} noble={g} lang={lang} motionKey={"noble:"+g.id} onChoose={eligibleNobles.has(g.id)?()=>dispatch({kind:"guardian",id:g.id}):undefined}/>)}</section></div></aside></div></>}
+ <section className="ad-panel ad-nobles-panel" id="ad-nobles" data-noble-count={s.guardians.length}><h2 tabIndex={-1}>{canAct&&s.phase==="guardian"?t.chooseNoble:t.nobles}</h2>{s.guardians.map(g=><NobleCard key={g.id} noble={g} lang={lang} motionKey={"noble:"+g.id} onChoose={eligibleNobles.has(g.id)?()=>dispatch({kind:"guardian",id:g.id}):undefined}/>)}</section></div></aside></div>
 
  <BoardMotionLayer flights={flights}/>
  {recent&&<ActivityNotice key={recent.sequence} activity={recent} lang={lang}/>}
@@ -331,6 +344,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  <MatchInspectorDialog open={!!inspected} dismissOnBackdrop title={inspected?detailLabel(lang,inspected.tier):t.development} closeLabel={t.close} onClose={()=>setInspected(null)} className="ad-dialog" headerClassName="ad-header" closeClassName="ad-dialog-close">
   {inspected&&<><PurchaseCost lang={lang} card={inspected} player={hand}/><div className="ad-actions"><button className="ad-primary" disabled={!buildAction} onClick={()=>buildAction&&dispatch(buildAction)}>{t.purchase}</button><button disabled={!reserveAction} onClick={()=>reserveAction&&dispatch(reserveAction)}>{t.reserve}</button></div></>}
  </MatchInspectorDialog>
+ {s.phase==="finished"&&showResults&&resultReadyKey===matchKey&&<MatchResults overlay modal label={lang==="vi"?"Kết quả trận đấu":"Final results"} className="ad-result ad-result-dialog"><ResultHeading language={lang} winners={ranked.filter(r=>r.rank===1).map(r=>s.players.find(p=>p.id===r.playerId)?.name??r.playerId)}/>{s.endReason==="stalemate"&&<p>{t.stalemate}</p>}{online&&!!net.room?.forfeited.length&&<p>{lang==="vi"?"Có người bỏ cuộc hoặc mất kết nối quá hạn.":"A player forfeited or timed out."}</p>}<Standings language={lang} rows={ranked.map(r=>({id:r.playerId,rank:r.rank,name:s.players.find(p=>p.id===r.playerId)?.name??r.playerId,score:r.score+" VP",detail:<ResultBreakdown player={s.players.find(p=>p.id===r.playerId)} lang={lang} forfeited={forfeited.includes(r.playerId)}/>}))}/>{tieNote&&<p className="ad-result-tie">{tieNote}</p>}<ResultsActions className="ad-actions ad-result-actions" language={lang} onViewBoard={()=>{reset();setShowResults(false);}} onPlayAgain={start} replayClass="ad-primary" replayDisabled={online&&(!net.connected||net.busy||net.room?.host!==self?.id)}/></MatchResults>}
  </>}
  </main>;
 }

@@ -46,7 +46,7 @@ function observe(before:Game,after:Game):GemstoneActivityPayload|null{
   hiddenTier:reserved&&!removed.length&&decreasedDecks.length===1?decreasedDecks[0]:undefined};
 }
 export function useGemstoneActivity(game:Game|null,matchKey:string,connected:boolean,revision?:number){
- return useConfirmedActivity({game,matchKey,connected,revision,derive:observe,durationMs:2600});
+ return useConfirmedActivity({game,matchKey,connected,revision,derive:observe,durationMs:3900});
 }
 
 type FinalRoundMilestone={playerId:string;name:string;points:number;completed:boolean};
@@ -56,5 +56,5 @@ function observeFinalRound(before:Game,after:Game):FinalRoundMilestone|null{
  return reached?{playerId:reached.id,name:reached.name,points:score(reached),completed:after.phase==="finished"}:null;
 }
 export function useGemstoneFinalRound(game:Game|null,matchKey:string,connected:boolean,revision?:number){
- return useConfirmedActivity({game,matchKey,connected,revision,derive:observeFinalRound,durationMs:4200});
+ return useConfirmedActivity({game,matchKey,connected,revision,derive:observeFinalRound,durationMs:6000});
 }

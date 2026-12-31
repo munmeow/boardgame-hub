@@ -62,7 +62,7 @@ export function MatchActivityLog({events,language="en"}:{events:PublicMatchEvent
  </dialog></>;
 }
 
-export function TurnNotice({turnKey,eligible,name,language="en",online=false}:{turnKey:string|null;eligible:boolean;name?:string;language?:Language;online?:boolean}){
+export function TurnNotice({turnKey,eligible,name,language="en",online=false,durationMs=1700}:{turnKey:string|null;eligible:boolean;name?:string;language?:Language;online?:boolean;durationMs?:number}){
  const preferences=useMatchPreferences(),last=useRef<string|null>(null),[visible,setVisible]=useState(false);
  useEffect(()=>{
   if(!turnKey){last.current=null;setVisible(false);return}
@@ -71,9 +71,9 @@ export function TurnNotice({turnKey,eligible,name,language="en",online=false}:{t
   if(last.current===turnKey)return;
   last.current=turnKey;
   setVisible(true);playGameSound("turn");
-  const timer=window.setTimeout(()=>setVisible(false),1700);
+  const timer=window.setTimeout(()=>setVisible(false),durationMs);
   return()=>window.clearTimeout(timer);
- },[turnKey,eligible,preferences.notifications]);
+ },[turnKey,eligible,preferences.notifications,durationMs]);
  if(!visible||!eligible||!preferences.notifications)return null;
  return <div className="bgh-turn-notice" role="status"><strong>{online?(language==="vi"?"Đến lượt bạn":"Your turn"):(language==="vi"?"Đến lượt":"Next turn")}</strong>{!online&&name&&<span>{name}</span>}</div>;
 }
