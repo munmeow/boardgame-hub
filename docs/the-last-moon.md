@@ -61,3 +61,7 @@ Given fixed seed, setup repeats and preserves N+3 unique cards; each legal actio
 | 2026-12-31 | Preset balance, chat limits/retention, night/vote timeout, room TTL details, no AI/history, theme | proposed defaults / technical review | pending |
 Reference: One Night Ultimate Werewolf, Bézier Games (2015), six-page role reference supplied by owner; pages 2–6 for role constraints and order. Voting rule supplied explicitly by owner. No original assets copied.
 Gate 1 core rules approved; remaining technical details and preset balance to review before affected implementation. No engine implementation yet.
+
+
+## Owner-approved fixed night timeline (supersedes earlier night timing)
+Online only. Eight ordered role slots, 15 seconds each, 120 seconds of active night time. Absent roles and early confirmations never shorten a slot. Server monotonic deadlines alone close slots; pause on reconnect and resume remaining time. On timeout acknowledge recognition roles, skip optional skills, randomly swap Drunk with one center card using server RNG, and record Insomniac's observation. No public actor IDs or completion metadata. Tests must verify eight slots regardless of deck, timeout behavior and reconnect timing. Server scheduler and transport verification remain pending.
