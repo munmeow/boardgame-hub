@@ -41,3 +41,6 @@ Owner requested direct Production releases starting with this increment. Merge t
 
 ## Phase 7.1–7.2 — Responsive board and Pass & Play
 2026-12-31: Compact board with a separate private/interaction column, scaled cards on small screens, accessible target names, explicit selection count and clear action, horizontally scrollable private observations, and focus restoration on the handoff screen. Private UI hides on page background, blur or Escape. No rules, bot policy or server changes. Production frontend release requested; backend remains on the compatible live version. No manual tests performed. Layout and privacy behavior need player acceptance.
+
+## Phase 7.3 — Local Bot discussion — 2026-12-31
+Implemented a rule-based public discussion panel before private confirmations, with opening remarks, questions directed to one or all bots, candidate opinions and confidence replies. Each discussion profile receives only its own engine projection; no raw private data, other seat views or final results are used in its answer generation. Dialogue and generated profiles are ephemeral; questions use predefined choices, not a free-text language model. No changes to the existing voting policy, room server or rules. Online takeover bots do not impersonate disconnected humans in chat. Production frontend release requested; manual gameplay QA not run.

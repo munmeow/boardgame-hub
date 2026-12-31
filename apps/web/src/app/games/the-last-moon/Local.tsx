@@ -4,6 +4,7 @@ import {MoonMatch,LANGUAGE_KEY,loadLocale} from './Match';
 import type {MoonRoom,MoonView} from './Lobby';
 import type {MoonLocale} from './RoleCard';
 import {LocalDeckEditor} from './LocalDeckEditor';
+import {BotDiscussion} from './BotDiscussion';
 import './the-last-moon.css';
 
 type Seat={id:string;name:string;bot:boolean};
@@ -102,7 +103,7 @@ export function LastMoonLocal(){
  <button type="button" disabled={seats.length>=10} onClick={()=>{const id='local-'+nextSeat.current++;setCustomDeck(null);setSeats(old=>[...old,{id,name:'',bot:false}]);}}>{t('Thêm ghế','Add seat')}</button><strong>{humanSeats(seats).length} {t('người','humans')} · {seats.length-humanSeats(seats).length} Bot</strong><LocalDeckEditor seats={seats.length} value={customDeck} onChange={setCustomDeck} locale={locale}/><button type="button" className="tlm-start" disabled={!humanSeats(seats).length||!validDeck} onClick={launch}>{t('Bắt đầu','Start')}</button></section>:
  confirmExit?<section className="tlm-handoff"><h2>{t('Kết thúc trận hiện tại?','End the current match?')}</h2><button type="button" onClick={leave}>{t('Thoát trận','End match')}</button><button type="button" onClick={()=>setConfirmExit(false)}>{t('Tiếp tục','Continue')}</button></section>:
  finished?(()=>{const g=engine.viewFor(round.state,humans[0].id);return <MoonMatch key={'local-results-'+round.number} room={makeRoom(round,roster,g)} game={g} locale={locale} local connection={{connected:true,busy:false,error,request:event=>{if(event==='rematch')rematch();if(event==='leave')leave();}}}/>;})():
- round.group?<section className="tlm-handoff"><h2>{t('Thảo luận chung','Group discussion')}</h2><p>{t('Mọi người thảo luận trực tiếp. Không giới hạn thời gian.','Discuss together in person. There is no time limit.')}</p><button type="button" onClick={()=>setRound({...round,group:false})}>{t('Bắt đầu xác nhận riêng','Begin private confirmations')}</button></section>:
+ round.group?<BotDiscussion key={'discussion-'+round.number} views={roster.filter(seat=>seat.bot).map(seat=>engine.viewFor(round.state,seat.id))} locale={locale} onContinue={()=>setRound({...round,group:false})}/>:
  !opened||!round.view?<section className="tlm-handoff tlm-privacy-handoff"><p>{names(round.phase)} · {round.cursor+1}/{humans.length}</p><h2>{t('Chuyển thiết bị cho','Pass the device to')} {current?.name}</h2><p>{t('Chỉ người được chỉ định nhìn màn hình và xác nhận khi đã sẵn sàng.','Only the designated player should look at the screen and confirm when ready.')}</p><button type="button" ref={handoffButton} onClick={reveal}>{t('Tôi đã sẵn sàng','I am ready')}</button></section>:
  <><MoonMatch key={round.number+':'+round.phase+':'+round.slot+':'+current?.id} room={makeRoom(round,roster,round.view)} game={round.view} locale={locale} local connection={{connected:true,busy:false,error,request:(event,data)=>{if(event==='action')submit(data?.action);}}}/>
  <div className="tlm-local-pass" aria-label={t('Điều khiển màn hình riêng','Private screen controls')}>{!round.view.canAct&&<span role="status" className="tlm-pass-status">{t('Sẵn sàng chuyển thiết bị','Ready to pass')}</span>}<button type="button" onClick={()=>setOpened(false)}>{t('Che thông tin','Hide screen')}</button><button type="button" disabled={round.view.canAct} onClick={pass}>{t('Hoàn tất và chuyển thiết bị','Done and pass device')}</button></div></>}
