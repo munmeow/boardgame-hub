@@ -8,11 +8,9 @@ Use Node 22.13 or newer, as required by the repository. Start from a clean featu
 node scripts/scaffold-game.mjs dice-starter "Dice Starter"
 npm install
 npm run build -w @boardgame-hub/game-core
-npm test -w @boardgame-hub/dice-starter
-node --test scripts/scaffold-game.test.mjs
 ```
 
-The scaffold creates one private workspace inside `packages/<game-id>`. It validates the ID and display name and refuses to overwrite an existing directory, file, or symlink. It does not change the registry, frontend, online routes, or deployment. Review and commit the generated directory and updated lockfile if keeping the game.
+The scaffold creates one private workspace inside `packages/<game-id>`. It validates the ID and display name and refuses to overwrite an existing directory, file, or symlink. It does not change the registry, frontend, online routes, or deployment. Review and commit the generated directory and updated lockfile if keeping the game. Create the GDD, progress, How to Play and Test & Release documents using the [Playbook templates](new-game-playbook.md). For an approved Online-only game, omit the local UI/route; still build a pure headless engine. Run `npm test -w @boardgame-hub/<game-id>` and `node --test scripts/scaffold-game.test.mjs` when QA is requested.
 
 ## Replace the sample rules
 
@@ -33,7 +31,7 @@ For player inspection, last-action highlights, resource-return progress, score b
 1. Add the game definition to `packages/game-core/src/registry.ts`; keep IDs and old links stable. Update registry tests for the new routes. Do not advertise online or local launch buttons until that mode works.
 2. Add an engine adapter and workspace dependency to `packages/game-adapters` if framework controllers need it. For a legacy engine, wrap it behind the same `GameEngine` contract instead of dropping its original rules or rendering.
 3. Add the gameplay route, artwork and mapping in `apps/web/src/app/App.tsx`; check the hub card in both size classes. Wire match state and results to shared UI where appropriate.
-4. For online play, register a namespaced server handler in `apps/server/src/index.mjs` using the existing room lifecycle and protocol conventions; keep the server authoritative. Test two isolated clients, private views, reconnect, and room expiry before advertising online.
-5. Run the framework, adapter, engine, browser and web build checks on a Preview branch. Do not choose a production backend for new-game QA.
+4. For online play, register a namespaced server handler in `apps/server/src/index.mjs` using the existing room lifecycle and protocol conventions; keep the server authoritative. Prepare tests for the minimum independent clients defined by the game, private views, reconnect and room expiry before advertising online.
+5. When QA is requested, run framework, adapter, engine and browser checks on a Preview branch. Record actual frontend/backend deployments and SHA separately from QA in the progress and test-release docs. Do not choose a production backend for new-game QA.
 
 See the [Framework V2 roadmap](framework-roadmap.md) for the release gates.

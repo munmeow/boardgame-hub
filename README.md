@@ -22,7 +22,7 @@ The development web and server use ports 5173 and 3001 by default. For an isolat
 
 ## Design Handbook
 
-- **[Bộ tiêu chuẩn thiết kế và phát triển game](docs/standards/README.md)** — đọc trước khi thiết kế game mới; kèm mẫu GDD, How to Play và nghiệm thu.
+- **[Bộ tiêu chuẩn thiết kế và phát triển game](docs/standards/README.md)** — đọc trước khi thiết kế game mới; kèm [mẫu GDD](docs/templates/game-design-document.md), [nhật ký phát triển](docs/templates/development-progress.md), [How to Play](docs/templates/how-to-play.md) và [nghiệm thu/phát hành](docs/templates/test-release.md).
 
 ## Project development status
 
@@ -34,7 +34,7 @@ The development web and server use ports 5173 and 3001 by default. For an isolat
 - [Shared room lifecycle](docs/framework-phase4.md)
 - [Match connection and dispatch](docs/framework-phase5.md)
 - [Experience integration](docs/framework-phase7.md)
-- **[Cẩm nang xây dựng game mới từ đầu đến Production](docs/new-game-playbook.md)**
+- **[Cẩm nang v2.0 — xây dựng game mới từ đầu đến Production](docs/new-game-playbook.md)**
 - [Add a game and run contract checks](docs/framework-developer.md)
 
 ```sh

@@ -1,4 +1,6 @@
-# Cẩm nang phát triển game mới trong Boardgame Hub
+# Cẩm nang phát triển game mới trong Boardgame Hub · v2.0
+
+Cập nhật: 2026-12-31 · Quy trình áp dụng cho game mới và từng đợt thay đổi lớn. Không tự áp dụng ngược để sửa luật/game đã phát hành.
 
 > Quy trình chuẩn từ ý tưởng → demo → Preview → Production. Dùng cho game nguyên bản hoặc game có thiết kế/tài sản được phép sử dụng, tích hợp vào monorepo hiện tại thay vì tạo một ứng dụng độc lập. Framework V2 là nền tảng mặc định. Ngôn ngữ: TypeScript cho engine/frontend, Node.js + Socket.IO cho online.
 
@@ -8,16 +10,53 @@
 - Tận dụng components, hooks, adapters, theme tokens và công cụ QA có sẵn; không xây lại hệ thống phòng.
 - Typography của game mới phải kế thừa Inter và dùng token/class trong `apps/web/src/app/ui/typography.css`; xem [Design System](standards/02-design-system.md). Không tải font riêng từng game.
 - Thiết kế dữ liệu, artwork, tên, nội dung riêng; ghi nguồn và quyền sử dụng asset. Không tái tạo nguyên một game/thẻ/asset thương mại khác.
-- Local trước, Online sau. AI, tài khoản, xếp hạng và lịch sử chỉ triển khai khi nằm trong phạm vi; không mặc định phải có AI.
+- Engine trước, giao diện và mode sau. Nếu có cả Local/Online thì Local thường là demo đầu tiên; nếu chủ dự án chốt Online-only, bỏ qua Local UI và tiến thẳng tới headless engine + demo nhiều client cô lập. Không tự tạo mode ngoài phạm vi.
+- Mặc định không giới hạn thời gian lượt/trận. Có timer bắt buộc trong cơ chế game (ví dụ phase đêm) hoặc tùy chọn phòng chỉ khi đặc tả được duyệt; ghi rõ loại timer và không nhầm với giới hạn thời gian lượt.
+- Hỗ trợ EN/VI, font chung, How to Play trước trận. Không mặc định thêm AI, spectator, replay, lịch sử trận, tài khoản hoặc xếp hạng. Snapshot phục hồi ván/phòng được xác định riêng với lịch sử. Bot thay người mất kết nối là một policy riêng, phải được duyệt.
 - Giữ ổn định ID game, URL cũ, room protocol, khóa lưu trữ và luật các game đã phát hành.
 - Mọi thay đổi chạy trên nhánh Preview trước. Không trỏ môi trường kiểm thử vào phòng Production. Không công bố mode chưa hoạt động.
-- Một giai đoạn chỉ được đánh dấu hoàn tất khi có bằng chứng kiểm thử; build thành công không đồng nghĩa game hoàn thành.
+- Mặc định phiên làm việc là **triển khai code/tài liệu**, chỉ chạy kiểm thử thủ công, benchmark, smoke hoặc E2E khi chủ dự án yêu cầu; không tự thay đổi gate CI, không xóa test hay tắt bảo vệ để có trạng thái xanh. Build/deploy tự động là hoạt động pipeline, không phải bằng chứng đã nghiệm thu. Các gate nghiệm thu vẫn cần chứng cứ thực tế hoặc ngoại lệ được duyệt, không suy ra từ code review.
+- Chỉ hỏi khi thiếu quyết định ảnh hưởng luật, phạm vi, bảo mật, quyền, chi phí hoặc phát hành; với lựa chọn kỹ thuật ít rủi ro có thể tiếp tục, ghi quyết định và lý do. Không vòng lặp tối ưu AI/game đã hoàn thành nếu không được yêu cầu.
+
+### 0.1 Bản đồ triển khai — nguồn sự thật cho tiến độ
+
+| Giai đoạn | Đầu ra bắt buộc | Điều kiện chuyển giai đoạn |
+|---|---|---|
+| 1 · Product/GDD | Scope, luật và quyết định, dữ liệu/tài sản | Chủ dự án chốt luật ảnh hưởng gameplay |
+| 2 · Scaffold | Nhánh riêng, engine workspace, ID, lockfile, bộ tài liệu | Cấu trúc sẵn sàng; không tích hợp nhầm game khác |
+| 3 · Engine | Contract, data validator, projection, test cases | Có code mô phỏng đủ trận; QA được đánh giá riêng |
+| 4 · Demo UX | Hub/overview/how-to-play, lobby phù hợp mode, gameplay, kết quả, song ngữ | Local hoặc Online-only demo đúng scope; không quảng cáo mode chưa chạy |
+| 5 · Online (nếu có) | Namespace, authoritative room, isolated endpoint, security/reconnect | Backend Preview có phiên bản tương thích; luồng thật được nghiệm thu khi yêu cầu |
+| 6 · Experience | Motion/audio, AI nếu được duyệt, responsive/UX, chính sách lưu snapshot | Scope trải nghiệm đã code; không tự mở rộng |
+| 7 · QA/Preview | Evidence matrix, CI/build, frontend/backend SHA, review, test khi được yêu cầu | Gate release có đủ evidence hoặc ngoại lệ được duyệt |
+| 8 · Production | Release được duyệt, compatible SHAs, rollback, release note | Deploy đúng target và phiên bản; ghi rõ smoke đã chạy hay chưa |
+| 9 · Handover | Báo cáo hoàn thành phạm vi, backlog, tài liệu cập nhật | Chủ dự án đóng scope; chuyển maintenance, ghi trạng thái QA độc lập |
+
+Mỗi giai đoạn theo dõi ba chiều độc lập:
+- **Code:** NOT_STARTED / IN_PROGRESS / IMPLEMENTED / BLOCKED / N/A.
+- **Deployment:** NOT_DEPLOYED / BUILDING / READY / FAILED / STALE / N/A; READY có SHA và môi trường cụ thể. STALE là bản live/ready cũ hơn phiên bản cần phát hành (hoặc không tương thích).
+- **QA:** NOT_RUN / PASS / FAIL / DEFERRED / N/A; PASS chỉ cho scenario + đúng SHA/môi trường đã kiểm tra. DEFERRED cần ghi người quyết định và rủi ro còn lại.
+
+"Demo complete" là phạm vi demo đã triển khai; "released" là đã phát hành được xác minh; "verified" là đã nghiệm thu theo evidence; "maintenance" là đã đóng phạm vi phát triển. Không gộp các nhãn này thành một phần trăm ước tính.
+
+### 0.2 Bộ tài liệu chuẩn cho mỗi game
+
+| File | Tạo/cập nhật khi | Nguồn nội dung |
+|---|---|---|
+| `docs/<game-id>.md` | Bắt đầu và mọi quyết định thay đổi luật/scope | [GDD template](templates/game-design-document.md) |
+| `docs/<game-id>-progress.md` | Từ lúc scaffold, mỗi đợt code/deploy/QA/handover | [Development progress template](templates/development-progress.md) |
+| `docs/<game-id>-how-to-play.md` | Sau chốt luật, đồng bộ mỗi thay đổi luật/hướng dẫn | [How to Play template](templates/how-to-play.md), GDD và engine |
+| `docs/<game-id>-test-release.md` | Lúc có test plan; ghi evidence sau từng lần kiểm thử/deploy | [Test & Release template](templates/test-release.md) |
+| `docs/<game-id>-assets.md` (khi cần) | Khi artwork/audio/dữ liệu nhiều hoặc cần bảng quyền riêng | Asset ID, path, người tạo/nguồn, giấy phép/quyền, ngày, hạn chế |
+| README + handbook/framework (khi thay đổi chung) | Khi release/handover hoặc bổ sung primitive có thể reuse | Link docs game, status, hướng dẫn API; không lấy case study làm luật toàn hệ thống |
+
+Không bắt buộc tách file asset nếu GDD đã ghi đầy đủ. Với dự án legacy có thể giữ tên file được dùng ổn định (như `astral-dominion.md`), dùng link rõ ràng, không đổi slug chỉ để khớp mẫu. GDD là quyết định luật đã duyệt; engine/data là triển khai hiện tại; How to Play là bản hướng dẫn người chơi từ hai nguồn đó; progress là trạng thái mới nhất; test-release là bằng chứng theo từng phiên bản. Khi mâu thuẫn, ghi sai lệch, xác nhận luật và cập nhật cùng đợt thay đổi — không tự chỉnh luật theo tài liệu cũ. Tài liệu lịch sử không bị viết lại thành kết quả test mới.
 
 ## 1. Chốt đặc tả (Game Design Document)
 
-Tạo `docs/<game-id>.md` trước khi viết engine. Dùng mẫu ở cuối tài liệu. Xác định: tên/slug, số người, thời lượng, mục tiêu, thành phần, thiết lập ban đầu, lượt/phase, toàn bộ hành động hợp lệ, các giới hạn, trường hợp hết tài nguyên, đồng điểm, bế tắc, điều kiện kết thúc và xếp hạng. Với game nhiều vòng, ghi rõ khi nào vòng kết thúc và ai bắt đầu vòng tiếp.
+Tạo `docs/<game-id>.md` trước khi viết engine từ [mẫu GDD](templates/game-design-document.md). Tạo hồ sơ progress và test plan theo mục 0.2. Xác định: tên/slug, số người, thời lượng, mục tiêu, thành phần, thiết lập ban đầu, lượt/phase, toàn bộ hành động hợp lệ, các giới hạn, trường hợp hết tài nguyên, đồng điểm, bế tắc, điều kiện kết thúc và xếp hạng. Với game nhiều vòng, ghi rõ khi nào vòng kết thúc và ai bắt đầu vòng tiếp.
 
-Định rõ thông tin công khai/riêng tư; cơ chế ngẫu nhiên, bộ dữ liệu và quy tắc bảo toàn tài nguyên; Local/Online/AI nào thuộc scope. Chốt chính sách mất mạng, bỏ cuộc, chủ phòng, chơi lại, lịch sử và ngôn ngữ. Không âm thầm suy diễn nếu đặc tả không đủ; ghi rõ mọi quyết định mặc định để người duyệt kiểm tra.
+Định rõ thông tin công khai/riêng tư; cơ chế ngẫu nhiên, bộ dữ liệu và quy tắc bảo toàn tài nguyên; Local/Online/AI nào thuộc scope. Chốt chính sách mất mạng, bỏ cuộc, host transfer, chơi lại, lưu snapshot vs lịch sử, bot takeover (nếu có), ngôn ngữ và các timer tương ứng. Với pha bí mật, chốt thứ tự, điều kiện bắt đầu/kết thúc, timeout, pause/resume và dữ liệu công khai/riêng trước khi code. Không âm thầm suy diễn nếu đặc tả không đủ; ghi rõ mọi quyết định mặc định để người duyệt kiểm tra.
 
 **Gate:** GDD đủ để mô phỏng một trận trên giấy, gồm các trường hợp biên và bảng dữ liệu phiên bản đầu.
 
@@ -33,11 +72,9 @@ npm ci
 node scripts/scaffold-game.mjs harbor-guild "Harbor Guild"
 npm install
 npm run build -w @boardgame-hub/game-core
-npm test -w @boardgame-hub/harbor-guild
-node --test scripts/scaffold-game.test.mjs
 ```
 
-Scaffold tạo một workspace engine riêng trong `packages/<game-id>`, kèm mẫu contract và test; không tự chỉnh registry, UI hay online. Không ghi đè thư mục đã có. Commit cả lockfile sau khi thêm workspace/dependency. Đọc [hướng dẫn kỹ thuật scaffold](framework-developer.md) để biết chi tiết.
+Các lệnh kiểm thử scaffold/engine nằm ở giai đoạn 7; không tự chạy khi yêu cầu chỉ code. Scaffold tạo một workspace engine riêng trong `packages/<game-id>`, kèm mẫu contract và test; không tự chỉnh registry, UI hay online. Không ghi đè thư mục đã có. Commit cả lockfile sau khi thêm workspace/dependency. Đọc [hướng dẫn kỹ thuật scaffold](framework-developer.md) để biết chi tiết.
 
 ### Sơ đồ thư mục đề xuất
 
@@ -64,7 +101,12 @@ apps/
   server/test/<game-id>-online.test.mjs
 scripts/qa/<game-id>-demo.py    # smoke browser
 docs/<game-id>.md              # đặc tả và quyết định triển khai
+docs/<game-id>-progress.md     # tiến độ code/deploy/QA, next step
+docs/<game-id>-how-to-play.md  # hướng dẫn VI/EN
+docs/<game-id>-test-release.md # evidence, release, rollback
 ```
+
+Đọc các file standards/templates trên main hiện hành trước khi tạo nhánh. Dùng `git diff`/compare để xem main và Preview có phân kỳ; trước khi đồng bộ framework, bảo toàn file/scope của game khác và mọi commit độc lập. Không merge nhánh game đang phát triển vào Production khi chưa được duyệt. Khi đổi shared component, ghi API opt-in/backward compatibility và file consumer bị ảnh hưởng.
 
 Một số game cũ có engine trong frontend (ví dụ Gemstone Dynasty dùng thư mục `astral-dominion`). Đây là tương thích lịch sử, không phải lý do sao chép cấu trúc riêng đó cho game mới. Ưu tiên package engine dùng chung.
 
@@ -86,21 +128,22 @@ Engine không import React, Socket.IO, DOM, localStorage hoặc đồng hồ th�
 
 **Unit tests tối thiểu:** setup, fixed seed, từng loại nước đi, lượt sai, payload hỏng, vượt giới hạn, tài nguyên cạn, phase trung gian, không còn nước đi, hòa, kết thúc và không lộ bí mật. Kiểm tra hành động bị từ chối không đổi state. Mô phỏng nhiều trận với seed cố định và giới hạn bước để phát hiện vòng lặp/bất biến; win rate là dữ liệu quan sát không phải chứng minh cân bằng.
 
-**Gate:** Engine test xanh; có thể chơi một trận hoàn chỉnh mà không cần UI.
+**Gate:** Code engine đủ các decision windows và case test; nghiệm thu engine chỉ PASS khi chạy test xanh và hoàn thành được trận headless. Nếu chưa được yêu cầu chạy test, đánh dấu IMPLEMENTED/NOT_RUN, không giả lập gate PASS.
 
-## 4. Local demo và tích hợp framework
+## 4. Demo UI và tích hợp framework (Local hoặc Online-only)
 
 - Đăng ký metadata một lần trong `packages/game-core/src/registry.ts`. Thêm test route vào `packages/game-core/test/registry.test.mjs`. Đừng đổi slug đã dùng hoặc tạo route trùng.
 - Nếu adapter/controller cần, thêm engine dependency và adapter trong `packages/game-adapters`. Cập nhật các script prebuild/build cho package mới khi cần.
-- Tích hợp cover, route, render mapping trong `apps/web/src/app/App.tsx`. Giữ nguyên route/cover của game khác.
-- Setup: tên người chơi, số người, tùy chọn được chốt. Dùng shared component nếu phù hợp. Bàn chơi chỉ hiển thị hành động hợp lệ từ engine; thao tác local dùng `dispatchMatchAction` từ `online/matchController.ts`.
-- Dùng `MatchResults` và các primitives UI có sẵn; game tự quản layout/thông tin đặc thù. Không có AI thì không hiển thị bot selector.
+- Tích hợp cover, route, render mapping trong `apps/web/src/app/App.tsx`. Giữ nguyên route/cover của game khác; `localRoute`/nút Local phải vắng mặt nếu Online-only. Chỉ đăng ký game trên nhánh phát triển; không làm hiện game chưa phát hành ở Production.
+- Setup: tên người chơi, số người, tùy chọn được chốt. Local dùng `SharedLobby` khi phù hợp; Online-only dùng RoomEntry/WaitingRoom và demo nhiều client ở §5, không thêm Local chỉ để làm demo. Bàn chơi chỉ hiển thị hành động hợp lệ từ engine; thao tác Local dùng `dispatchMatchAction` từ `online/matchController.ts`.
+- Dùng `MatchResults` / `ResultHeading` / `Standings` / `ResultsActions`, tùy chọn `overlay modal` khi cần: giữ board cuối trận để View board hoạt động; ranking từ engine/server, không tính trong UI. Không có AI thì không hiển thị bot selector. Game tự quản layout/thông tin đặc thù.
 - Với game cần panel người chơi, xem collection, highlight hành động đã xác nhận, tiến độ trả tài nguyên, phân tích điểm hoặc fit board responsive, dùng [Shared Match Presentation](shared-match-presentation.md). Chỉ thêm adapter và theme riêng, không sao chép hook hoặc dialog của Gemstone.
 - Tạo theme riêng scoped theo game, không sửa CSS global nếu không cần. Artwork nguyên bản, tối ưu WebP, alt/aria-label cần thiết. Tránh tên và chú thích dư trong bàn chơi.
-- Tối ưu 390px và 1440px; thao tác chạm, cuộn, trạng thái đang chọn, modal, disabled/loading, keyboard, focus, giảm chuyển động. Hỗ trợ VI/EN nếu yêu cầu; kiểm tra ngôn ngữ không reset trận.
-- Kiểm thử lượt đầu đến kết thúc, tiếp tục/chơi lại và reset. Game có bí mật trên một thiết bị cần thiết kế màn chuyển người chơi thay vì để lộ bài.
+- How to Play phải hiện ngoài bàn và trước tạo trận, cùng format với Hub; dùng nội dung VI/EN và component hướng dẫn có sẵn nếu phù hợp (`LibraryGameGuides.tsx`, `libraryGuideContent.ts`), mở rộng dạng opt-in nếu game khác cần. Không chép minh họa Gemstone/Mosaic. Ghi phiên bản luật trong tài liệu, rà soát hướng dẫn sau thay đổi engine/luật.
+- Tối ưu 390px và 1440px; thêm mobile landscape và viewport thấp nếu một màn hình là yêu cầu. Tận dụng chiều rộng, cuộn nội bộ khi không đủ chỗ; không ép 100dvh làm mất thao tác hay thông tin. Giữ header/lobby nhất quán, tránh layout shift; bỏ chú thích lặp không có giá trị. Thao tác chạm, cuộn, trạng thái đang chọn, modal, disabled/loading, keyboard, focus, giảm chuyển động. Hỗ trợ VI/EN nếu yêu cầu; kiểm tra ngôn ngữ không reset trận.
+- Chuẩn bị kịch bản lượt đầu đến kết thúc, tiếp tục/chơi lại và reset để dùng khi được yêu cầu QA. Game Local có bí mật trên một thiết bị cần màn chuyển người chơi thay vì để lộ bài. Online-only kiểm tra projection/phòng thật, không dùng hot-seat thay thế bằng chứng nhiều client.
 
-**Gate:** Local demo chạy trên desktop/mobile; không có lỗi console nghiêm trọng; hoàn thành được trận, mọi nút có tác dụng thật, không quảng cáo Online khi chưa có backend.
+**Gate:** Demo code đúng mode. Nghiệm thu: Local (nếu scope) chạy đủ trận trên desktop/mobile; Online-only dùng gate §5. Mọi nút có tác dụng thật, không công bố Online chưa có backend. Chưa chạy smoke thì ghi NOT_RUN.
 
 ## 5. Online Multiplayer (nếu nằm trong scope)
 
@@ -121,14 +164,15 @@ Tận dụng adapter thay vì biến mọi game thành cùng một kiểu lượ
 ### Trình tự triển khai
 
 1. Tạo module phòng phía server và namespace Socket.IO riêng; đăng ký trong `apps/server/src/index.mjs`. Dùng shared lifecycle nếu phù hợp; nếu lưu SQLite, schema/table riêng, migration tương thích với snapshot cũ, không xóa dữ liệu game khác.
-2. Khai báo room policy (min/max, code length, public/private, grace, takeover). Host là người có quyền start/rematch; hệ thống kiểm tra ready và số ghế. Viết đặc tả host chuyển giao, mất mạng, đã rời phòng và hết hạn; không tự thêm bot.
+2. Khai báo room policy (min/max, code length, public/private, grace, takeover). Host là người có quyền start/rematch; hệ thống kiểm tra ready và số ghế. Turn time mặc định Unlimited; phase clock theo luật riêng có server-authoritative deadline/remaining time, pause và resume theo GDD. Viết đặc tả host chuyển giao, mất mạng, đã rời phòng và hết hạn; không tự thêm bot.
 3. Server là nguồn sự thật. Xác thực membership/token, actor, match ID, revision, phase, loại hành động; reject sai lượt/revision. Không tin điểm số, đồng hồ, kết quả ngẫu nhiên hay lượng tài nguyên do client gửi. Validate payload, giới hạn request và không broadcast future RNG/deck/hand/token bí mật.
 4. Client xem projection `viewFor` riêng của ghế, chỉ nhận hành động hợp lệ cho người được phép đi. UI đợi server acknowledge/snapshot, không tự tính kết quả online. Mutation nhiều phần cần atomic nếu luật yêu cầu; tránh gửi lại nước đi mù quáng sau timeout.
-5. Reuse RoomEntry/WaitingRoom và hook kết nối theo namespace. Cập nhật union Protocol và route canonical/invite. Test reload, session replacement, resume, socket mất kết nối, đồng bộ nhiều màn hình.
+5. Reuse RoomEntry/WaitingRoom và hook kết nối theo namespace. Cập nhật union Protocol và route canonical/invite. Chuẩn bị test reload, session replacement, resume, socket mất kết nối, đồng bộ nhiều màn hình. Không để delay animation/timer client điều khiển authoritative game clock. Bot job phải kiểm tra match/revision/ghế sau khi tính xong.
+   Với game có thông tin ẩn, kiểm tra cả broadcast, ack, event name/tần suất, private revision, log/chat, DOM và narrator không tiết lộ vai trò/hand/động tác bí mật trái luật; chỉ công bố thông tin được duyệt trong phase kết quả.
 6. Tách endpoint Preview khỏi Production. Các host frontend khác nhau phải nằm chính xác trong `WEB_ORIGINS`, không mở CORS wildcard để chữa lỗi cấu hình. Mỗi môi trường dùng DB riêng với volume bền vững nếu persistence cần thiết. Dùng biến frontend `VITE_GAME_SERVER_URL` khi server chung đúng phiên bản; riêng Gemstone có `VITE_GEMSTONE_SERVER_URL` để bật mode độc lập. Biến VITE là cấu hình public, không chứa token hoặc secret.
-7. Chỉ bật link Online khi backend tương ứng đã chạy, kiểm tra namespace và test phòng riêng. Vercel frontend và server Socket.IO là hai thành phần phát hành khác nhau; không coi frontend READY là bằng chứng server đã update.
+7. Chỉ bật link Online khi backend tương ứng đã chạy và endpoint/namespace được cấu hình đúng. Vercel frontend và Render Socket.IO là hai thành phần phát hành khác nhau. Trước khi báo demo online READY, ghi frontend SHA/deployment, backend live SHA/namespace, origin và DB cô lập; CI PASS không chứng minh Vercel đã deploy commit đầu nhánh. Nếu Vercel không có record đúng SHA, đánh dấu STALE/NOT_DEPLOYED và báo blocker. Không chuyển build Preview sang endpoint Production để lách lỗi. Render Free có thể sleep/cold start; tự reconnect có thông báo hợp lý, không tự nâng gói hoặc restart server đang dùng.
 
-### Chạy kiểm thử cô lập
+### Chạy kiểm thử cô lập (khi được yêu cầu)
 
 ```bash
 npm ci
@@ -146,18 +190,20 @@ node --test apps/server/test/<game-id>-online.test.mjs
 
 Thay placeholder bằng ID thật. Với Gemstone đã có `scripts/qa/gemstone-online.py` kiểm tra hai browser context; cài Playwright trong virtualenv và Chromium phù hợp trước khi chạy. Khi test socket broadcast, đợi đúng match/revision thay vì chỉ nhận sự kiện đầu tiên sau lệnh. Không test trên DB đang chạy production.
 
-**Gate:** 2–max clients độc lập; create/join, ready/start, nước đi hợp lệ/sai lượt, private view, reconnect, timeout/forfeit, rematch, server restart/persistence; client không thể gian lận. Kiểm thử cả desktop/mobile và ít nhất một phiên qua Internet với backend Preview thực trước khi bật Online Production.
+**Gate QA:** Min–max clients độc lập theo GDD (ví dụ 2–4 hoặc 3–10); create/join, ready/start, nước đi hợp lệ/sai lượt, private view, reconnect, timeout/forfeit, rematch, server restart/persistence; client không thể gian lận. Kiểm thử cả desktop/mobile và ít nhất một phiên qua Internet với backend Preview thực trước khi bật Online Production.
 
-## 6. AI, lịch sử, trải nghiệm (tùy scope)
+## 6. Trải nghiệm, AI và lưu trữ (tùy scope)
 
-- Nếu có AI: dùng BotPolicy chỉ nhận player-safe view; bot dùng cùng action validator với người thật; tái sử dụng worker pool có giới hạn thời gian/tài nguyên. Seed simulation, đo hợp lệ và stale-job rejection. Nếu bỏ AI, không tạo UI hoặc policy takeover tự động.
+- Nếu có AI: dùng BotPolicy chỉ nhận player-safe view; bot dùng cùng action validator với người thật; tái sử dụng worker pool có giới hạn thời gian/tài nguyên. Seed simulation, đo hợp lệ và stale-job rejection. Nếu bỏ AI, không tạo UI hoặc policy takeover tự động; nếu chỉ duyệt bot takeover thì không thêm lobby bot ngoài phạm vi.
+- Nếu có lưu snapshot active match/room để reload/reconnect, ghi chính sách phục hồi/TTL/version và giới hạn lưu trữ; đây không phải archives hay history. Không lưu lịch sử trận mặc định.
 - Nếu có lịch sử: dùng primitives ở `apps/web/src/app/experience/`, version key, chỉ lưu field hiển thị, dedupe match ID, kiểm tra storage lỗi và không xóa lịch sử cũ. Lịch sử network chỉ khi thiết kế/auth/retention được chốt.
-- Âm thanh/timeline là presentation: không thay đổi luật, deterministic timing, hủy timer đúng khi unmount/reconnect, reduced motion. Chỉ dùng asset âm thanh gốc/được phép.
+- Âm thanh/timeline là presentation: không thay đổi luật, deterministic timing, hủy timer đúng khi unmount/reconnect, reduced motion; dùng MatchPreferences và gesture unlock. Ưu tiên BoardMotion/ConfirmedActivity/TurnNotice đã có, không đọc bí mật hoặc phát lại hành động cũ. Công bố thắng không trì hoãn authoritative kết quả/luật; hiệu ứng cuối và native/shared modal theo theme game. Chỉ dùng asset âm thanh gốc/được phép.
+- Activity log công khai, ngắn và không ghi thông tin ẩn; không lưu archives khi scope không có.
 - Cân bằng dữ liệu qua playtest và mô phỏng; ghi nhận tỷ lệ thắng, thời lượng, tỷ lệ kẹt; không tự động sửa luật để test xanh.
 
 ## 7. Bộ kiểm thử và Preview
 
-Chạy tại repo root với lockfile đã commit:
+Khi có yêu cầu kiểm thử, chạy tại repo root với lockfile đã commit. Phân tách test engine, integration, simulation, browser và Production smoke. Code-only/docs-only không tự chạy các đợt kiểm thử này; CI được phép chạy theo cấu hình hiện hữu, ghi kết quả thật nếu có.
 
 ```bash
 npm ci
@@ -165,32 +211,32 @@ bash scripts/qa/framework-gate.sh fast
 bash scripts/qa/framework-gate.sh simulations
 ```
 
-Fast gate build toàn bộ, framework, adapters, SPL, Vitest frontend, server tests và scaffold. Simulations hiện gồm Rail/Mosaic; bổ sung test của game mới đúng script/package nếu có. Smoke browser nên chạy cả local và online (hai context độc lập) ở 390px/1440px, link mời, reload, score, private hand, overflow, disable state, các lỗi hiển thị/asset.
+Fast gate build toàn bộ, framework, adapters, SPL, Vitest frontend, server tests và scaffold. Khi kiểm tra game mới độc lập, chạy `npm test -w @boardgame-hub/<game-id>` và `node --test scripts/scaffold-game.test.mjs` theo phạm vi, cập nhật evidence. Không sửa kỳ vọng test để che lỗi logic; khi luật/hiển thị đã thay đổi hợp lệ thì cập nhật test tương ứng. Simulations hiện gồm Rail/Mosaic; bổ sung test của game mới đúng script/package nếu có. Smoke browser chạy các mode được duyệt (Online dùng ít nhất số client tối thiểu theo GDD) ở 390px/1440px và hướng ngang nếu phù hợp, link mời, reload, score, private hand, overflow, disable state, các lỗi hiển thị/asset.
 
 Mỗi game mới tạo workflow push cho nhánh Preview phù hợp, dùng Node 24, `npm ci`, checkout/setup-node pin commit, quyền tối thiểu `contents: read`, DB test riêng. Dùng workflow `.github/workflows/astral-demo.yml` làm ví dụ cho quy trình kiểm thử, không sao chép luật cụ thể của game.
 
 Push branch → Vercel tạo Preview theo Git integration. Đối chiếu exact commit SHA, build status và Actions independently. Nếu Vercel bỏ qua commit chỉ thay test/tài liệu, ghi nhận commit frontend thực tế; không coi deployment cũ là build mới. Test trực tiếp UI Preview được người sở hữu cấp quyền; không tắt bảo vệ. Kiểm tra các game đang chạy trên production không bị ảnh hưởng.
 
-**Gate:** CI xanh, Preview READY, các smoke/regression đạt, issue blocker được xử lý, backend Preview riêng nếu Online thuộc scope.
+**Gate phát hành Preview đã nghiệm thu:** CI xanh, Preview READY đúng SHA, các smoke/regression đạt theo evidence, issue blocker được xử lý, backend Preview riêng nếu Online thuộc scope. Nếu chủ dự án chỉ yêu cầu code/deploy và chưa yêu cầu QA, báo trạng thái code/READY độc lập và QA NOT_RUN/DEFERRED; không nói đã nghiệm thu. Không tự đánh dấu các mục chưa chạy là PASS.
 
 ## 8. Production release
 
 1. Xác nhận phạm vi và quyền phát hành, phiên bản Preview chính xác đã được duyệt, main hiện tại, deployment đang live, backend commit/schema; lưu SHA rollback. So sánh main/preview, kiểm tra file ngoài phạm vi và không ghi đè thay đổi concurrent.
-2. Nếu Online thuộc release, triển khai backend tương thích trước khi bật frontend: backup DB, migration an toàn, volume, HTTPS/WSS, allowlist origin, health, restart/resume, namespace và phòng thử nghiệm riêng. Không dùng database test trên production; không deploy backend không được cấp quyền. Nếu backend chưa sẵn sàng thì chỉ phát hành Local, ghi rõ Online chưa mở.
+2. Nếu Online thuộc release, triển khai backend tương thích trước khi bật frontend: backup DB, migration an toàn, volume, HTTPS/WSS, allowlist origin, health, restart/resume, namespace và phòng thử nghiệm riêng. Không dùng database test trên production; không deploy backend không được cấp quyền. Nếu backend chưa sẵn sàng thì chỉ phát hành Local nếu Local được duyệt và hoạt động; Online-only dừng trước phát hành, không tự bổ sung Local hoặc công bố online giả.
 3. Merge qua PR hoặc fast-forward có kiểm tra HEAD (nếu nhánh cho phép). Không force-push main, không bỏ qua branch protection. Git integration build Production bằng biến môi trường Production. Ưu tiên staged production và smoke trước khi gán domain nếu nền tảng cho phép; không promote mù quáng Preview.
 4. Kiểm tra Vercel target production, READY, SHA đúng, domain/alias, thời gian build, runtime errors, app route và game card. Với frontend tĩnh, log server có thể trống: kiểm tra page/asset/console riêng.
-5. Test smoke Production tối thiểu: hub, vào game, bắt đầu/chơi vài lượt/đóng trang; kiểm tra các game đã có. Nếu Online được bật, tạo một phòng private kiểm thử có kiểm soát trên backend thật (không đụng room người dùng).
+5. Khi được yêu cầu/duyệt nghiệm thu, test smoke Production tối thiểu: hub, vào game, bắt đầu/chơi vài lượt/đóng trang; kiểm tra các game đã có. Nếu Online được bật, tạo một phòng private kiểm thử có kiểm soát trên backend thật (không đụng room người dùng).
 6. Nếu lỗi blocker: rollback frontend về deployment trước và backend về phiên bản tương thích storage; không xóa bảng hoặc reset DB để chữa lỗi. Báo rõ rollback và xác nhận domain/health sau đó.
 7. Lưu nghiệm thu trong docs: commit, URL, số test, scope đã release, giới hạn, lỗi chưa xử lý, điều kiện bật mode còn lại, kế hoạch bảo trì.
 
-**Gate:** Production READY đúng commit, smoke hợp lệ, không còn blocker. Chỉ ghi Online hoàn thành khi đã kiểm thử kết nối thật. Không gộp chữ “đã triển khai” và “đã kiểm chứng” thành một.
+**Gate nghiệm thu Production:** Production READY đúng commit, smoke hợp lệ, không còn blocker. Chỉ ghi Online VERIFIED khi đã kiểm thử kết nối thật. Nếu chủ dự án yêu cầu phát hành trước QA, ghi rõ ngoại lệ, version, phạm vi, rủi ro và trạng thái DEFERRED/NOT_RUN; không gộp “đã triển khai” và “đã kiểm chứng”.
 
-## 9. Definition of Done (checklist)
+## 9. Handover và Definition of Done (checklist)
 
 - [ ] GDD, dữ liệu, tài sản original/được cấp phép, các quyết định luật được chốt.
 - [ ] Workspace mới + registry + route + lockfile; không ảnh hưởng link cũ.
 - [ ] Engine pure, action validation, kết thúc, hòa, test bất biến/seed.
-- [ ] Local chạy đủ trận; desktop/mobile; ngôn ngữ/phạm vi đúng.
+- [ ] Local chạy đủ trận nếu scope có Local; nếu Online-only ghi N/A và dùng E2E nhiều client; desktop/mobile; EN/VI và How to Play ngoài bàn.
 - [ ] Online (nếu yêu cầu): server authoritative, riêng tư, reconnect, host/ready, per-turn, restart, real clients; hoặc ghi rõ chưa bật.
 - [ ] AI/history (nếu yêu cầu) được kiểm thử; tính năng không yêu cầu không thêm.
 - [ ] Fast gate + simulations + browser smoke; không bỏ test để xanh.
@@ -198,7 +244,13 @@ Push branch → Vercel tạo Preview theo Git integration. Đối chiếu exact 
 - [ ] Production release đúng scope + smoke + rollback plan.
 - [ ] README/docs cập nhật, không còn secret hoặc fixture trong commit.
 
+**Chốt phạm vi:** khi chủ dự án xác nhận hoàn thành, cập nhật GDD/progress/test-release, README, ghi baseline SHA trước commit docs, link deploy/lịch sử evidence, mục NOT_RUN/DEFERRED/FAIL và backlog bảo trì. Đánh dấu scope CLOSED/MAINTENANCE độc lập với trạng thái nghiệm thu ở §0.1. Chỉ mở lại khi bug/yêu cầu được xác nhận. Không merge game tiếp theo để làm đẹp tiến độ.
+
+**Khi thay đổi tài liệu:** ghi ngày, phiên bản, nguồn xác nhận và cross-link; tránh lặp cả GDD vào playbook. Bổ sung nguyên tắc dùng lại ở playbook/handbook khi có bài học chung; mô tả số liệu cụ thể và QA ở tài liệu game. Sửa các đoạn cũ mâu thuẫn thay vì chỉ chồng thêm ghi chú. Giữ bằng chứng lịch sử và đánh dấu rõ tính lịch sử; không chỉnh tài liệu để giả vờ đã chạy test. Docs-only không sửa code/DB/server; nếu pipeline tự build, không gọi build READY là proof gameplay.
+
 ## 10. Mẫu đặc tả có thể sao chép cho game tiếp theo
+
+Mẫu rút gọn dưới đây để chốt nhanh; sử dụng các file mẫu đầy đủ tại §0.2 khi lưu vào repository.
 
 ```markdown
 # <Tên game> — GDD v1
@@ -214,8 +266,10 @@ Push branch → Vercel tạo Preview theo Git integration. Đối chiếu exact 
 - Kết thúc vòng/trận, tie-break/ranking:
 - Hidden/public information:
 - Chính sách Online (ready, reconnect, leave, rematch):
-- AI (có/không; độ khó nếu có):
-- Lịch sử (có/không):
+- AI (có/không; lobby bot/takeover; độ khó nếu có):
+- Turn time (mặc định unlimited); phase clock:
+- Lịch sử/spectator/replay (có/không); snapshot phục hồi:
+- Art/audio/data provenance:
 - Mobile, accessibility:
 - Edge cases / acceptance tests:
 - Release scope, Preview endpoint, Production endpoint:
@@ -224,7 +278,7 @@ Push branch → Vercel tạo Preview theo Git integration. Đối chiếu exact 
 
 ## 11. Khi làm game mới lần sau
 
-Bắt đầu bằng việc đọc tài liệu này, [framework-developer.md](framework-developer.md), registry, GameEngine contract và các components dùng chung. Dùng game có cơ chế phòng tương tự làm tham chiếu kiến trúc, **không sao chép luật, asset hoặc nội dung của game khác**. Giữ log tiến độ theo các gate 1–8; chỉ hỏi chủ dự án khi thiếu quyết định ảnh hưởng đến luật, scope, quyền hoặc chi phí.
+Bắt đầu bằng việc đọc tài liệu này, [framework-developer.md](framework-developer.md), registry, GameEngine contract và các components dùng chung. Dùng game có cơ chế phòng tương tự làm tham chiếu kiến trúc, **không sao chép luật, asset hoặc nội dung của game khác**. Giữ log tiến độ theo các giai đoạn 1–9 và ba trạng thái code/deploy/QA; đọc baseline docs mới nhất trước khi tiếp tục một nhánh Preview đã phân kỳ; chỉ hỏi chủ dự án khi thiếu quyết định ảnh hưởng đến luật, scope, quyền hoặc chi phí.
 
 ### Tài liệu liên quan
 - [Framework roadmap](framework-roadmap.md)
@@ -235,6 +289,8 @@ Bắt đầu bằng việc đọc tài liệu này, [framework-developer.md](fra
 - [Timeline và history](framework-phase7.md)
 - [Release checklist](framework-release.md)
 - [Gemstone Dynasty – lịch sử triển khai](astral-dominion.md)
+- [Mẫu nhật ký phát triển](templates/development-progress.md)
+- [Mẫu nghiệm thu/phát hành](templates/test-release.md)
 
 ## 12. Nhật ký hoàn thành game — Gemstone Dynasty (2026-12-31)
 
