@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {engine,resolveVotes,createEngine} from "../dist/index.js";
+import {engine,resolveVotes,createEngine,closeNightSlot,NIGHT_SLOT_MS,NIGHT_DURATION_MS} from "../dist/index.js";
 test("ties, no deaths, hunter and tanner",()=>{
  assert.deepEqual(resolveVotes(["werewolf","villager","villager"],[1,2,0]).eliminated,[]);
  assert.deepEqual(resolveVotes(["werewolf","hunter","tanner","villager"],[1,2,1,0]).eliminated,[1,2]);
@@ -15,7 +15,7 @@ test("complete seeded games, immutable actions and private projections",()=>{
  while(engine.decision(s).kind!=="finished"){
  assert.ok(++steps<150);
  const d=engine.decision(s);
- if(d.kind==="automatic"){s=engine.advance(s,rng);continue;}
+ if(d.kind==="automatic"){s=s.phase==="night"?closeNightSlot(s,rng):engine.advance(s,rng);continue;}
  const id=d.actors[0],i=Number(id),other=String((i+1)%n),other2=String((i+2)%n);
  const candidates=[{type:"confirmRole"},{type:"wolfPeek",center:0},{type:"wolfAcknowledge"},{type:"minionAcknowledge"},{type:"masonAcknowledge"},{type:"seerPlayer",target:other},{type:"robberSwap",target:other},{type:"troublemakerSwap",targets:[other,other2]},{type:"drunkSwap",center:0},{type:"insomniacAcknowledge"},{type:"readyDiscussion"},{type:"vote",target:other}];
  const a=candidates.find(a=>engine.isLegalAction(s,id,a));assert.ok(a);
@@ -46,6 +46,7 @@ test("lone wolf sees peek eligibility only in own night window",()=>{
  s=e.applyAction(s,"a",{type:"wolfPeek",center:0},()=>0.5);
  assert.equal(e.viewFor(s,"a").observations.length,1);
  assert.equal(e.viewFor(s,"b").observations.length,0);
+ s=closeNightSlot(s,()=>0.5);s=closeNightSlot(s,()=>0.5);s=closeNightSlot(s,()=>0.5);
  assert.equal(e.isLegalAction(s,"b",{type:"seerCenter",centers:[0,,]}),false);
 });
 test("wolf and mason recognition is private",()=>{
@@ -56,6 +57,21 @@ test("wolf and mason recognition is private",()=>{
  assert.deepEqual(e.viewFor(s,"a").visiblePeers,[1]);
  assert.deepEqual(e.viewFor(s,"c").visiblePeers,[]);
  for(const id of ["a","b"])s=e.applyAction(s,id,{type:"wolfAcknowledge"},()=>0.5);
+ s=closeNightSlot(s,()=>0.5);s=closeNightSlot(s,()=>0.5);
  assert.deepEqual(e.viewFor(s,"c").visiblePeers,[3]);
  assert.deepEqual(e.viewFor(s,"a").visiblePeers,[]);
+});
+
+test("eight fixed slots even with absent roles and no actions",()=>{
+ const e=createEngine(["werewolf","drunk","villager","seer","robber","villager"]);
+ const players=["a","b","c"].map(id=>({id,name:id}));
+ let s=e.setup(players,()=>0.999);
+ for(const p of players)s=e.applyAction(s,p.id,{type:"confirmRole"},()=>0.5);
+ s=e.applyAction(s,"a",{type:"wolfAcknowledge"},()=>0.5);
+ assert.equal(s.step,0);
+ assert.throws(()=>e.advance(s,()=>0.5),/deadline/);
+ assert.equal(NIGHT_SLOT_MS,15000);assert.equal(NIGHT_DURATION_MS,120000);
+ for(let i=0;i<8;i++){assert.equal(s.phase,"night");assert.equal(s.step,i);s=closeNightSlot(s,()=>0.5);}
+ assert.equal(s.phase,"discussion");
+ assert.equal(s.swaps.length,1);assert.deepEqual(s.swaps[0],[1,4]);
 });
