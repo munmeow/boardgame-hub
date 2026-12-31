@@ -1,7 +1,7 @@
 # Development Progress — The Last Moon
 
 Last updated: 2026-12-31 | Owner: munmeow | Game ID: the-last-moon
-Branch: preview/the-last-moon | Scope: OPEN | Next milestone: Preview experience and isolated deployment readiness
+Branch: main | Scope: OPEN | Latest increment: Phase 7.6 (role interactions)
 Playbook: [v2.0](new-game-playbook.md) · [GDD](the-last-moon.md) · [Guide](the-last-moon-how-to-play.md) · [Test & Release](the-last-moon-test-release.md)
 Source baseline before this increment: f1011329598b54178d5bb6777a7fbe5539355d37. Playbook copied from main without merging game code.
 
@@ -50,3 +50,6 @@ Added shared browser speech controls (opt-in, replay, language-matched installed
 
 ## Phase 7.5 — Final results and visual recap — 2026-12-31
 Reused MatchResults and ResultsActions for a compact, bilingual winner announcement, preserving View board and host-controlled rematch. Added a final-only recap showing initial and final roles, recorded swaps, eliminated status, individual votes and received vote counts, plus center card transitions. Winner flags and elimination always come from the authoritative final projection; vote counting is presentation only. No new rule inference, rank or win-reason calculation, no match archival. Local and online use the same components; private panel is hidden after the public result. No backend or other-game changes. Production frontend release; manual QA not run.
+
+## Phase 7.6 — Private role guidance and selection review — 2026-12-31
+Local and Online share bilingual hints for all eleven starting roles. Active night prompts use only the viewer’s projected peers and peek permission. The lone wolf can explicitly decline the peek. Selection review lists player names or center positions and required counts before submitting a night action or vote. Only the original role is labelled as such. No engine, timing, bot, transport or backend changes. Manual gameplay QA not run.
