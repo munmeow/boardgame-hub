@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {RoomStatus} from './RoomStatus';
 import {RolePrompt} from './RolePrompt';
 import {MoonResults,MoonRecap} from './MoonResults';
 import {TurnNotice} from '../../ui/MatchExperience';
@@ -19,11 +20,11 @@ export function LastMoon({locale:initialLocale='vi',inviteCode=''}:{locale?:Moon
  const changeLocale=(next:MoonLocale)=>{setLocale(next);try{localStorage.setItem(LANGUAGE_KEY,next);}catch{/* storage is optional */}};
  return <main className="tlm-shell" lang={locale} style={motionStyle}>
  <div className="tlm-toolbar"><span>{room?room.code:'The Last Moon'}</span><div className="tlm-toolbar-actions">
- <span className="tlm-connection" data-connected={connection.connected} role="status">{connection.connected?(vi?'Đã kết nối':'Connected'):(vi?'Mất kết nối':'Disconnected')}</span>
- {!connection.connected&&!connection.busy&&<button type="button" onClick={connection.retry}>{vi?'Kết nối lại':'Reconnect'}</button>}
+ <span className="tlm-connection" data-connected={connection.connected}>{connection.connected?(vi?'Đã kết nối':'Connected'):connection.error==='Session opened elsewhere'?(vi?'Đã ngắt':'Disconnected'):connection.busy||room?(vi?'Đang kết nối lại…':'Reconnecting…'):(vi?'Đang kết nối…':'Connecting…')}</span>
  <div className="bgh-guide-language" aria-label={vi?'Ngôn ngữ':'Language'}><button type="button" aria-pressed={!vi} onClick={()=>changeLocale('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>changeLocale('vi')}>VI</button></div>
  </div></div>
- {room?.game?<><Narrator room={room} locale={locale} connected={connection.connected}/><MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale}/></>:<MoonLobby connection={connection} locale={locale} inviteCode={inviteCode}/>}
+ <RoomStatus connection={connection} locale={locale}/>
+ {connection.error==='Session opened elsewhere'?null:room?.game?connection.connected&&<><Narrator room={room} locale={locale} connected={connection.connected}/><MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale}/></>:<MoonLobby connection={connection} locale={locale} inviteCode={inviteCode}/>}
  </main>;
 }
 export function MoonMatch({room,game:g,connection:c,locale,local=false}:{room:MoonRoom;game:MoonView;connection:Connection;locale:MoonLocale;local?:boolean}){
@@ -42,11 +43,11 @@ export function MoonMatch({room,game:g,connection:c,locale,local=false}:{room:Mo
  const required=centers.length?centerLimit:playerLimit;
  const either=night&&role==='seer'&&!targets.length;
  const phaseNames:Record<string,string>={reveal:t('Nhận nhân vật','Reveal role'),night:t('Ban đêm','Night'),discussion:t('Thảo luận','Discussion'),vote:t('Bỏ phiếu','Vote'),finished:t('Kết quả','Results')};
- return <section className="tlm-match" data-phase={g.phase} data-local={local}>{!local&&<TurnNotice turnKey={g.canAct&&!finished?room.code+':'+room.match+':'+g.phase+':'+(room.night?.slot??0):null} eligible={active} language={locale} online/>}<header className="tlm-match-header"><div><h2>The Last Moon</h2><strong>{phaseNames[g.phase]}</strong></div>{(room.paused||c.error)&&<p role="status">{room.paused?t('Đang chờ kết nối lại','Waiting for reconnection'):c.error}</p>}</header>
+ return <section className="tlm-match" data-phase={g.phase} data-local={local}>{!local&&<TurnNotice turnKey={g.canAct&&!finished?room.code+':'+room.match+':'+g.phase+':'+(room.night?.slot??0):null} eligible={active} language={locale} online/>}<header className="tlm-match-header"><div><h2>The Last Moon</h2><strong>{phaseNames[g.phase]}</strong></div>{local&&c.error&&<p role="status">{c.error}</p>}</header>
  <div className="tlm-table"><div className="tlm-seats" aria-label={t('Người chơi','Players')}>{g.players.map((p,i)=><div key={p.id} className="tlm-seat" data-self={p.id===g.viewer} data-selected={g.canAct&&players.includes(p.id)}><RoleCard label={p.name} role={finished?g.finalRoles?.[i]:undefined} locale={locale} selected={g.canAct&&players.includes(p.id)} onSelect={playerSelect&&p.id!==g.viewer?()=>{setCenters([]);setPlayers(xs=>toggle(xs,p.id,playerLimit))}:undefined}/><strong>{p.name}{p.id===g.viewer?t(' (bạn)',' (you)'):''}</strong>{room.members.find(m=>m.id===p.id)?.takeover?<small className="tlm-seat-status">{local?t('Máy','Bot'):t('Bot thay thế','Bot takeover')}</small>:!room.members.find(m=>m.id===p.id)?.connected?<small className="tlm-seat-status">{t('Mất kết nối','Disconnected')}</small>:null}{night&&g.visiblePeers.includes(i)&&<small>{t('Đồng đội','Known ally')}</small>}{finished&&<small>{g.eliminated?.includes(i)?t('Bị loại','Eliminated'):''} {g.winners?.includes(i)?t('Thắng','Winner'):''}</small>}</div>)}</div>
  <div className="tlm-center-zone"><h3>{t('Bài giữa','Center cards')}</h3><div className="tlm-centers">{[0,1,2].map(i=><div className="tlm-center-seat" key={i}><RoleCard label={t('Bài giữa ','Center ')+(i+1)} locale={locale} role={finished?g.finalRoles?.[g.players.length+i]:undefined} selected={g.canAct&&centers.includes(i)} onSelect={centerSelect?()=>{setPlayers([]);setCenters(xs=>toggle(xs,i,centerLimit))}:undefined}/><small>{i+1}</small></div>)}</div></div></div>
  <aside className="tlm-side">{!finished&&<div className="tlm-private"><div className="tlm-private-role"><h3>{t('Vai trò ban đầu','Starting role')}</h3><RoleCard role={role} locale={locale}/></div>{g.observations.length>0&&<div className="tlm-observations"><h3>{t('Thông tin đã biết','Your information')}</h3><div className="tlm-observation-list">{g.observations.map((o,i)=><div key={i} className="tlm-observation"><RoleCard role={o.role} locale={locale}/><small>{position(o.position)}</small></div>)}</div></div>}</div>}<div className="tlm-action-panel">
- <RolePrompt game={g} locale={locale}/>
+ {!room.paused&&<RolePrompt game={g} locale={locale}/>}
  {(playerSelect||centerSelect)&&<div className="tlm-selection" aria-live="polite" aria-atomic="true">
  <div><span>{either?t('1 người hoặc 2 bài giữa','1 player or 2 center cards'):t('Đã chọn','Selected')+' '+targets.length+'/'+required}</span>
  {targets.length>0&&<strong>{targets.join(' · ')}</strong>}

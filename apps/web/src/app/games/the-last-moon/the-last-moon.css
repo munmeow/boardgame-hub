@@ -98,3 +98,9 @@ button.tlm-card{cursor:pointer;min-height:44px;transition:transform 150ms,border
 .tlm-match .tlm-selection>div{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere}
 .tlm-match .tlm-selection strong{color:#f0d59e}
 .tlm-match .tlm-selection button{flex-shrink:0;width:auto}
+
+.tlm-shell .tlm-room-note{display:grid;gap:6px;background:#202838;color:#e4eaf2;border-inline-start:3px solid #c5a46d;padding:12px 16px;margin:0;line-height:1.5;overflow-wrap:anywhere}
+.tlm-room-note strong{color:#f0d59e}
+.tlm-shell .tlm-room-note[role=alert]{border-color:#f0ad9c;color:#ffccbe}
+.tlm-room-note button{justify-self:start;font:inherit;min-height:44px;padding:8px 14px;border:1px solid #c5a46d;border-radius:8px;background:#10141f;color:inherit;cursor:pointer}
+.tlm-room-note button:focus-visible{outline:2px solid #f8fafc;outline-offset:2px}
