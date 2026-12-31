@@ -45,3 +45,20 @@ test('night deadline cannot be shortened by completed actions',()=>{
  setTime(14999);store.pump(r);assert.equal(r.game.step,0);
  setTime(15000);store.pump(r);assert.equal(r.game.step,1);
 });
+
+test('discussion chat is bounded and phase restricted',()=>{
+ const {store,r,m,b,c,setTime}=fixture();
+ for(const x of [m,b,c])store.ready(r,x,true);
+ store.start(r,m);
+ assert.throws(()=>store.chat(r,m,'hello'));
+ for(const x of [m,b,c])store.act(r,x,r.revision,{type:'confirmRole'},r.match);
+ setTime(120000);store.pump(r);
+ assert.equal(r.game.phase,'discussion');
+ store.chat(r,m,' hello ');
+ assert.equal(store.view(r,b).chat[0].text,'hello');
+ assert.throws(()=>store.chat(r,m,'again'));
+ assert.throws(()=>store.chat(r,b,'x'.repeat(501)));
+ for(const x of [m,b,c])store.act(r,x,r.revision,{type:'readyDiscussion'},r.match);
+ assert.equal(store.view(r,b).chat.length,0);
+ assert.throws(()=>store.chat(r,b,'late'));
+});
