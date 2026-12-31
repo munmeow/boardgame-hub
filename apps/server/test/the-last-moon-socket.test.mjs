@@ -36,3 +36,94 @@ test('three real sockets complete a private match', {timeout:15000}, async()=>{
  await req(0,'rematch',{code});assert.equal((await sync(1)).game,null);
  }finally{for(const s of sockets)s.disconnect();store.close();await new Promise(resolve=>io.close(resolve));}
 });
+
+for(let size=4;size<=10;size++){
+ test(`private room with ${size} sockets: resume, sealed votes and rematch`,{timeout:20000},async()=>{
+  let time=0;
+  const http=createServer(),io=new Server(http),store=registerLastMoon(io,{now:()=>time});
+  const sockets=[];
+  try{
+   await new Promise(resolve=>http.listen(0,'127.0.0.1',resolve));
+   const url='http://127.0.0.1:'+http.address().port+'/the-last-moon';
+   const connect=async i=>{
+    const socket=client(url,{transports:['websocket'],forceNew:true,reconnection:false});
+    sockets[i]=socket;
+    await new Promise((resolve,reject)=>{socket.once('connect',resolve);socket.once('connect_error',reject);});
+   };
+   const send=(i,event,data)=>sockets[i].timeout(3000).emitWithAck('the-last-moon:'+event,data);
+   const req=async(i,event,data)=>{
+    const reply=await send(i,event,data);
+    assert.equal(reply.ok,true,reply.error);
+    return reply;
+   };
+   await connect(0);
+   const host=await req(0,'create',{name:'Seat 1',visibility:'private'});
+   const code=host.room.code,seats=[host],last=size-1;
+   const sync=async i=>(await req(i,'sync',{code})).room;
+   const action=async(i,action)=>{
+    const {match,revision}=await sync(i);
+    return req(i,'action',{code,match,revision,action});
+   };
+   for(let i=1;i<size;i++){
+    await connect(i);
+    seats.push(await req(i,'join',{code,name:'Seat '+(i+1)}));
+   }
+   for(let i=0;i<size;i++)await req(i,'ready',{code,ready:true});
+   await req(0,'start',{code});
+   for(let i=0;i<size;i++){
+    const view=await sync(i);
+    assert.equal(view.game.viewer,seats[i].id);
+    assert.equal(view.game.players.length,size);
+    assert.equal('finalRoles' in view.game,false);
+    assert.equal(view.members.some(m=>'token' in m),false);
+    await action(i,{type:'confirmRole'});
+   }
+   const night=await sync(last);
+   assert.equal(night.game.phase,'night');
+   time=5000;
+   const pause=new Promise(resolve=>{
+    const onState=room=>{if(room.paused){sockets[0].off('the-last-moon:state',onState);resolve(room);}};
+    sockets[0].on('the-last-moon:state',onState);
+   });
+   sockets[last].disconnect();
+   assert.equal((await pause).night.remainingMs,10000);
+   time+=60000;
+   await connect(last);
+   const resumed=(await req(last,'resume',{code,token:seats[last].token})).room;
+   assert.equal(resumed.paused,false);
+   assert.equal(resumed.game.viewer,seats[last].id);
+   assert.equal(resumed.game.originalRole,night.game.originalRole);
+   assert.equal(resumed.night.remainingMs,10000);
+   time+=10000+15000*(night.night.total-1);
+   store.pump(store.get(code));
+   assert.equal((await sync(0)).game.phase,'discussion');
+   for(let i=0;i<size;i++)await action(i,{type:'readyDiscussion'});
+   const before=await sync(last);
+   const {match,revision}=await sync(0);
+   const vote={code,match,revision,action:{type:'vote',target:seats[1].id}};
+   await req(0,'action',vote);
+   assert.equal((await send(0,'action',vote)).ok,false);
+   assert.deepEqual(await sync(last),before);
+   for(let i=1;i<size;i++)await action(i,{type:'vote',target:seats[(i+1)%size].id});
+   const end=await sync(0);
+   assert.equal(end.game.phase,'finished');
+   assert.deepEqual(end.game.eliminated,[]);
+   assert.equal(end.game.finalRoles.length,size+3);
+   for(let i=1;i<size;i++){
+    const result=(await sync(i)).game;
+    assert.deepEqual(result.finalRoles,end.game.finalRoles);
+    assert.deepEqual(result.winners,end.game.winners);
+    assert.deepEqual(result.votes,end.game.votes);
+   }
+   await req(0,'rematch',{code});
+   const lobby=await sync(last);
+   assert.equal(lobby.game,null);
+   assert.equal(lobby.members.length,size);
+   assert.ok(lobby.members.every(m=>!m.ready));
+  }finally{
+   for(const socket of sockets)socket.disconnect();
+   store.close();
+   await new Promise(resolve=>io.close(resolve));
+  }
+ });
+}
