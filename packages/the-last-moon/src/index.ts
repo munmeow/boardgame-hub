@@ -3,7 +3,8 @@ export const inventory = {werewolf:2,minion:1,mason:2,seer:1,robber:1,troublemak
 export type Role = keyof typeof inventory;
 export const nightOrder = ["werewolf","minion","mason","seer","robber","troublemaker","drunk","insomniac"] as const;
 export const NIGHT_SLOT_MS = 15000;
-export const NIGHT_DURATION_MS = NIGHT_SLOT_MS * nightOrder.length;
+export function nightSchedule(deck:readonly Role[]){return nightOrder.filter(role=>deck.includes(role));}
+export function nightDurationMs(deck:readonly Role[]){return NIGHT_SLOT_MS*nightSchedule(deck).length;}
 const preset: readonly Role[] = ["werewolf","werewolf","seer","robber","troublemaker","villager","minion","drunk","insomniac","hunter","tanner","villager","villager"];
 export function validateDeck(n:number, deck:readonly Role[]): boolean {
   if (!Number.isInteger(n)||n<3||n>10||!Array.isArray(deck)||deck.length!==n+3) return false;
@@ -40,7 +41,7 @@ type Phase = "reveal"|"night"|"discussion"|"vote"|"resolve"|"finished";
 export type State = ReturnType<typeof deal> & {phase:Phase;step:number;done:number[];observations:Observation[][];votes:(number|null)[];eliminated:number[];winners:number[];swaps:[number,number][]};
 const roleAt=(s:State,p:number):Role=>s.cards[s.positions[p]].role;
 const seat=(s:State,id:string)=>s.players.findIndex(p=>p.id===id);
-const active=(s:State)=>s.players.map((_,i)=>i).filter(i=>!s.done.includes(i)&&(s.phase!=="night"||s.original[i]===nightOrder[s.step]));
+const active=(s:State)=>s.players.map((_,i)=>i).filter(i=>!s.done.includes(i)&&(s.phase!=="night"||s.original[i]===nightSchedule(s.cards.map(c=>c.role))[s.step]));
 function decision(s:State):DecisionWindow {
  if(s.phase==="finished")return {kind:"finished",actors:[]};
  if(s.phase==="resolve"||!active(s).length)return {kind:"automatic",actors:[]};
@@ -155,6 +156,6 @@ export function closeNightSlot(s:State,rng:RNG):State {
  next=e.applyAction(next,next.players[i].id,action,rng);
  }
  next.step++;next.done=[];
- if(next.step===nightOrder.length)next.phase="discussion";
+ if(next.step===nightSchedule(next.cards.map(c=>c.role)).length)next.phase="discussion";
  return next;
 }
