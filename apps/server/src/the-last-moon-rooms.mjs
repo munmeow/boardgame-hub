@@ -48,8 +48,12 @@ export class LastMoonRooms extends PersistentSeatRooms {
  }
  act(r,m,revision,action,match){
   this.pump(r);
-  if(!r.game||this.paused(r)||match!==r.match||revision!==r.revision||!m.socket||!engine.isLegalAction(r.game,m.id,action))throw Error('Invalid or stale action');
-  r.game=engine.applyAction(r.game,m.id,action,rng);this.touch(r);this.pump(r);
+  if(!r.game||this.paused(r)||match!==r.match||revision!==this.revisionFor(r,m)||!m.socket||!engine.isLegalAction(r.game,m.id,action))throw Error('Invalid or stale action');
+  const secret=r.game.phase==='night'||r.game.phase==='vote';
+  const phase=r.game.phase;
+  r.game=engine.applyAction(r.game,m.id,action,rng);
+  if(secret&&r.game.phase===phase){m.privateRevision=(m.privateRevision??0)+1;r.touched=this.now();}else this.touch(r);
+  this.pump(r);
  }
  chat(r,m,message){
   if(r.game?.phase!=='discussion'||this.paused(r)||!m.socket)throw Error('Chat unavailable');
@@ -57,7 +61,8 @@ export class LastMoonRooms extends PersistentSeatRooms {
   const now=this.now();if(m.lastChat!=null&&now-m.lastChat<750)throw Error('Chat rate limit');
   m.lastChat=now;r.chat??=[];r.chat.push({id:randomBytes(12).toString('hex'),sender:m.id,text:message.trim()});if(r.chat.length>200)r.chat.shift();this.touch(r);
  }
- view(r,m){const night=r.game?.phase==='night'?{slot:r.game.step,total:nightSchedule(r.game.cards.map(c=>c.role)).length,remainingMs:Math.max(0,Math.min(15000,r.deadline==null?r.remaining??15000:r.deadline-this.now()))}:null;return {night,self:m.id,chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game:r.game?engine.viewFor(r.game,m.id):null};}
+ revisionFor(r,m){return r.revision*1000+(m.privateRevision??0);}
+ view(r,m){const night=r.game?.phase==='night'?{slot:r.game.step,total:nightSchedule(r.game.cards.map(c=>c.role)).length,remainingMs:Math.max(0,Math.min(15000,r.deadline==null?r.remaining??15000:r.deadline-this.now()))}:null;return {night,self:m.id,chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:this.revisionFor(r,m),deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game:r.game?engine.viewFor(r.game,m.id):null};}
 }
 
 export function registerLastMoon(io,options){
