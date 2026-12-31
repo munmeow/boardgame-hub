@@ -69,3 +69,20 @@ button.tlm-card{cursor:pointer;min-height:44px;transition:transform 150ms,border
 
 /* 7.3 — shared-device discussion, public conversation only. */
 .tlm-bot-discussion{display:grid;gap:14px;margin:0 auto;padding:20px;width:min(100%,880px);box-sizing:border-box;background:#10141F;color:#D9E2EC}.tlm-bot-discussion header{display:grid;gap:6px}.tlm-bot-discussion h2,.tlm-bot-discussion p{margin:0}.tlm-bot-discussion h2{font-size:var(--bgh-type-title);color:#C5A46D}.tlm-discussion-log{display:grid;gap:8px;max-height:min(48dvh,430px);overflow:auto;padding:12px;background:#202838;border:1px solid #495871;border-radius:12px}.tlm-discussion-line{padding:10px;background:#1B2331;border-radius:8px;overflow-wrap:anywhere}.tlm-discussion-line[data-bot=false]{background:#303747}.tlm-discussion-line strong{display:flex;align-items:center;gap:8px;margin-bottom:4px}.tlm-discussion-line small{font-size:var(--bgh-type-caption);color:#C5A46D}.tlm-discussion-controls{display:grid;grid-template-columns:1fr 1.5fr auto;gap:8px;align-items:end}.tlm-discussion-controls label{display:grid;gap:5px;min-width:0}.tlm-discussion-controls select{font:inherit;min-height:44px;border:1px solid #495871;background:#202838;color:#D9E2EC;border-radius:8px;padding:8px;width:100%}.tlm-local .tlm-discussion-done{background:#C5A46D;color:#10141F;font-weight:700}.tlm-bot-discussion button:focus-visible{outline:2px solid #F8FAFC;outline-offset:2px}@media(max-width:560px){.tlm-bot-discussion{padding:10px;gap:10px}.tlm-discussion-controls{grid-template-columns:1fr 1fr}.tlm-discussion-controls button{grid-column:1/-1}.tlm-discussion-log{max-height:42dvh}}
+
+/* Phase transitions and selection motion are presentation-only; private DOM is
+   removed immediately when a handoff begins, without outgoing animation. */
+.tlm-shell{--tlm-fade-ms:420ms;--tlm-control-ms:180ms}
+.tlm-match .tlm-table,.tlm-match .tlm-side,.tlm-handoff,.tlm-bot-discussion{animation:tlm-enter var(--tlm-fade-ms) ease-out both}
+.tlm-match .tlm-seat,.tlm-match button.tlm-card{transition:background-color var(--tlm-control-ms),border-color var(--tlm-control-ms),outline-color var(--tlm-control-ms)}
+.tlm-results-dialog[open]{animation:tlm-enter var(--tlm-fade-ms) ease-out both}
+.tlm-discussion-line:last-child{animation:tlm-message-enter var(--tlm-control-ms) ease-out both}
+@keyframes tlm-enter{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tlm-message-enter{from{opacity:.65}to{opacity:1}}
+.tlm-narrator[data-phase=discussion]{border-bottom-color:#D6BD8C;background:#252A36}
+.tlm-narrator[data-phase=vote]{border-bottom-color:#C5A46D}
+.tlm-narrator[data-phase=finished]{border-bottom-color:#D4D9E2}
+.tlm-voice-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tlm-voice-note{font-size:var(--bgh-type-caption)}
+.tlm-local-narrator{padding:8px 12px}
+@media(prefers-reduced-motion:reduce){.tlm-shell .tlm-table,.tlm-shell .tlm-side,.tlm-shell .tlm-handoff,.tlm-shell .tlm-bot-discussion,.tlm-shell .tlm-discussion-line,.tlm-shell .tlm-results-dialog{animation:none}.tlm-shell .tlm-seat,.tlm-shell button.tlm-card{transition:none}}

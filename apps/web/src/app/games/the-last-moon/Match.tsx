@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {MatchResults,ResultsActions} from '../../ui/MatchResults';
 import {TurnNotice} from '../../ui/MatchExperience';
 import {Narrator} from './Narrator';
+import {useMoonMotionStyle,useMoonPhaseCue} from './MoonPresentation';
 import {MoonLobby,useMoonConnection,type MoonRoom,type MoonView} from './Lobby';
 import {RoleCard,roleNames,type Role,type MoonLocale} from './RoleCard';
 type Connection=Pick<ReturnType<typeof useMoonConnection>,'connected'|'busy'|'error'|'request'>;
@@ -12,8 +13,10 @@ export function loadLocale(fallback:MoonLocale):MoonLocale{
 export function LastMoon({locale:initialLocale='vi',inviteCode=''}:{locale?:MoonLocale;inviteCode?:string}){
  const [locale,setLocale]=useState<MoonLocale>(()=>loadLocale(initialLocale));
  const connection=useMoonConnection(),room=connection.room,vi=locale==='vi';
+ const motionStyle=useMoonMotionStyle();
+ useMoonPhaseCue(room?.game?room.code+':'+room.match:null,room?.game?.phase??null);
  const changeLocale=(next:MoonLocale)=>{setLocale(next);try{localStorage.setItem(LANGUAGE_KEY,next);}catch{/* storage is optional */}};
- return <main className="tlm-shell" lang={locale}>
+ return <main className="tlm-shell" lang={locale} style={motionStyle}>
  <div className="tlm-toolbar"><span>{room?room.code:'The Last Moon'}</span><div className="tlm-toolbar-actions">
  <span className="tlm-connection" data-connected={connection.connected} role="status">{connection.connected?(vi?'Đã kết nối':'Connected'):(vi?'Mất kết nối':'Disconnected')}</span>
  {!connection.connected&&!connection.busy&&<button type="button" onClick={connection.retry}>{vi?'Kết nối lại':'Reconnect'}</button>}

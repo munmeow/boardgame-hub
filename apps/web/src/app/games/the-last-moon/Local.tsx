@@ -5,6 +5,7 @@ import type {MoonRoom,MoonView} from './Lobby';
 import type {MoonLocale} from './RoleCard';
 import {LocalDeckEditor} from './LocalDeckEditor';
 import {BotDiscussion} from './BotDiscussion';
+import {MoonVoiceControls,useMoonMotionStyle,useMoonPhaseCue} from './MoonPresentation';
 import './the-last-moon.css';
 
 type Seat={id:string;name:string;bot:boolean};
@@ -51,6 +52,8 @@ export function LastMoonLocal(){
  const setupSeats=(total:number,human:number)=>{setCustomDeck(null);setSeats(Array.from({length:total},(_,i)=>({id:'local-'+nextSeat.current++,name:'',bot:i>=human})));};
  const [roster,setRoster]=useState<Seat[]>([]),[round,setRound]=useState<Round|null>(null),[opened,setOpened]=useState(false),[error,setError]=useState('');
  const [confirmExit,setConfirmExit]=useState(false);
+ const motionStyle=useMoonMotionStyle();
+ useMoonPhaseCue(round?'local:'+round.number:null,round?.phase??null);
  const handoffButton=useRef<HTMLButtonElement>(null);
  const humans=humanSeats(roster),current=round?humans[round.cursor]:undefined;
  const displayName=(s:Seat,i:number)=>s.name.trim()||((s.bot?t('Máy','Bot'):t('Người chơi','Player'))+' '+(i+1));
@@ -93,10 +96,13 @@ export function LastMoonLocal(){
  const rematch=()=>safe(()=>{if(round){setRound(start(roster,round.number+1,round.state.cards.map(card=>card.role)));setOpened(false);}});
  const names=(phase:State['phase'])=>phase==='reveal'?t('Chuẩn bị','Preparation'):phase==='night'?t('Ban đêm','Night'):phase==='discussion'?t('Thảo luận','Discussion'):phase==='vote'?t('Bỏ phiếu','Voting'):t('Kết quả','Results');
  const finished=round?.phase==='finished';
+ // Announce public phases only, never a seat name, role, action, or handoff.
+ const publicLine=round?.phase==='reveal'?t('Hãy chuẩn bị bắt đầu.','Get ready to begin.'):round?.phase==='night'?t('Bắt đầu giai đoạn ban đêm.','The night phase begins.'):round?.phase==='discussion'?t('Hãy cùng thảo luận.','Discuss together.'):round?.phase==='vote'?t('Hãy xác nhận lựa chọn riêng.','Confirm your choice privately.'):t('Trận đấu đã kết thúc.','The match is over.');
  // Handoffs never retain scroll position from the preceding private screen.
  useEffect(()=>{window.scrollTo(0,0);if(!opened)handoffButton.current?.focus({preventScroll:true});},[round?.number,round?.phase,round?.slot,round?.cursor,opened,confirmExit,round?.group]);
- return <main className="tlm-shell tlm-local" lang={locale}>
+ return <main className="tlm-shell tlm-local" lang={locale} style={motionStyle}>
  <div className="tlm-toolbar"><strong>The Last Moon · Pass &amp; Play</strong><div className="tlm-toolbar-actions"><div className="bgh-guide-language" aria-label={t('Ngôn ngữ','Language')}><button type="button" aria-pressed={!vi} onClick={()=>language('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>language('vi')}>VI</button></div>{round&&!finished&&<button type="button" onClick={()=>{setOpened(false);setConfirmExit(true);}}>{t('Thoát','Exit')}</button>}</div></div>
+ {round&&<aside className="tlm-narrator tlm-local-narrator" data-phase={round.phase}><div><p role="status">{publicLine}</p><MoonVoiceControls line={publicLine} announcementKey={'local:'+round.number+':'+round.phase} locale={locale}/></div></aside>}
  {!round?<section className="tlm-lobby tlm-local-setup"><h2>{t('Thiết lập trận Local','Local setup')}</h2><p>{t('Chọn 3–10 ghế; tối thiểu một người thật. Các ghế Bot dùng chế độ cơ bản.','Choose 3–10 seats with at least one human. Bots use the basic policy.')}</p>
  <div className="tlm-setup-presets"><button type="button" onClick={()=>setupSeats(4,1)}>{t("1 người + 3 Bot","Solo + 3 bots")}</button><button type="button" onClick={()=>setupSeats(4,4)}>{t("4 người cùng máy","4 humans")}</button><button type="button" onClick={()=>setupSeats(6,3)}>{t("3 người + 3 Bot","3 humans + 3 bots")}</button></div>
  <div className="tlm-local-seats">{seats.map((s,i)=><div className="tlm-local-seat" key={s.id}><label>{t('Tên ghế','Seat name')} {i+1}<input maxLength={24} value={s.name} placeholder={displayName(s,i)} onChange={e=>setSeats(old=>old.map(x=>x.id===s.id?{...x,name:e.target.value}:x))}/></label><label>{t('Điều khiển','Controlled by')}<select value={s.bot?'bot':'human'} onChange={e=>setSeats(old=>old.map(x=>x.id===s.id?{...x,bot:e.target.value==='bot'}:x))}><option value="human">{t('Người chơi','Human')}</option><option value="bot">{t('Bot cơ bản','Basic bot')}</option></select></label><button type="button" disabled={seats.length<=3} onClick={()=>{setCustomDeck(null);setSeats(old=>old.filter(x=>x.id!==s.id));}}>{t('Xóa','Remove')}</button></div>)}</div>
