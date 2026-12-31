@@ -19,7 +19,7 @@ function automated(state:State,seats:Seat[]):State{
    if(!engine.advance)throw Error('Automatic transition unavailable');
    next=engine.advance(next,rng);continue;
   }
-  const actor=seats.find(s=>s.bot&&decision.actors.includes(s.id));
+  const actor=seats.find(s=>s.bot&&decision.actors.some(id=>id===s.id));
   if(!actor)return next;
   const action=botAction(engine.viewFor(next,actor.id),rng);
   if(!action||!engine.isLegalAction(next,actor.id,action))throw Error('Invalid automated action');
