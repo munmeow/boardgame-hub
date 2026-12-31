@@ -57,7 +57,7 @@ export class LastMoonRooms extends PersistentSeatRooms {
   const now=this.now();if(m.lastChat!=null&&now-m.lastChat<750)throw Error('Chat rate limit');
   m.lastChat=now;r.chat??=[];r.chat.push({id:randomBytes(12).toString('hex'),sender:m.id,text:message.trim()});if(r.chat.length>200)r.chat.shift();this.touch(r);
  }
- view(r,m){return {chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game:r.game?engine.viewFor(r.game,m.id):null};}
+ view(r,m){return {self:m.id,chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game:r.game?engine.viewFor(r.game,m.id):null};}
 }
 
 export function registerLastMoon(io,options){
