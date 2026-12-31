@@ -13,9 +13,9 @@ export class LastMoonRooms extends PersistentSeatRooms {
   const m=this.join(r,name,socket);r.host=m.id;this.rooms.set(code,r);return {r,m};
  }
  addBot(){throw Error('No lobby bots');}
- remove(r,m,id){this.host(r,m);if(r.game)throw Error('Match started');const target=r.members.find(x=>x.id===id&&!x.socket);if(!target)throw Error('Cannot remove player');r.members=r.members.filter(x=>x!==target);this.touch(r);}
+ remove(r,m,id){this.host(r,m);if(r.game)throw Error('Match started');const target=r.members.find(x=>x.id===id&&this.takeover(x));if(!target)throw Error('Cannot remove player');r.members=r.members.filter(x=>x!==target);r.deck=null;r.members.forEach(x=>x.ready=false);this.touch(r);}
  join(r,name,socket){const m=super.join(r,name,socket);r.deck=null;r.members.forEach(x=>x.ready=false);return m;}
- disconnect(r,m,leave=false,now=this.now()){this.pump(r);super.disconnect(r,m,leave,now);this.pump(r);}
+ disconnect(r,m,leave=false,now=this.now()){this.pump(r);super.disconnect(r,m,leave,now);if(leave&&!r.game){r.deck=null;r.members.forEach(x=>x.ready=false);}this.pump(r);}
  resume(r,token,socket){this.pump(r);const result=super.resume(r,token,socket);this.pump(r);return result;}
  configure(r,m,deck){this.host(r,m);if(r.game||!validateDeck(r.members.length,deck))throw Error('Invalid deck');r.deck=[...deck];r.members.forEach(x=>x.ready=false);this.touch(r);}
  start(r,m){

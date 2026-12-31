@@ -15,3 +15,23 @@ button.tlm-card{cursor:pointer;min-height:44px;transition:transform 150ms,border
 .tlm-match{background:#10141F;color:#D9E2EC;display:grid;gap:16px;padding:16px;font-family:inherit}.tlm-match header{display:grid;gap:8px}.tlm-match header h2{color:#C5A46D;margin:0}.tlm-table{background:#202838;border-radius:16px;padding:16px;display:grid;gap:24px}.tlm-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:12px}.tlm-seat{display:grid;align-content:start;gap:8px;text-align:center;min-width:0;overflow-wrap:anywhere}.tlm-centers{display:grid;grid-template-columns:repeat(3,minmax(0,96px));justify-content:center;gap:12px}.tlm-private{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}.tlm-private p .tlm-card{max-width:72px}.tlm-match button,.tlm-match input{min-height:44px;font:inherit}.tlm-actions{display:flex;flex-wrap:wrap;gap:8px}.tlm-match button:disabled{opacity:.55;cursor:not-allowed}.tlm-chat{max-height:240px;overflow:auto;background:#1B2331;padding:12px;border-radius:12px;overflow-wrap:anywhere}.tlm-match form{display:flex;gap:8px}.tlm-match form input{flex:1;min-width:0}.tlm-match button:not(.tlm-card){border-radius:8px;border:1px solid #C5A46D;background:#202838;color:#D9E2EC;padding:8px 12px}.tlm-match button:focus-visible{outline:2px solid #C5A46D;outline-offset:2px}@media(min-width:900px){.tlm-match{padding:24px}.tlm-seats{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}.tlm-seat .tlm-card{max-width:120px;justify-self:center}}
 
 .tlm-narrator{background:#1B2331;color:#D9E2EC;padding:12px 16px;border-bottom:1px solid #C5A46D;display:grid;gap:8px}.tlm-narrator>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.tlm-narrator p{margin:0}.tlm-narrator button{min-height:44px;border:1px solid #C5A46D;background:#202838;color:#D9E2EC;border-radius:8px;padding:8px 12px}.tlm-narrator progress{width:100%;height:8px;accent-color:#C5A46D}.tlm-deck{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+
+/* Framework experience surfaces, isolated to The Last Moon. */
+.tlm-shell{max-width:1440px;margin-inline:auto;font-family:var(--bgh-font-sans);font-size:var(--bgh-type-body);color:#D9E2EC}
+.tlm-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#10141f;padding:10px 16px;border-bottom:1px solid #354257}
+.tlm-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tlm-toolbar button,.tlm-results button{font:inherit;min-height:44px;padding:8px 12px;border:1px solid #C5A46D;background:#202838;color:#D9E2EC;border-radius:8px}
+.tlm-toolbar button[aria-pressed=true]{background:#C5A46D;color:#10141f;font-weight:700}
+.tlm-connection{font-size:var(--bgh-type-label);color:#F0AD9C}
+.tlm-connection[data-connected=true]{color:#B8DFBA}.tlm-seat-status{color:#F0AD9C}
+.tlm-results-dialog{background:#10141F;color:#D9E2EC;border:1px solid #C5A46D;border-radius:16px;width:min(520px,calc(100% - 32px));max-height:85dvh;padding:0;overflow:auto}
+.tlm-results-dialog::backdrop{background:rgba(8,12,20,.78)}
+.tlm-results{display:grid;gap:16px;padding:20px;font-family:var(--bgh-font-sans)}
+.tlm-result-list{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.tlm-result-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#202838;padding:10px;border-radius:8px;overflow-wrap:anywhere}
+.tlm-result-list li[data-winner=true]{border:1px solid #C5A46D;color:#F4DCA9}
+.tlm-result-actions{display:flex;gap:8px;flex-wrap:wrap}.tlm-results button:disabled{opacity:.55;cursor:not-allowed}
+.tlm-toolbar button:focus-visible,.tlm-results button:focus-visible{outline:2px solid #F8FAFC;outline-offset:2px}
+@media(max-width:560px){.tlm-seats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tlm-seat .tlm-card{padding:6px}.tlm-table,.tlm-match,.tlm-lobby{padding:10px}.tlm-deck{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tlm-count button{min-width:32px}.tlm-toolbar{padding:8px 10px}}
+
+.tlm-deck-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tlm-deck-tools strong{margin-right:auto}
