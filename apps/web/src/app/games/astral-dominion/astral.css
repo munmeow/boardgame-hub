@@ -687,9 +687,9 @@
 .ad-shell .ad-recent-gem{border-radius:5px;box-shadow:inset 0 0 0 1px #f0c36e,0 0 7px #e8bc6980}
 .ad-shell .ad-bank-slot.ad-recent-gem>.ad-bank-token{border-color:#efc675}
 .ad-shell .ad-recent-stack .ad-owned-count{outline:2px solid #edc575;outline-offset:1px}
-.ad-shell .ad-recent-card{animation:adNewCard .48s ease-out;box-shadow:0 0 0 2px #e9c17b,0 0 9px #e9c17b77}
-.ad-shell .ad-recent-deck{box-shadow:0 0 0 2px #f0c675;animation:adActionPulse .65s ease-out}
-.ad-shell .ad-recent-gem,.ad-shell .ad-recent-stack{animation:adActionPulse .65s ease-out}
+.ad-shell .ad-recent-card{animation:adNewCard .6s ease-out;box-shadow:0 0 0 2px #e9c17b,0 0 9px #e9c17b77}
+.ad-shell .ad-recent-deck{box-shadow:0 0 0 2px #f0c675;animation:adActionPulse .8s ease-out}
+.ad-shell .ad-recent-gem,.ad-shell .ad-recent-stack{animation:adActionPulse .8s ease-out}
 @keyframes adNewCard{from{opacity:.35;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes adActionPulse{0%,100%{filter:none}45%{filter:brightness(1.32)}}
 .ad-activity-notice{
@@ -803,7 +803,7 @@
 .ad-shell .ad-motion-noble[data-noble-count]{display:block;width:100%;height:100%;margin:0;padding:0}
 .ad-shell .ad-motion-noble .ad-noble-card{width:100%;height:100%;max-width:100%;min-width:0;padding:2px}
 .ad-motion-score{color:#ffdf92;font-size:var(--bgh-text-24);font-weight:var(--bgh-weight-heavy);white-space:nowrap;text-shadow:0 2px 3px #281a15}
-.ad-shell .ad-score-gain{animation:adScoreGain .55s ease-out;color:#ffe4a1}
+.ad-shell .ad-score-gain{animation:adScoreGain .7s ease-out;color:#ffe4a1}
 @keyframes adScoreGain{0%,100%{transform:scale(1)}45%{transform:scale(1.14);text-shadow:0 0 8px #faca71}}
 .ad-final-round-badge{color:#ffce77;font-weight:var(--bgh-weight-heavy)}
 .ad-shell .ad-final-round-notice{
@@ -817,3 +817,14 @@
 .ad-final-round-notice span,.ad-final-round-notice small{font-size:var(--bgh-text-12);color:#fff0ce;overflow-wrap:anywhere}
 @media(max-width:760px){.ad-shell .ad-final-round-notice{padding:7px 10px;gap:7px;max-width:calc(100vw - 16px)}}
 @media(prefers-reduced-motion:reduce){.ad-shell .ad-score-gain{animation:none}}
+
+/* Compact player identity: gem capacity beside the player name. */
+.ad-shell .ad-player-identity{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.ad-shell .ad-player-identity h3{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-shell .ad-player-identity .ad-token-count,.ad-shell.ad-compact-match .ad-player-identity .ad-token-count{margin:0;flex:0 0 auto;white-space:nowrap;font-size:var(--bgh-text-11);line-height:1.2}
+.ad-shell .ad-player-identity .ad-token-overflow{color:#ffbf88}
+.ad-shell .ad-player-summary>.ad-player-stats{flex:1;min-width:0}
+@media(max-width:760px),(orientation:landscape) and (max-height:600px) and (pointer:coarse){
+ .ad-shell .ad-player-identity{gap:3px}
+ .ad-shell.ad-compact-match .ad-player-identity .ad-token-count{font-size:var(--bgh-text-10)}
+}
