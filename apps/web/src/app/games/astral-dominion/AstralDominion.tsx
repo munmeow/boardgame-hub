@@ -48,7 +48,7 @@ function PurchasedDevelopments({cards,lang,recentColor}:{cards:Structure[];lang:
  const t=labels[lang];
  const selectedCards=selected?cards.filter(card=>card.bonus===selected):[];
  return <section className="ad-panel ad-purchased-panel">
-  <h2>{t.purchasedTitle}</h2>
+  <h2><span className="ad-inventory-full">{t.purchasedTitle}</span><span className="ad-inventory-short">{lang==="vi"?"Đã mua":"Purchased"}</span></h2>
   <div className="ad-owned-stacks">
    {COLORS.map(color=>{
     const group=cards.filter(card=>card.bonus===color);
@@ -311,7 +311,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  })}</div>
  {s.phase!=="guardian"&&canAct&&<>{activeMode==="collect"&&total(hand.tokens)+picked.length>LIMIT&&<p className="ad-selection-warning" aria-live="polite">{returnLabel(lang,total(hand.tokens)+picked.length-LIMIT)} {lang==="vi"?"sau khi lấy":"after collection"}</p>}<div className="ad-actions"><button disabled={!picked.length} onClick={()=>setPicked([])}>{t.clear}</button><button className="ad-primary" onClick={confirm} disabled={!completed}>{activeMode==="return"?t.confirmReturn:t.confirmCollect}</button>{actions.some(a=>a.kind==="pass")&&<button onClick={()=>dispatch({kind:"pass"})}>{t.pass}</button>}</div></>}
  {error&&<p role="alert">{error==="return"?t.returnError:t.actionError}</p>}</section>
- <div className="ad-inventory"><section className="ad-panel" id="ad-reserved" data-bgh-motion="reserve:panel"><h2 tabIndex={-1}>{t.reservedTitle}</h2>{hand.sealed.length===0?<p>{t.emptyReserved}</p>:<div className="ad-cards ad-sealed">{hand.sealed.map(card=><Card lang={lang} key={card.id} card={card} ready={affordableCards.has(card.id)} recent={recent?.kind==="reserve"&&recent.actorId===hand.id&&(recent.card?.id===card.id||(!recent.card&&hand.sealed[hand.sealed.length-1]?.id===card.id))} inspect={()=>setInspected(card)}/>)}</div>}</section>
+ <div className="ad-inventory"><section className="ad-panel" id="ad-reserved" data-bgh-motion="reserve:panel"><h2 tabIndex={-1}><span className="ad-inventory-full">{t.reservedTitle}</span><span className="ad-inventory-short">{t.reserved}</span></h2>{hand.sealed.length===0?<p>{t.emptyReserved}</p>:<div className="ad-cards ad-sealed">{hand.sealed.map(card=><Card lang={lang} key={card.id} card={card} ready={affordableCards.has(card.id)} recent={recent?.kind==="reserve"&&recent.actorId===hand.id&&(recent.card?.id===card.id||(!recent.card&&hand.sealed[hand.sealed.length-1]?.id===card.id))} inspect={()=>setInspected(card)}/>)}</div>}</section>
  <PurchasedDevelopments key={matchKey+":"+hand.id} cards={hand.built} lang={lang} recentColor={recent?.kind==="purchase"&&recent.actorId===hand.id?recent.card?.bonus:undefined}/>
  <section className="ad-panel ad-nobles-panel" id="ad-nobles" data-noble-count={s.guardians.length}><h2 tabIndex={-1}>{canAct&&s.phase==="guardian"?t.chooseNoble:t.nobles}</h2>{s.guardians.map(g=><NobleCard key={g.id} noble={g} lang={lang} motionKey={"noble:"+g.id} onChoose={eligibleNobles.has(g.id)?()=>dispatch({kind:"guardian",id:g.id}):undefined}/>)}</section></div></aside></div></>}
 

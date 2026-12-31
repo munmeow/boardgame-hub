@@ -862,3 +862,49 @@
  .ad-shell .ad-result .bgh-match-standings th,.ad-shell .ad-result .bgh-match-standings td{padding:6px 4px}
 }
 @media(prefers-reduced-motion:reduce){.ad-shell .ad-noble-gain{animation:none}}
+
+/* Compact touch board: reduce shared chrome only during Gemstone matches.
+   Keep all controls and card information accessible, with bounded inventories. */
+@media(max-width:760px) and (orientation:portrait){
+ .bgh-shell:has(>.ad-shell.ad-compact-match){--bgh-header-height:54px}
+ .bgh-shell:has(>.ad-shell.ad-compact-match)>.bgh-header{
+  height:var(--bgh-header-height);grid-template-columns:minmax(24px,1fr) auto;
+  grid-template-rows:1fr;align-content:center;gap:5px;padding:4px 8px;
+ }
+ .bgh-shell:has(>.ad-shell.ad-compact-match)>.bgh-header .bgh-brand{gap:4px;min-width:0}
+ .bgh-shell:has(>.ad-shell.ad-compact-match)>.bgh-header .bgh-brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+ .bgh-shell:has(>.ad-shell.ad-compact-match)>.bgh-header .bgh-game-tools{gap:3px;justify-content:flex-end}
+ .bgh-shell:has(>.ad-shell.ad-compact-match)>.bgh-header .bgh-game-tools :is(.bgh-game-tool,.bgh-fullscreen,.bgh-match-settings summary){padding-inline:6px;font-size:var(--bgh-text-12)}
+ .ad-shell.ad-compact-match{gap:4px;padding-block:3px 5px}
+ .ad-shell.ad-compact-match .ad-market{width:min(100%,max(260px,42dvh));margin-inline:auto}
+ .ad-shell.ad-compact-match .ad-player-summary{margin-top:2px}
+ .ad-shell.ad-compact-match .ad-player-stat{flex-direction:row;gap:2px;padding:2px 1px}
+ .ad-shell.ad-compact-match .ad-inventory{grid-template-columns:minmax(0,3fr) minmax(0,5fr);gap:4px;align-items:start}
+ .ad-shell.ad-compact-match .ad-inventory>.ad-panel{min-height:0;max-height:100px;overflow:auto;scrollbar-width:thin}
+ .ad-shell.ad-compact-match .ad-inventory>.ad-nobles-panel{grid-column:1/-1;max-height:none;gap:3px}
+ .ad-shell.ad-compact-match .ad-inventory .ad-nobles-panel .ad-noble-card{flex:0 0 min(62px,calc((100% - 12px)/5));padding:2px}
+ .ad-shell.ad-compact-match .ad-inventory .ad-noble-card .ad-noble-points{font-size:clamp(13px,24cqi,18px)}
+ .ad-shell.ad-compact-match .ad-inventory .ad-noble-card .ad-noble-requirement{height:clamp(10px,17cqi,13px);min-height:0;font-size:clamp(9px,15cqi,11px)}
+ .ad-shell.ad-compact-match .ad-inventory .ad-noble-card .ad-cost{gap:1px}
+ .ad-shell.ad-compact-match .ad-sealed{--ad-reserved-w:44px;grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
+ .ad-shell.ad-compact-match .ad-owned-stacks{grid-template-columns:repeat(5,minmax(28px,1fr));gap:2px}
+ .ad-shell.ad-compact-match .ad-owned-fan .ad-structure:not(:last-child){display:none}
+ .ad-shell.ad-compact-match .ad-owned-fan .ad-structure+.ad-structure{margin-top:0}
+ .ad-shell.ad-compact-match .ad-owned-empty{display:none}
+ .ad-shell.ad-compact-match .ad-inventory h2{margin-bottom:2px;font-size:var(--bgh-text-12)}
+}
+@media(max-width:420px) and (orientation:portrait){
+ .bgh-shell:has(>.ad-shell.ad-compact-match)>.bgh-header .bgh-brand>span:last-child{display:none}
+}
+@media(orientation:landscape) and (max-height:600px) and (pointer:coarse){
+ .bgh-shell:has(>.ad-shell.ad-compact-match){--bgh-header-height:44px}
+ .bgh-shell:has(>.ad-shell.ad-compact-match)>.bgh-header{height:44px;padding-block:1px}
+ .bgh-shell:has(>.ad-shell.ad-compact-match)>.bgh-header .bgh-game-tools :is(.bgh-game-tool,.bgh-fullscreen,.bgh-match-settings summary){height:40px;min-height:40px}
+ .ad-shell.ad-compact-match .ad-inventory .ad-nobles-panel .ad-noble-card{flex-basis:clamp(54px,calc((100% - 12px)/var(--ad-noble-columns)),72px)}
+}
+
+.ad-shell .ad-inventory-short{display:none}
+@media(max-width:760px) and (orientation:portrait){
+ .ad-shell.ad-compact-match .ad-inventory-short{display:inline}
+ .ad-shell.ad-compact-match .ad-inventory-full{display:none}
+}

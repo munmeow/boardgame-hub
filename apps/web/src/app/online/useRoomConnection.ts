@@ -12,7 +12,11 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
     if (!enabled) return;
 
     const base = (serverUrl || import.meta.env.VITE_GAME_SERVER_URL || "http://localhost:3001").replace(/\/$/, "");
-    const socket = io(base + "/" + protocol, { autoConnect: false });
+    // Allow a sleeping backend time to start; retry the transport, never a game action.
+    const socket = io(base + "/" + protocol, {
+      autoConnect: false, timeout: 30000, reconnection: true,
+      reconnectionDelay: 1000, reconnectionDelayMax: 5000,
+    });
     const transport: RoomTransport<R> = {
       broadcast(listener) {
         socket.on(protocol + ":state", listener);

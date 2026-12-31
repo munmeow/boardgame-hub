@@ -1,6 +1,7 @@
 import {describe,expect,it,vi} from "vitest";
 import {asHistoryObject,createMatchHistory,isFiniteNumber} from "./history";
 import {playTone} from "./audio";
+import {getMatchPreferences,setMatchPreferences} from "./preferences";
 import {prefersReducedMotion,scheduleTimelineStep} from "./timeline";
 
 type Stats={id:string;date:number;score:number};
@@ -80,11 +81,15 @@ it("schedules the same audio offsets and disconnects after playback",()=>{
  };
  const gain={gain:{setValueAtTime:vi.fn(),exponentialRampToValueAtTime:vi.fn()},connect:vi.fn(),disconnect:vi.fn()};
  const context={createOscillator:()=>oscillator,createGain:()=>gain,destination:{}};
- playTone(context as unknown as AudioContext,2,{wave:"sine",frequency:660,sweep:{offset:.11,frequency:990},
-   points:[[0,.035],[.14,.001]],duration:.15});
+ const original=getMatchPreferences();
+ try {
+   setMatchPreferences({volume:70});
+   playTone(context as unknown as AudioContext,2,{wave:"sine",frequency:660,sweep:{offset:.11,frequency:990},
+     points:[[0,.035],[.14,.001]],duration:.15});
+ } finally {setMatchPreferences(original);}
  expect(oscillator.type).toBe("sine");
  expect(oscillator.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(990,2.11);
- expect(gain.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(.001,2.14);
+ expect(gain.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(.001*.7,2.14);
  expect(oscillator.stop).toHaveBeenCalledWith(2.15);
  oscillator.onended();
  expect(oscillator.disconnect).toHaveBeenCalledOnce();expect(gain.disconnect).toHaveBeenCalledOnce();

@@ -18,11 +18,15 @@ describe("Gemstone bilingual UI",()=>{
   expect(hiddenLabel("vi",2)).toContain("cấp 2");
   expect(detailLabel("en",3)).toBe("Tier 3 development");
  });
- it("translates known actions and keeps names and unknown logs intact",()=>{
+ it("translates actions without exposing legacy card or noble names",()=>{
   const names=["Mai","Mai Anh"];
   expect(eventLabel("vi","Mai Anh reserved a face-down tier 3 development and received gold",names)).toBe("Mai Anh đặt trước thẻ úp cấp 3 và nhận Vàng");
-  expect(eventLabel("vi","Mai purchased Jewel Hall",names)).toBe("Mai mua Jewel Hall");
-  expect(eventLabel("vi","Mai attracted Lord Alden",names)).toBe("Mai đón Lord Alden");
+  expect(eventLabel("vi","Mai purchased Jewel Hall",names)).toBe("Mai mua thẻ");
+  expect(eventLabel("vi","Mai attracted Lord Alden",names)).toBe("Mai đón quý tộc");
+  const card={id:"qa",name:"Jewel Hall",tier:2 as const,bonus:"ruby" as const,points:2,cost:{diamond:1,ruby:0,sapphire:2,emerald:0,onyx:0}};
+  expect(eventLabel("en","Mai purchased Jewel Hall",names,[card])).toBe("Mai purchased a card · Tier 2 · Ruby · 2 VP");
+  expect(eventLabel("vi","Mai purchased Jewel Hall",names,[card])).toBe("Mai mua thẻ · Cấp 2 · Hồng ngọc · 2 VP");
+  expect(eventLabel("en","Mai purchased Jewel Hall",names,[{...card,points:0}])).toBe("Mai purchased a card · Tier 2 · Ruby · 0 VP");
   expect(eventLabel("vi","Mai returned a token",names)).toBe("Mai trả một đá quý");
   expect(eventLabel("vi","Unknown event",names)).toBe("Unknown event");
   expect(eventLabel("en","Mai passed",names)).toBe("Mai passed");
