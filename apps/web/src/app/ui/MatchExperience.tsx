@@ -51,6 +51,17 @@ export function MatchInfo({players,events=[],language="en",limitedLog=false}:{pl
  </dialog></>;
 }
 
+/** Standalone activity history for games with player information already on the board. */
+export function MatchActivityLog({events,language="en"}:{events:PublicMatchEvent[];language?:Language}){
+ const dialog=useRef<HTMLDialogElement>(null),title=useId(),vi=language==="vi";
+ const label=vi?"Nhật ký hoạt động":"Activity log";
+ return <><button type="button" className="bgh-match-info-trigger" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>{label}</button>
+ <dialog className="bgh-match-info bgh-activity-log" ref={dialog} aria-labelledby={title} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
+  <header><h2 id={title}>{label}</h2><button type="button" onClick={()=>dialog.current?.close()}>{vi?"Đóng":"Close"}</button></header>
+  {events.length?<ol className="bgh-match-events">{events.slice(0,50).map((item,i)=><li key={String(item.id)+":"+i}>{item.player&&<strong>{item.player} </strong>}{item.text}</li>)}</ol>:<p>{vi?"Chưa có hành động.":"No recent actions."}</p>}
+ </dialog></>;
+}
+
 export function TurnNotice({turnKey,eligible,name,language="en",online=false}:{turnKey:string|null;eligible:boolean;name?:string;language?:Language;online?:boolean}){
  const preferences=useMatchPreferences(),last=useRef<string|null>(null),[visible,setVisible]=useState(false);
  useEffect(()=>{

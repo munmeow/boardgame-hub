@@ -1,4 +1,4 @@
-import type { Energy } from "./engine";
+import type { Energy, Structure, Guardian } from "./engine";
 
 export type Language = "en" | "vi";
 export const LANGUAGE_KEY = "gemstone-dynasty-language";
@@ -24,22 +24,35 @@ export function countsLabel(lang:Language,b:number,r:number,n:number){return lan
 export function deckLabel(lang:Language,n:number){return lang==="vi"?`Còn ${n} thẻ`:`${n} in deck`;}
 export function hiddenLabel(lang:Language,tier:number){return lang==="vi"?`Đặt trước thẻ úp cấp ${tier}`:`Reserve face-down tier ${tier}`;}
 export function detailLabel(lang:Language,tier:number){return lang==="vi"?`Thẻ phát triển cấp ${tier}`:`Tier ${tier} development`;}
-/** The engine retains its original log format. Translate only known event phrases;
- * names are preserved verbatim and unrecognized entries are never rewritten. */
-export function eventLabel(lang:Language,entry:string,names:readonly string[]){
- if(lang==="en"){
-  const player=[...names].sort((a,b)=>b.length-a.length).find(n=>entry===n+" returned a token");
-  return player?player+" returned a gem":entry;
- }
- if(entry==="The jewel market is open.")return "Chợ đá quý đã mở.";
+export function developmentLabel(lang:Language,card:Pick<Structure,"tier"|"bonus"|"points">){
+ return `${labels[lang].tier} ${card.tier} · ${GEM_LABELS[lang][card.bonus]} · ${card.points} VP`;
+}
+export function nobleLabel(lang:Language,noble:Guardian){
+ return [lang==="vi"?"Quý tộc":"Noble",noble.points+" VP",...Object.entries(noble.cost).filter(([,n])=>n>0).map(([color,n])=>n+" "+GEM_LABELS[lang][color as Energy])].join(" · ");
+}
+/** Present public events without exposing legacy card or noble names. */
+export function eventLabel(lang:Language,entry:string,names:readonly string[],cards:readonly Structure[]=[],nobles:readonly Guardian[]=[]){
+ const vi=lang==="vi";
+ if(entry==="The jewel market is open.")return vi?"Chợ đá quý đã mở.":entry;
  const name=[...names].sort((a,b)=>b.length-a.length).find(n=>entry.startsWith(n+" ")&&/^(collected |reserved |returned |passed$|purchased |attracted )/.test(entry.slice(n.length+1)));
- if(!name)return entry;
+ if(!name){
+  const legacy=entry.match(/^(.+?) (purchased|attracted) (.+)$/);
+  if(legacy)return eventLabel(lang,entry,[legacy[1]],cards,nobles);
+  return entry;
+ }
  const action=entry.slice(name.length+1);
+ if(action.startsWith("purchased ")){
+  const card=cards.find(c=>c.name===action.slice(10));
+  return name+(vi?" mua thẻ":" purchased a card")+(card?" · "+developmentLabel(lang,card):"");
+ }
+ if(action.startsWith("attracted ")){
+  const noble=nobles.find(n=>n.name===action.slice(10));
+  return name+(vi?" đón quý tộc":" welcomed a noble")+(noble?" · +"+noble.points+" VP":"");
+ }
+ if(!vi)return action==="returned a token"?name+" returned a gem":entry;
  const simple:Record<string,string>={"collected gemstones":"lấy đá quý","collected two matching gemstones":"lấy hai đá cùng màu","reserved a development and received gold":"đặt trước thẻ và nhận Vàng","reserved a development":"đặt trước thẻ","returned a token":"trả một đá quý","passed":"bỏ lượt"};
  if(simple[action])return name+" "+simple[action];
  const hidden=action.match(/^reserved a face-down tier ([1-3]) development( and received gold)?$/);
  if(hidden)return name+" đặt trước thẻ úp cấp "+hidden[1]+(hidden[2]?" và nhận Vàng":"");
- if(action.startsWith("purchased "))return name+" mua "+action.slice(10);
- if(action.startsWith("attracted "))return name+" đón "+action.slice(10);
  return entry;
 }
