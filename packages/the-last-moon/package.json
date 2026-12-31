@@ -1,0 +1,22 @@
+{
+  "name": "@boardgame-hub/the-last-moon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@boardgame-hub/game-core": "0.0.0"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

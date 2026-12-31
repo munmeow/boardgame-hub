@@ -1,0 +1,40 @@
+# Development Progress — The Last Moon
+
+Last updated: 2026-12-31 | Owner: munmeow | Game ID: the-last-moon
+Branch: preview/the-last-moon | Scope: OPEN | Next milestone: Preview experience and isolated deployment readiness
+Playbook: [v2.0](new-game-playbook.md) · [GDD](the-last-moon.md) · [Guide](the-last-moon-how-to-play.md) · [Test & Release](the-last-moon-test-release.md)
+Source baseline before this increment: f1011329598b54178d5bb6777a7fbe5539355d37. Playbook copied from main without merging game code.
+
+| Phase | Code | Deployment | QA |
+|---|---|---|---|
+| Product/GDD | IMPLEMENTED (core scope; remaining technical decisions open) | N/A | NOT_RUN |
+| Scaffold | IMPLEMENTED | N/A | NOT_RUN |
+| Engine | Existing implementation; no rule changes in this increment | N/A | NOT_RUN |
+| Demo UI | IN_PROGRESS | NOT_DEPLOYED (this increment not yet verified) | NOT_RUN |
+| Online | IN_PROGRESS | NOT_DEPLOYED (this increment not yet verified) | NOT_RUN |
+| Experience | IN_PROGRESS | NOT_DEPLOYED (this increment not yet verified) | NOT_RUN |
+| Preview/QA | IN_PROGRESS | NOT_DEPLOYED (this increment not yet verified) | NOT_RUN |
+| Production | NOT_STARTED | NOT_DEPLOYED | NOT_RUN |
+| Handover | NOT_STARTED | N/A | NOT_RUN |
+
+Deployment state describes this increment only; existing historical deployment readiness must be recorded separately from branch code. No manual tests/builds run in this increment. CI remains unchanged.
+
+## Increment
+- Shared framework result presentation, private action notification, EN/VI language selection without reconnecting, reconnect status and retry, seated-player connection/takeover indicators, narrator respects shared sound/volume, mobile layout.
+- Library online onboarding guide; does not replace full design/rule documentation.
+- Waiting room: edit applied deck or clear draft, remove expired disconnected seats, reset configured deck and readiness when membership changes.
+- No gameplay engine changes, no other game implementations changed, no main merge, no service deployment triggered manually.
+- The Last Moon uses its existing in-memory room store; server restarts cannot restore rooms. Do not claim durable reconnect through restart. Browser reconnection to the same running process is a separate capability.
+- Next: establish compatible isolated Preview frontend/backend baselines; review original game design, privacy, edge cases, and release gates. No production release until separately approved.
+
+## Evidence
+Code paths in this increment: `apps/web/src/app/games/the-last-moon/`, the scoped library entry in `App.tsx`, `apps/server/src/the-last-moon-rooms.mjs`. Release and QA evidence pending.
+
+## Local Pass & Play increment — 2026-12-31
+Owner expanded scope to Local + Online with local bots. Local route uses the existing engine and private player projections, with 3–10 configurable seats (at least one human), basic bot policy, default deck, shared results, rematch and exit. Night and private confirmations advance by explicit handoffs instead of the online deadline. Each human receives a neutral handoff, even if no action is available. Local group discussion has no time limit and no integrated bot chat. Private UI is unmounted during handoffs and when the tab loses focus; no game state is stored on disk. Shared-device trust is required: client memory/DevTools and shoulder-surfing cannot be secured like independent online sessions. No engine rules or Online server changes. New increment QA: NOT_RUN; deployment UNVERIFIED until pipeline evidence. Local custom-deck editing and more advanced bot policies are not included in this increment.
+
+## Local setup and guide follow-up — 2026-12-31
+Vercel deployment for fix `ebe0cd5` was READY; this is build evidence only, not gameplay QA. Added seat presets for solo/multiplayer/mixed play, custom deck editor using existing engine inventory/validation, rematch preserves the selected deck, explicit handoff progress and confirmation, and Local/Online onboarding tabs. Changing seat count resets the deck to a valid default. No new gameplay rules, bot policy changes or online server changes. New deployment and manual QA remain unverified.
+
+## Production release — 2026-12-31
+Owner requested direct Production releases starting with this increment. Merge the existing game branch into current main without undoing other games' shared framework updates. Preview frontend SHA `7c06ca50e5e109016e18d1afc6737fcd69624258` was READY. Include the existing engine in the Render build chain and retain automated gates. Production frontend/backend deployment evidence is pending; no manual gameplay QA requested or run. No further preview branch required for subsequent owner-requested Production updates. Room state is still in-memory for The Last Moon; a server restart can interrupt active matches.

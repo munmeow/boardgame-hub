@@ -40,7 +40,7 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
     // Read-only, member-scoped state repair; never expose another seat's hand.
     handle('sync',d=>{
       const [r,m]=current(d);
-      if(r.match===d.match&&r.revision===d.revision)return {unchanged:true};
+      if(r.match===d.match&&(store.revisionFor?.(r,m)??r.revision)===d.revision)return {unchanged:true};
       return {room:store.view(r,m)};
     });
     const handlers={
@@ -57,7 +57,7 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
         if(r.revision!==before)publish(r);
         throw error;
       }
-      publish(r);
+      if(!store.revisionFor||r.revision!==before)publish(r);
       return {room:store.view(r,m)};
     });
     handle('leave',d=>{const [r,m]=current(d);store.disconnect(r,m,true);publish(r); return {};});

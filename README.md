@@ -1,6 +1,6 @@
 # Boardgame Hub
 
-A browser hub for **Abyss Relay**, **Rail and Ticket**, **Mosaic**, **Salt, Pepper, Lime**, and **Gemstone Dynasty**. Per-game themes, rules and local play remain separate; Framework V2 shares infrastructure for adding and maintaining games.
+A browser hub for **Abyss Relay**, **Rail and Ticket**, **Mosaic**, **Salt, Pepper, Lime**, **Gemstone Dynasty**, and **The Last Moon**. Per-game themes, rules and local play remain separate; Framework V2 shares infrastructure for adding and maintaining games.
 
 ## Run locally
 
@@ -27,6 +27,8 @@ The development web and server use ports 5173 and 3001 by default. For an isolat
 ## Project development status
 
 - **[Gemstone Dynasty — phát triển hoàn thành, Production](docs/astral-dominion.md)** — luật/chế độ đã chốt, mốc release 2026-12-31, bằng chứng kiểm thử và backlog bảo trì. Hoàn thành scope không thay thế kiểm thử lại bản cuối.
+
+- **[The Last Moon — Production release requested](docs/the-last-moon-progress.md)** — Local Pass & Play, basic Bots and Online; deployment and QA tracked independently.
 
 ## Framework V2
 
