@@ -22,7 +22,7 @@ export class LastMoonRooms extends PersistentSeatRooms {
  start(r,m){
   this.assertStartable(r,m);if(r.members.length<3||r.members.some(x=>!x.ready))throw Error('Waiting for ready players');
   const deck=r.deck??defaultDeck(r.members.length);
-  r.game=createEngine(deck).setup(r.members.map(({id,name})=>({id,name})),rng);r.match++;r.chat=[];r.deadline=null;r.remaining=null;r.narration=null;r.introVariant=randomInt(1,6);r.dawnVariant=randomInt(1,6);this.touch(r);
+  r.game=createEngine(deck).setup(r.members.map(({id,name})=>({id,name})),rng);r.match++;r.chat=[];r.deadline=null;r.remaining=null;r.narration=null;r.introVariant=randomInt(1,6);r.dawnVariant=randomInt(1,6);this.touch(r);r.phaseStartRevision=r.revision;
  }
  rematch(r,m){this.host(r,m);if(r.game?.phase!=='finished')throw Error('Match not finished');r.members=r.members.filter(x=>!x.left);r.members.forEach(x=>x.ready=false);r.game=null;r.chat=[];r.deck=null;r.deadline=null;r.remaining=null;r.narration=null;r.introVariant=randomInt(1,6);r.dawnVariant=randomInt(1,6);this.touch(r);}
  paused(r){return r.members.some(m=>!m.socket&&!this.takeover(m));}
@@ -46,7 +46,7 @@ export class LastMoonRooms extends PersistentSeatRooms {
    else if(stage==='sleep'){
     r.game=closeNightSlot(r.game,rng);
     this.cue(r,r.game.phase==='night'?'wake':'dawn',at);
-   }else{r.narration=null;r.deadline=null;r.remaining=null;this.touch(r);}
+   }else{r.narration=null;r.deadline=null;r.remaining=null;this.touch(r);if(r.game.phase==='discussion')r.phaseStartRevision=r.revision;}
   }
   if(this.gated(r))return;
   for(let i=0;i<50;i++){
@@ -58,17 +58,30 @@ export class LastMoonRooms extends PersistentSeatRooms {
    if(!member)break;
    const action=botAction(engine.viewFor(r.game,member.id),rng);
    if(!action||!engine.isLegalAction(r.game,member.id,action))throw Error('Invalid bot action');
-   r.game=engine.applyAction(r.game,member.id,action,rng);this.touch(r);
+   this.applySeatAction(r,member,action);
   }
+ }
+ // Confirming a role or declaring discussion readiness is independent of other seats.
+ // Accept a real, older snapshot of this same phase/seat only for these two intents.
+ acceptsRevision(r,m,revision,action){
+  if(revision===this.revisionFor(r,m))return true;
+  const simultaneous=(r.game?.phase==='reveal'&&action?.type==='confirmRole')||(r.game?.phase==='discussion'&&action?.type==='readyDiscussion');
+  if(!simultaneous||!Number.isSafeInteger(revision)||!Number.isSafeInteger(r.phaseStartRevision))return false;
+  const publicRevision=(revision-(m.privateRevision??0))/1000;
+  return Number.isSafeInteger(publicRevision)&&publicRevision>=r.phaseStartRevision&&publicRevision<=r.revision;
  }
  act(r,m,revision,action,match){
   this.pump(r);
-  if(!r.game||this.paused(r)||this.gated(r)||match!==r.match||revision!==this.revisionFor(r,m)||!m.socket||!engine.isLegalAction(r.game,m.id,action))throw Error('Invalid or stale action');
+  if(!r.game||this.paused(r)||this.gated(r)||match!==r.match||!this.acceptsRevision(r,m,revision,action)||!m.socket||!engine.isLegalAction(r.game,m.id,action))throw Error('Invalid or stale action');
+  this.applySeatAction(r,m,action);
+  this.pump(r);
+ }
+ // Bot takeover must obey exactly the same private revision rules as human actions.
+ applySeatAction(r,m,action){
   const secret=r.game.phase==='night'||r.game.phase==='vote';
   const phase=r.game.phase;
   r.game=engine.applyAction(r.game,m.id,action,rng);
   if(secret&&r.game.phase===phase){m.privateRevision=(m.privateRevision??0)+1;r.touched=this.now();}else this.touch(r);
-  this.pump(r);
  }
  // A same-revision timing snapshot is read-only; other games retain unchanged replies.
  shouldRefreshSnapshot(r){return !!r.narration&&!this.paused(r);}

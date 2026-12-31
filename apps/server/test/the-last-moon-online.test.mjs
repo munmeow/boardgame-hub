@@ -69,3 +69,50 @@ test('discussion chat is bounded and phase restricted',()=>{
 });
 
 test('sealed vote changes only the acting seat revision until resolution',()=>{const {store,r,m,b,c,setTime}=fixture();for(const x of [m,b,c])store.ready(r,x,true);store.start(r,m);for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);setTime(360000);store.pump(r);for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'readyDiscussion'},r.match);const before=store.view(r,b);store.act(r,m,store.revisionFor(r,m),{type:'vote',target:b.id},r.match);assert.deepEqual(store.view(r,b),before);assert.equal(store.view(r,m).game.ownVote,1);});
+
+test('independent reveal and discussion confirmations accept concurrent same-phase snapshots only',()=>{
+ const {store,r,m,b,c,setTime}=fixture();
+ const seats=[m,b,c];
+ for(const x of seats)store.ready(r,x,true);
+ store.start(r,m);
+ const match=r.match,initial=seats.map(x=>store.revisionFor(r,x));
+ assert.throws(()=>store.act(r,m,initial[0]-1000,{type:'confirmRole'},match));
+ store.act(r,m,initial[0],{type:'confirmRole'},match);
+ assert.throws(()=>store.act(r,m,initial[0],{type:'confirmRole'},match));
+ assert.throws(()=>store.act(r,b,initial[1]+1000000,{type:'confirmRole'},match));
+ assert.throws(()=>store.act(r,b,initial[1]+1,{type:'confirmRole'},match));
+ store.act(r,b,initial[1],{type:'confirmRole'},match);
+ store.act(r,c,initial[2],{type:'confirmRole'},match);
+ assert.equal(r.game.phase,'night');
+ setTime(360000);store.pump(r);
+ assert.equal(r.game.phase,'discussion');
+ const ready=seats.map(x=>store.revisionFor(r,x));
+ assert.throws(()=>store.act(r,m,initial[0],{type:'readyDiscussion'},match));
+ store.chat(r,b,'chat updates public revision');
+ store.act(r,m,ready[0],{type:'readyDiscussion'},match);
+ assert.throws(()=>store.act(r,m,ready[0],{type:'readyDiscussion'},match));
+ store.act(r,b,ready[1],{type:'readyDiscussion'},match);
+ store.act(r,c,ready[2],{type:'readyDiscussion'},match);
+ assert.equal(r.game.phase,'vote');
+ assert.throws(()=>store.act(r,m,ready[0],{type:'vote',target:b.id},match));
+ assert.throws(()=>store.act(r,m,store.revisionFor(r,m),{type:'vote',target:b.id},match-1));
+ store.act(r,m,store.revisionFor(r,m),{type:'vote',target:b.id},match);
+ store.act(r,b,store.revisionFor(r,b),{type:'vote',target:m.id},match);
+ store.act(r,c,store.revisionFor(r,c),{type:'vote',target:m.id},match);
+ assert.equal(r.game.phase,'finished');
+});
+
+test('takeover bot private ballot does not advance other seats revision',()=>{
+ const {store,r,m,b,c,setTime}=fixture();
+ for(const x of [m,b,c])store.ready(r,x,true);
+ store.start(r,m);
+ for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'confirmRole'},r.match);
+ setTime(360000);store.pump(r);
+ for(const x of [m,b,c])store.act(r,x,store.revisionFor(r,x),{type:'readyDiscussion'},r.match);
+ store.disconnect(r,b);
+ setTime(480000);store.expire(r);
+ const before=store.view(r,m);
+ store.pump(r);
+ assert.equal(r.game.phase,'vote');assert.notEqual(r.game.votes[1],null);
+ assert.deepEqual(store.view(r,m),before);
+});

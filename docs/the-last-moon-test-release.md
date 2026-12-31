@@ -1,3 +1,41 @@
+# The Last Moon · Nghiệm thu Online Phase 9.1
+
+01/01/2027 · Luật v1.1 · Nghiệm thu chức năng và hồi quy; kiểm tra thiết bị độc lập còn mở.
+
+## Bằng chứng
+
+Kiểm tra nền tại e7c8a55 (mã runtime c05f856). Một ván hoàn chỉnh qua Internet trên ba tab Chrome (1363 × 936): cấu hình bộ bài hợp lệ, tạo/tham gia phòng, ready/start, xác nhận vai, đêm, tải lại và nhận lại ghế, chat, đổi ngôn ngữ, thảo luận, đổi mục tiêu biểu quyết trước khi khóa, phiếu kín, kết quả đồng nhất, xem bàn, rematch. Quan sát 22:00–06:00 và bộ đếm hành động, phần tử audio tải/phát; sau reload phải tương tác để mở lại audio do autoplay của Chrome. Không thấy tràn ngang tại màn hình đã kiểm tra. Đây không phải ba thiết bị độc lập hay kiểm tra thính giác.
+
+| Kiểm tra tự động | Kết quả |
+|---|---|
+| Engine/room/clock sau sửa | 17/17 |
+| Tất cả cấu hình bộ bài hợp lệ (3–10 ghế) | 3.154 |
+| Ván mô phỏng engine (3 seed/chiến lược mỗi cấu hình) | 9.462 |
+| Kiểm tra projection riêng tư | 1.455.078 |
+| Ván phòng server trong tiến trình | 200 |
+| Tạm dừng / kết nối lại giả lập | 200 |
+| Công bố kết quả | So với oracle độc lập từ GDD, đạt |
+
+Tái lập sau npm ci từ thư mục gốc:
+
+```sh
+npm run build -w @boardgame-hub/game-core
+npm run build -w @boardgame-hub/the-last-moon
+node apps/server/test/the-last-moon-acceptance.mjs
+```
+
+## Phát hiện và sửa
+
+- Pha nhận vai và chuẩn bị biểu quyết: yêu cầu đồng thời hợp lệ có thể bị từ chối do revision toàn phòng đổi. Cho phép revision cũ hợp lệ chỉ trong cùng pha, cùng ván và đúng loại xác nhận; vẫn kiểm tra socket, trạng thái và tính hợp lệ của hành động. Các lựa chọn bí mật không nới revision.
+- Bot tiếp quản dùng cùng đường cập nhật revision riêng như người chơi, tránh phát tín hiệu công khai về thời điểm hoàn tất hành động bí mật.
+- Regression kiểm tra cùng snapshot, revision sai / pha cũ / ván cũ / xác nhận lặp, phiếu kín của bot. Socket.IO test gửi xác nhận đồng thời.
+
+## Giới hạn nghiệm thu
+
+CI và trạng thái triển khai phải được kiểm tra lại tại commit sửa. Chưa xác nhận trên iOS/Safari hoặc điện thoại thật 390px, nghe đánh giá chất lượng bản ghi, tải đồng thời nhiều phòng thật, cân bằng thực tế, hoặc full regression toàn Hub. Không nghiệm thu lại Local/AI theo phạm vi đã duyệt. Phòng in-memory có thể mất khi Render restart; không có migration.
+
+---
+
 # The Last Moon · Bàn giao phạm vi Online Phase 9.0
 
 01/01/2027 · Luật v1.1 · **Hoàn thành phạm vi tính năng Online; nghiệm thu thiết bị còn mở**

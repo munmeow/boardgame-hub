@@ -19,7 +19,8 @@ test('three real sockets complete a private match', {timeout:15000}, async()=>{
  const act=async(i,action)=>{const room=await sync(i);return req(i,'action',{code,match:room.match,revision:room.revision,action});};
  for(let i=0;i<3;i++)await req(i,'ready',{code,ready:true});
  await req(0,'start',{code});
- for(let i=0;i<3;i++)await act(i,{type:'confirmRole'});
+ const revealViews=await Promise.all([0,1,2].map(sync));
+ await Promise.all(revealViews.map((room,i)=>req(i,'action',{code,match:room.match,revision:room.revision,action:{type:'confirmRole'}})));
  const night=await sync(0);
  assert.equal(night.game.phase,'night');
  assert.equal(night.night.timeline.elapsedMs,0);
@@ -41,7 +42,8 @@ test('three real sockets complete a private match', {timeout:15000}, async()=>{
  assert.equal('clientId' in other.chat[0],false);
  const stale=await sockets[0].timeout(2000).emitWithAck('the-last-moon:chat',{...message,match:message.match-1});
  assert.equal(stale.ok,false);
- for(let i=0;i<3;i++)await act(i,{type:'readyDiscussion'});
+ const discussionViews=await Promise.all([0,1,2].map(sync));
+ await Promise.all(discussionViews.map((room,i)=>req(i,'action',{code,match:room.match,revision:room.revision,action:{type:'readyDiscussion'}})));
  let leaked=0;const listener=()=>leaked++;sockets[1].on('the-last-moon:state',listener);
  const before=await sync(1);
  await act(0,{type:'vote',target:ids[1]});
