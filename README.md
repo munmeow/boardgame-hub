@@ -24,6 +24,10 @@ The development web and server use ports 5173 and 3001 by default. For an isolat
 
 - **[Bộ tiêu chuẩn thiết kế và phát triển game](docs/standards/README.md)** — đọc trước khi thiết kế game mới; kèm mẫu GDD, How to Play và nghiệm thu.
 
+## Project development status
+
+- **[Gemstone Dynasty — phát triển hoàn thành, Production](docs/astral-dominion.md)** — luật/chế độ đã chốt, mốc release 2026-12-31, bằng chứng kiểm thử và backlog bảo trì. Hoàn thành scope không thay thế kiểm thử lại bản cuối.
+
 ## Framework V2
 
 - [Roadmap](docs/framework-roadmap.md)

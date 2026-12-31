@@ -108,3 +108,11 @@ Thông báo milestone (ví dụ vào vòng cuối) dùng một `useConfirmedActi
 - `useBoardMotion` đo anchor khi snapshot, event sequence hoặc layout key/specs đổi; truyền specs ổn định qua useMemo và layoutKey khi game đổi ngôn ngữ/bố cục mà không đổi snapshot. Resize/scroll gom theo frame, hủy motion cũ và cập nhật baseline; reduced motion vẫn được tôn trọng.
 - Tính action hợp lệ, affordability, bonus, event label và kết quả bằng useMemo từ snapshot đã xác nhận. Memo hóa artwork thuần theo ID/cấp/màu để tránh dựng lại SVG không đổi. Không cache dữ liệu bí mật, không memo hóa RNG hoặc thay đổi engine.
 - Với Local, tính state mới một lần rồi cập nhật có điều kiện nếu snapshot đầu vào vẫn hiện hành; tránh ghi đè state mới bằng thao tác cũ khi bấm nhanh. Online tiếp tục dùng revision/match và controller hiện có.
+
+## 9. Công bố kết quả và thời lượng hoàn thiện (2026-12-31)
+
+`MatchResults` có tùy chọn `overlay` cùng `modal` để dùng lớp kết quả phủ bàn chơi, theo format Mosaic/Rail. Dùng `ResultHeading`, `Standings`, `ResultsActions`, tùy chọn `ScoreBreakdown`/`ScoreComposition`; nhận rank/winners từ engine hoặc server. `TurnNotice` nhận `durationMs` tùy chọn (mặc định của game khác vẫn 1700ms).
+
+Gemstone giữ board mounted khi kết thúc và chỉ trì hoãn presentation khoảng 1,8s ở tốc độ 1× để chạy motion cuối, sau đó mở overlay; không trì hoãn logic hoặc kết quả server. View board đóng overlay chứ không dựng lại giao diện setup. Với reduced motion, công bố ngay. Thời lượng cụ thể có thể cấu hình theo game và MatchPreferences; không sao chép timing Gemstone sang game khác khi chưa cần. CSS scope, không bắt buộc migrate các game hiện hữu.
+
+Xem [báo cáo hoàn thành Gemstone](astral-dominion.md) để biết baseline phát hành và lưu ý QA.

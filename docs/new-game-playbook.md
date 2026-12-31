@@ -235,3 +235,16 @@ Bắt đầu bằng việc đọc tài liệu này, [framework-developer.md](fra
 - [Timeline và history](framework-phase7.md)
 - [Release checklist](framework-release.md)
 - [Gemstone Dynasty – lịch sử triển khai](astral-dominion.md)
+
+## 12. Nhật ký hoàn thành game — Gemstone Dynasty (2026-12-31)
+
+Game đầu tiên được hoàn thiện thêm trên baseline Framework V2: **Gemstone Dynasty** đã đóng phạm vi phát triển và chuyển sang bảo trì. Mốc frontend Production/Preview: `57b0a28fca71f070e2d4310d428aa46ae46af3b0`, cả hai READY tại thời điểm ghi nhận. Báo cáo chi tiết, thông số chốt, bằng chứng release trước đây, giới hạn vận hành và rollback: [Gemstone Dynasty — Completion & Production](astral-dominion.md).
+
+Bài học áp dụng cho game mới:
+
+1. Chốt GDD, dữ liệu và tên màu/ID trước khi triển khai; nguồn JSON là source of truth, không suy diễn từ ảnh. Giữ engine pure và cùng một engine cho local/server.
+2. Tái sử dụng chính sách phòng, reconnect, worker bot, typography, lobby, i18n, activity, board fit và kết quả thay vì sao chép toàn bộ UI/luật của Gemstone. Legacy `astral-dominion` không phải scaffold chuẩn.
+3. Tách trạng thái gameplay đã xác nhận khỏi animation; kết quả sử dụng modal chung, giữ board cuối trận để View board hoạt động đúng. Game quyết định thời lượng và ranking.
+4. Đảm bảo README, GDD, How to Play và release note phản ánh bản đã phát hành, ghi chính xác commit, frontend/backend, phạm vi hỗ trợ, giới hạn và những gì chưa kiểm chứng.
+5. Phân biệt **hoàn thành code / phát hành / nghiệm thu**: user đóng scope Gemstone, không đồng nghĩa mọi QA trên bản cuối đều xanh. Chưa chạy lại QA toàn bộ sau các thay đổi cuối; ghi rõ thay vì đánh dấu đạt mọi gate. Chỉ thực hiện kiểm thử mới khi chủ dự án yêu cầu theo workflow hiện tại.
+6. Chỉ bắt đầu game mới trên preview riêng với backend phù hợp; không trộn feature chưa duyệt vào Production. Tài liệu project mới có thể tham khảo cấu trúc này nhưng không sao chép dữ liệu, thiết kế đặc thù hay asset game khác.
