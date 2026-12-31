@@ -21,7 +21,8 @@ test('three real sockets complete a private match', {timeout:15000}, async()=>{
  await req(0,'start',{code});
  for(let i=0;i<3;i++)await act(i,{type:'confirmRole'});
  assert.equal((await sync(0)).game.phase,'night');
- time=120000;store.pump(store.get(code));
+ const r=store.get(code);
+ while(r.narration){time=r.deadline;store.pump(r);}
  assert.equal((await sync(0)).game.phase,'discussion');
  await req(0,'chat',{code,message:'hello'});
  assert.equal((await sync(1)).chat[0].text,'hello');
@@ -80,7 +81,14 @@ for(let size=4;size<=10;size++){
    }
    const night=await sync(last);
    assert.equal(night.game.phase,'night');
-   time=5000;
+   assert.equal(night.narration.stage,'intro');
+   assert.equal((await sync(0)).narration.clip,night.narration.clip);
+   const r=store.get(code);
+   time=r.deadline;store.pump(r);
+   assert.equal(r.narration.stage,'wake');
+   time=r.deadline;store.pump(r);
+   assert.equal(r.narration.stage,'action');
+   time+=5000;
    const pause=new Promise(resolve=>{
     const onState=room=>{if(room.paused){sockets[0].off('the-last-moon:state',onState);resolve(room);}};
     sockets[0].on('the-last-moon:state',onState);
@@ -94,8 +102,7 @@ for(let size=4;size<=10;size++){
    assert.equal(resumed.game.viewer,seats[last].id);
    assert.equal(resumed.game.originalRole,night.game.originalRole);
    assert.equal(resumed.night.remainingMs,10000);
-   time+=10000+15000*(night.night.total-1);
-   store.pump(store.get(code));
+   while(r.narration){time=r.deadline;store.pump(r);}
    assert.equal((await sync(0)).game.phase,'discussion');
    for(let i=0;i<size;i++)await action(i,{type:'readyDiscussion'});
    const before=await sync(last);
