@@ -21,9 +21,9 @@ export class LastMoonRooms extends PersistentSeatRooms {
  start(r,m){
   this.assertStartable(r,m);if(r.members.length<3||r.members.some(x=>!x.ready))throw Error('Waiting for ready players');
   const deck=r.deck??defaultDeck(r.members.length);
-  r.game=createEngine(deck).setup(r.members.map(({id,name})=>({id,name})),rng);r.match++;r.deadline=null;r.remaining=null;this.touch(r);
+  r.game=createEngine(deck).setup(r.members.map(({id,name})=>({id,name})),rng);r.match++;r.chat=[];r.deadline=null;r.remaining=null;this.touch(r);
  }
- rematch(r,m){this.host(r,m);if(r.game?.phase!=='finished')throw Error('Match not finished');r.members=r.members.filter(x=>!x.left);r.members.forEach(x=>x.ready=false);r.game=null;r.deck=null;r.deadline=null;r.remaining=null;this.touch(r);}
+ rematch(r,m){this.host(r,m);if(r.game?.phase!=='finished')throw Error('Match not finished');r.members=r.members.filter(x=>!x.left);r.members.forEach(x=>x.ready=false);r.game=null;r.chat=[];r.deck=null;r.deadline=null;r.remaining=null;this.touch(r);}
  paused(r){return r.members.some(m=>!m.socket&&!this.takeover(m));}
  pump(r){
   if(!r.game||r.game.phase==='finished')return;
@@ -51,7 +51,13 @@ export class LastMoonRooms extends PersistentSeatRooms {
   if(!r.game||this.paused(r)||match!==r.match||revision!==r.revision||!m.socket||!engine.isLegalAction(r.game,m.id,action))throw Error('Invalid or stale action');
   r.game=engine.applyAction(r.game,m.id,action,rng);this.touch(r);this.pump(r);
  }
- view(r,m){return {code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game:r.game?engine.viewFor(r.game,m.id):null};}
+ chat(r,m,message){
+  if(r.game?.phase!=='discussion'||this.paused(r)||!m.socket)throw Error('Chat unavailable');
+  if(typeof message!=='string'||!message.trim()||message.trim().length>500)throw Error('Invalid message');
+  const now=this.now();if(m.lastChat!=null&&now-m.lastChat<750)throw Error('Chat rate limit');
+  m.lastChat=now;r.chat??=[];r.chat.push({id:randomBytes(12).toString('hex'),sender:m.id,text:message.trim()});if(r.chat.length>200)r.chat.shift();this.touch(r);
+ }
+ view(r,m){return {chat:r.game?.phase==='discussion'?[...(r.chat??[])]:[],code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,deck:r.deck??null,paused:!!r.game&&r.game.phase!=='finished'&&this.paused(r),members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.socket,takeover:this.takeover(x)})),game:r.game?engine.viewFor(r.game,m.id):null};}
 }
 
 export function registerLastMoon(io,options){
@@ -59,6 +65,10 @@ export function registerLastMoon(io,options){
  const publish=r=>{store.pump(r);for(const m of r.members)if(m.socket)ns.sockets.get(m.socket)?.emit('the-last-moon:state',store.view(r,m));};
  registerSeatSocket(ns,'the-last-moon',store,{publish});
  ns.on('connection',socket=>{
+  socket.on('the-last-moon:chat',(d,ack)=>{
+   if(typeof ack!=='function')return;
+   try{const r=store.get(d.code),m=store.member(r,socket.id);store.chat(r,m,d.message);publish(r);ack({ok:true});}catch(e){ack({ok:false,error:e.message});}
+  });
   socket.on('the-last-moon:configure',(d,ack)=>{
    if(typeof ack!=='function')return;
    try{const r=store.get(d.code),m=store.member(r,socket.id);store.configure(r,m,d.deck);publish(r);ack({ok:true,room:store.view(r,m)});}
