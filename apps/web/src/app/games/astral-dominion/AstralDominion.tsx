@@ -57,9 +57,11 @@ function PurchasedDevelopments({cards,lang,recentColor}:{cards:Structure[];lang:
      aria-label={description} aria-haspopup="dialog" title={description} onClick={()=>setSelected(color)}>
      <span className="ad-owned-count" data-bgh-motion={"owned:"+color}><GemArt color={color}/><b>{group.length}</b></span>
      <span className="ad-owned-fan" aria-hidden="true">
-      {group.length===0?<span className="ad-owned-empty"/>:group.slice(-4).map(card=>
-       <span className={"ad-structure ad-"+card.bonus} key={card.id} data-tier={card.tier}>
-        <DevelopmentFace card={card} lang={lang} showCost={false}/>
+      {group.length===0?<span className="ad-owned-empty"/>:group.map(card=>
+       <span className="ad-owned-layer" key={card.id}>
+        <span className={"ad-structure ad-"+card.bonus} data-tier={card.tier}>
+         <DevelopmentFace card={card} lang={lang} showCost={false}/>
+        </span>
        </span>)}
      </span>
     </button>;

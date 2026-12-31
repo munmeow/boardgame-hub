@@ -552,9 +552,9 @@
  }
 }
 
-/* Purchased developments: five fixed colour lanes, bounded card fans and
-   a full read-only gallery. The visible fan shows only the latest four cards;
-   the count and gallery always use the entire purchased collection. */
+/* Purchased developments: five fixed colour lanes with all purchased cards.
+   Each layer exposes its entire point and bonus header; the panel scrolls
+   within the fitted board if the collection grows. */
 .ad-shell .ad-side{container:ad-side / inline-size}
 .ad-shell .ad-inventory{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);gap:5px;min-width:0}
 .ad-shell .ad-inventory>.ad-panel{min-width:0;margin:0}
@@ -579,7 +579,7 @@
 .ad-purchased-panel{min-width:0}
 .ad-shell .ad-owned-stacks{
  --ad-owned-width:clamp(42px,calc(var(--bgh-primary-item-width,100px)*.65),76px);
- --ad-owned-step:clamp(12px,1.7dvh,17px);
+ --ad-owned-step:26px;
  display:grid;grid-template-columns:repeat(5,minmax(34px,var(--ad-owned-width)));
  align-items:start;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:1px 1px 3px;
 }
@@ -601,15 +601,16 @@
 }
 .ad-owned-count .ad-gem{width:13px;height:13px;flex-shrink:0}
 .ad-owned-fan{display:flex;flex-direction:column;width:100%;min-width:0;isolation:isolate}
+.ad-owned-layer{position:relative;display:block;min-width:0;flex:none;isolation:isolate}
+.ad-owned-layer:not(:last-child){height:var(--ad-owned-step)}
 .ad-owned-empty{width:100%;aspect-ratio:5/7;border:1px dashed #826a55;border-radius:4px;opacity:.5}
 .ad-shell .ad-owned-fan .ad-structure{
  width:100%;min-width:0;min-height:0;height:auto;aspect-ratio:5/7;
  flex-shrink:0;padding:2px;gap:0;border-width:1px;border-radius:4px;
  box-shadow:0 -1px 2px #35241645;pointer-events:none;container-type:inline-size;
 }
-.ad-shell .ad-owned-fan .ad-structure+.ad-structure{margin-top:calc(var(--ad-owned-step) - 140%)}
-.ad-shell .ad-owned-fan .ad-card-top{min-height:0;gap:0}
-.ad-shell .ad-owned-fan .ad-card-top .ad-vp{font-size:clamp(10px,25cqi,14px);line-height:1}
+.ad-shell .ad-owned-fan .ad-card-top{min-height:calc(var(--ad-owned-step) - 6px);gap:1px}
+.ad-shell .ad-owned-fan .ad-card-top .ad-vp,.ad-shell.ad-compact-match .ad-owned-fan .ad-card-top .ad-vp{font-size:clamp(12px,25cqi,20px);line-height:1;font-weight:var(--bgh-weight-heavy);font-variant-numeric:tabular-nums}
 .ad-shell .ad-owned-fan .ad-card-top .ad-energy{min-width:0;padding:0 1px;border-radius:3px;gap:0}
 .ad-shell .ad-owned-fan .ad-card-top .ad-gem{width:clamp(8px,24cqi,13px);height:clamp(8px,24cqi,13px)}
 .ad-shell .ad-owned-dialog{max-width:min(680px,94vw);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
@@ -625,7 +626,7 @@
 .ad-shell .ad-owned-gallery .ad-cost .ad-energy{padding:0 3px;font-size:var(--bgh-text-12);gap:2px}
 .ad-shell .ad-owned-gallery .ad-cost .ad-gem{width:17px;height:17px}
 @media(max-width:760px){
- .ad-shell .ad-owned-stacks{--ad-owned-step:12px;gap:3px;grid-template-columns:repeat(5,minmax(30px,var(--ad-owned-width)))}
+ .ad-shell .ad-owned-stacks{--ad-owned-step:22px;gap:3px;grid-template-columns:repeat(5,minmax(30px,var(--ad-owned-width)))}
  .ad-owned-count{gap:2px;font-size:var(--bgh-text-12)}
  .ad-owned-count .ad-gem{width:10px;height:10px}
 }
@@ -888,8 +889,6 @@
  .ad-shell.ad-compact-match .ad-inventory .ad-noble-card .ad-cost{gap:1px}
  .ad-shell.ad-compact-match .ad-sealed{--ad-reserved-w:44px;grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
  .ad-shell.ad-compact-match .ad-owned-stacks{grid-template-columns:repeat(5,minmax(28px,1fr));gap:2px}
- .ad-shell.ad-compact-match .ad-owned-fan .ad-structure:not(:last-child){display:none}
- .ad-shell.ad-compact-match .ad-owned-fan .ad-structure+.ad-structure{margin-top:0}
  .ad-shell.ad-compact-match .ad-owned-empty{display:none}
  .ad-shell.ad-compact-match .ad-inventory h2{margin-bottom:2px;font-size:var(--bgh-text-12)}
 }
