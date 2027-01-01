@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import './round-table.css';
 import {OnlineDiscussion} from './OnlineDiscussion';
 import {nightSchedule} from '@boardgame-hub/the-last-moon';
 import {ConnectionStatus} from '../../online/ConnectionStatus';
@@ -18,6 +19,7 @@ export function loadLocale(fallback:MoonLocale):MoonLocale{
 export function LastMoon({locale:initialLocale='vi',inviteCode=''}:{locale?:MoonLocale;inviteCode?:string}){
  const [locale,setLocale]=useState<MoonLocale>(()=>loadLocale(initialLocale));
  const connection=useMoonConnection(),room=connection.room,vi=locale==='vi';
+ const [boardTimerTarget,setBoardTimerTarget]=useState<HTMLDivElement|null>(null);
  const motionStyle=useMoonMotionStyle();
  useMoonPhaseCue(room?.game?room.code+':'+room.match:null,room?.game?.phase??null,true);
  const changeLocale=(next:MoonLocale)=>{setLocale(next);try{localStorage.setItem(LANGUAGE_KEY,next);}catch{/* storage is optional */}};
@@ -28,10 +30,10 @@ export function LastMoon({locale:initialLocale='vi',inviteCode=''}:{locale?:Moon
  <div className="bgh-guide-language" aria-label={vi?'Ngôn ngữ':'Language'}><button type="button" aria-pressed={!vi} onClick={()=>changeLocale('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>changeLocale('vi')}>VI</button></div>
  </div></div>
  <RoomStatus connection={connection} locale={locale} showConnected={false}/>
- {connection.error==='Session opened elsewhere'?null:<><Narrator room={room} locale={locale} connected={connection.connected}/><MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale}/></>}
+ {connection.error==='Session opened elsewhere'?null:<><Narrator room={room} locale={locale} connected={connection.connected} boardTimerTarget={boardTimerTarget}/><MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale} onTimerTarget={setBoardTimerTarget}/></>}
  </main>;
 }
-export function MoonMatch({room,game:g,connection:c,locale,local=false}:{room:MoonRoom;game:MoonView;connection:Connection;locale:MoonLocale;local?:boolean}){
+export function MoonMatch({room,game:g,connection:c,locale,local=false,onTimerTarget}:{room:MoonRoom;game:MoonView;connection:Connection;locale:MoonLocale;local?:boolean;onTimerTarget?:(node:HTMLDivElement|null)=>void}){
  const vi=locale==='vi',t=(a:string,b:string)=>vi?a:b;
  const [players,setPlayers]=useState<string[]>([]),[centers,setCenters]=useState<number[]>([]);
  // Online targets are provisional; discard them on a phase/slot boundary or interruption.
@@ -40,6 +42,9 @@ export function MoonMatch({room,game:g,connection:c,locale,local=false}:{room:Mo
  const act=(type:string,fields:Record<string,unknown>={})=>c.request('action',{match:room.match,revision:room.revision,action:{type,...fields}});
  const button=(label:string,type:string,fields:Record<string,unknown>={},valid=true)=><button type="button" data-choice={type==='skip'||(type==='wolfAcknowledge'&&g.canPeekCenter)?'secondary':'primary'} disabled={!active||!valid} onClick={()=>act(type,fields)}>{label}</button>;
  const role=g.originalRole,night=g.phase==='night',vote=g.phase==='vote',finished=g.phase==='finished';
+ const viewerIndex=Math.max(0,g.players.findIndex(p=>p.id===g.viewer));
+ // Rotate only the presentation; preserve server player indices and target IDs.
+ const seatPosition=(i:number)=>{const angle=Math.PI/2+2*Math.PI*((i-viewerIndex+g.players.length)%g.players.length)/g.players.length;return {left:(50+40*Math.cos(angle))+'%',top:(50+37*Math.sin(angle))+'%'};};
  const playerLimit=role==='troublemaker'&&night?2:1,centerLimit=role==='seer'?2:1;
  const playerSelect=active&&(vote||night&&['seer','robber','troublemaker'].includes(role));
  const centerSelect=active&&night&&(role==='seer'||role==='drunk'||g.canPeekCenter);
@@ -54,8 +59,8 @@ export function MoonMatch({room,game:g,connection:c,locale,local=false}:{room:Mo
  const phaseNames:Record<string,string>={reveal:t('Nhận nhân vật','Reveal role'),night:t('Ban đêm','Night'),discussion:t('Thảo luận','Discussion'),vote:t('Bỏ phiếu','Vote'),finished:t('Kết quả','Results')};
  return <section className="tlm-match" data-phase={g.phase} data-local={local} data-targeting={playerSelect||centerSelect} data-active={active} data-stage={stage}>{!local&&<TurnNotice turnKey={g.canAct&&!finished?room.code+':'+room.match+':'+g.phase+':'+(room.night?.slot??0):null} eligible={active} language={locale} online/>}<header className="tlm-match-header"><div>{local?<><h2>The Last Moon</h2><strong>{phaseNames[g.phase]}</strong></>:<h2>{phaseNames[g.phase]}</h2>}</div>{local&&c.error&&<p role="status">{c.error}</p>}</header>
  {!room.paused&&(local||c.connected)&&(night||vote)&&<RolePrompt game={g} locale={locale}/>}
- <div className="tlm-table"><div className="tlm-seats" data-count={g.players.length} aria-label={t('Người chơi','Players')}>{g.players.map((p,i)=><div key={p.id} className="tlm-seat" data-self={p.id===g.viewer} data-selected={g.canAct&&players.includes(p.id)} data-voted={!local&&vote&&g.ownVote===i}><RoleCard label={p.name} role={finished?g.finalRoles?.[i]:undefined} locale={locale} selected={g.canAct&&players.includes(p.id)} onSelect={playerSelect&&p.id!==g.viewer?()=>{setCenters([]);setPlayers(xs=>toggle(xs,p.id,playerLimit))}:undefined}/><strong>{p.name}{p.id===g.viewer?t(' (bạn)',' (you)'):''}</strong>{room.members.find(m=>m.id===p.id)?.bot?<small className="tlm-seat-status">{t('Bot AI','AI bot')}</small>:room.members.find(m=>m.id===p.id)?.takeover?<small className="tlm-seat-status">{local?t('Máy','Bot'):t('Bot thay thế','Bot takeover')}</small>:!room.members.find(m=>m.id===p.id)?.connected?<small className="tlm-seat-status">{t('Mất kết nối','Disconnected')}</small>:null}{night&&g.visiblePeers.includes(i)&&<small>{t('Đồng đội','Known ally')}</small>}{!local&&vote&&g.ownVote===i&&<small className="moon-own-vote">{t('Phiếu của bạn','Your vote')}</small>}{finished&&<small>{g.eliminated?.includes(i)?t('Bị loại','Eliminated'):''} {g.winners?.includes(i)?t('Thắng','Winner'):''}</small>}</div>)}</div>
- <div className="tlm-center-zone"><h3>{t('Bài giữa','Center cards')}</h3><div className="tlm-centers">{[0,1,2].map(i=><div className="tlm-center-seat" data-selected={g.canAct&&centers.includes(i)} key={i}><RoleCard label={t('Bài giữa ','Center ')+(i+1)} locale={locale} role={finished?g.finalRoles?.[g.players.length+i]:undefined} selected={g.canAct&&centers.includes(i)} onSelect={centerSelect?()=>{setPlayers([]);setCenters(xs=>toggle(xs,i,centerLimit))}:undefined}/><small>{i+1}</small></div>)}</div></div></div>
+ <div className="tlm-table" data-round={!local} data-count={g.players.length}><div className="tlm-seats" data-count={g.players.length} aria-label={t('Người chơi','Players')}>{g.players.map((p,i)=><div key={p.id} className="tlm-seat" style={local?undefined:seatPosition(i)} data-self={p.id===g.viewer} data-selected={g.canAct&&players.includes(p.id)} data-voted={!local&&vote&&g.ownVote===i}><RoleCard label={p.name} role={finished?g.finalRoles?.[i]:undefined} locale={locale} selected={g.canAct&&players.includes(p.id)} onSelect={playerSelect&&p.id!==g.viewer?()=>{setCenters([]);setPlayers(xs=>toggle(xs,p.id,playerLimit))}:undefined}/><strong title={p.name}>{p.name}{p.id===g.viewer?t(' (bạn)',' (you)'):''}</strong>{room.members.find(m=>m.id===p.id)?.bot?<small className="tlm-seat-status">{t('Bot AI','AI bot')}</small>:room.members.find(m=>m.id===p.id)?.takeover?<small className="tlm-seat-status">{local?t('Máy','Bot'):t('Bot thay thế','Bot takeover')}</small>:!room.members.find(m=>m.id===p.id)?.connected?<small className="tlm-seat-status">{t('Mất kết nối','Disconnected')}</small>:null}{night&&g.visiblePeers.includes(i)&&<small>{t('Đồng đội','Known ally')}</small>}{!local&&vote&&g.ownVote===i&&<small className="moon-own-vote">{t('Phiếu của bạn','Your vote')}</small>}{finished&&<small>{g.eliminated?.includes(i)?t('Bị loại','Eliminated'):''} {g.winners?.includes(i)?t('Thắng','Winner'):''}</small>}</div>)}</div>
+ <div className="tlm-center-zone">{!local&&night&&<div className="tlm-board-timer" ref={onTimerTarget}/>}<h3>{t('Bài giữa','Center cards')}</h3><div className="tlm-centers">{[0,1,2].map(i=><div className="tlm-center-seat" data-selected={g.canAct&&centers.includes(i)} key={i}><RoleCard label={t('Bài giữa ','Center ')+(i+1)} locale={locale} role={finished?g.finalRoles?.[g.players.length+i]:undefined} selected={g.canAct&&centers.includes(i)} onSelect={centerSelect?()=>{setPlayers([]);setCenters(xs=>toggle(xs,i,centerLimit))}:undefined}/><small>{i+1}</small></div>)}</div></div></div>
  <aside className="tlm-side">{!finished&&<div className="tlm-private"><div className="tlm-private-role"><h3>{t('Vai trò ban đầu','Starting role')}</h3><RoleCard role={role} locale={locale}/></div>{g.observations.length>0&&<div className="tlm-observations"><h3>{t('Thông tin đã biết','Your information')}</h3><div className="tlm-observation-list">{g.observations.map((o,i)=><div key={i} className="tlm-observation"><RoleCard role={o.role} locale={locale}/><small>{position(o.position)}</small></div>)}</div></div>}</div>}<div className="tlm-action-panel">
  {!room.paused&&(local||c.connected)&&g.phase==='reveal'&&<RolePrompt game={g} locale={locale}/>}
  {(playerSelect||centerSelect)&&<div className="tlm-selection" aria-live="polite" aria-atomic="true">

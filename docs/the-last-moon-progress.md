@@ -119,3 +119,9 @@ Reused forecast scratch buffers, removed redundant internal history clones, admi
 - Merge the reviewed AI 3.2 experiment into `main`, preserving the shared online connection status UI.
 - Enable advanced online bots on the existing Render service with `LAST_MOON_AI2=1`; retain the feature flag as a rollback switch (`0`). Local/default environments remain opt-in.
 - Prior deterministic and simulated room QA is not a substitute for live human/socket testing or Render capacity measurement. Verify production deployments independently.
+
+
+### Online round-table presentation — 2027-01-01
+- Viewer seat anchors at six o'clock; other seats use evenly spaced circular positions for 3–10 seats, without changing engine indices, target IDs or information visibility. Three center cards stay inside the circular table.
+- Online village time is shown by the existing analog dial alone (22:00–06:00); the server-derived action timer renders in the middle of the table, including narration/pause feedback. It is removed at dawn. Preserve local NightCycle and all bot/room behavior.
+- Retain private role, observations, chat, votes, results, shared connection component and bilingual labels. Compact layout for mobile and high seat counts.

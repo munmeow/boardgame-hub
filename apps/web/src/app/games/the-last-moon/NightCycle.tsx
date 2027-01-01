@@ -1,4 +1,5 @@
 import {memo, useEffect, useId, useState, useRef} from 'react';
+import {createPortal} from 'react-dom';
 import {NIGHT_SLOT_MS} from '@boardgame-hub/the-last-moon';
 import type {MoonLocale} from './RoleCard';
 import type {MoonRoom} from './Lobby';
@@ -6,7 +7,7 @@ import {playGameSound} from '../../gameSound';
 import './night-cycle.css';
 
 type Slot = NonNullable<MoonRoom['night']>;
-type Props = {locale:MoonLocale; dawn:boolean; paused?:boolean; clock?:Slot; localProgress?:number; online?:boolean; stage?:NonNullable<MoonRoom['narration']>['stage']};
+type Props = {locale:MoonLocale; dawn:boolean; paused?:boolean; clock?:Slot; localProgress?:number; online?:boolean; boardTimerTarget?:HTMLDivElement|null; stage?:NonNullable<MoonRoom['narration']>['stage']};
 const roman = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
 const clamp = (n:number)=>Math.max(0,Math.min(1,n));
 const two = (n:number)=>String(n).padStart(2,'0');
@@ -109,7 +110,7 @@ const Stars=memo(function Stars(){
 });
 
 export function NightCycle(props:Props){
- const {locale,dawn,clock,paused,online,stage}=props,vi=locale==='vi';
+ const {locale,dawn,clock,paused,online,stage,boardTimerTarget}=props,vi=locale==='vi';
  const {progress:p,ms}=useNightTime(props);
  const seconds=Math.ceil(ms/1000);
  const glow=clamp((p-.69)/.31);
@@ -124,6 +125,15 @@ export function NightCycle(props:Props){
  },[urgent,clock?.slot,seconds]);
  const cueStatus=paused?(vi?'Tạm dừng':'Paused'):stage==='intro'?(vi?'Mở đầu':'Opening'):stage==='sleep'?(vi?'Đi ngủ':'Sleep'):stage==='wake'?(vi?'Thức dậy':'Wake up'):(vi?'Lời dẫn':'Narration');
  const phase=dawn?(vi?'Bình minh':'Dawn'):(vi?'Ban đêm':'Night');
+ const timer=dawn?<strong className="tlm-daybreak">06:00</strong>:online&&clock?.running===false?<strong className="tlm-cue-status" role="status">{cueStatus}</strong>:clock?
+   <div className="tlm-seconds" role="timer" aria-label={vi?'Giây hành động còn lại':'Action seconds left'} data-urgency={paused?'normal':seconds<=3?'critical':seconds<=5?'soon':'normal'}>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+     <circle cx="50" cy="50" r="46" stroke="#44506a"/>
+     <circle cx="50" cy="50" r="46" pathLength="100" stroke="currentColor" strokeDasharray="100" strokeDashoffset={100*(1-clamp(ms/NIGHT_SLOT_MS))} transform="rotate(-90 50 50)"/>
+    </svg>
+    {clock.running===false?(vi?"…":"…"):two(seconds)}
+    {online&&<small className="tlm-countdown-caption">{paused?(vi?"Tạm dừng":"Paused"):urgent?(vi?"Sắp hết giờ":"Hurry up"):(vi?"Giây":"Seconds")}</small>}
+   </div>:<strong className="tlm-local-night">{vi?'Chuyền máy':'Pass & Play'}</strong>;
  return <div className="tlm-cycle" data-paused={!!paused} data-dawn={dawn} data-online={!!online}>
   <div aria-hidden="true" className="tlm-sky">
    <div className="tlm-midnight" style={{opacity:Math.sin(Math.PI*p)}}/>
@@ -134,16 +144,9 @@ export function NightCycle(props:Props){
    <div className="tlm-clouds"/>
    <Hills/><Village lights={p<.32}/>
   </div>
-  <strong className="tlm-night-label">{phase}{online&&<small>{timeLabel(p)}</small>}</strong>
-  {dawn?<strong className="tlm-daybreak">06:00</strong>:online&&clock?.running===false?<strong className="tlm-cue-status" role="status">{cueStatus}</strong>:clock?
-   <div className="tlm-seconds" role="timer" aria-label={vi?'Giây hành động còn lại':'Action seconds left'} data-urgency={paused?'normal':seconds<=3?'critical':seconds<=5?'soon':'normal'}>
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-     <circle cx="50" cy="50" r="46" stroke="#44506a"/>
-     <circle cx="50" cy="50" r="46" pathLength="100" stroke="currentColor" strokeDasharray="100" strokeDashoffset={100*(1-clamp(ms/NIGHT_SLOT_MS))} transform="rotate(-90 50 50)"/>
-    </svg>
-    {clock.running===false?(vi?"…":"…"):two(seconds)}
-    {online&&<small className="tlm-countdown-caption">{paused?(vi?"Tạm dừng":"Paused"):urgent?(vi?"Sắp hết giờ":"Hurry up"):(vi?"Giây":"Seconds")}</small>}
-   </div>:<strong className="tlm-local-night">{vi?'Chuyền máy':'Pass & Play'}</strong>}
+  <strong className="tlm-night-label">{phase}</strong>
+  {!online&&timer}
+  {online&&!dawn&&boardTimerTarget&&createPortal(timer,boardTimerTarget)}
   <Dial progress={p} vi={vi}/>
  </div>;
 }
