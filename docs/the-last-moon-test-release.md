@@ -115,3 +115,7 @@ Nếu có lỗi web chặn chơi, đối chiếu bản [8150f54](https://github.
 
 ## Experimental AI 3.0 acceptance — 2027-01-01
 Scope: candidate `8fd4adc`, not the live Production version. Functional and in-process simulation evidence PASS: 80 regressions, 86 language samples, 900 bot games, 86 scripted-human rooms per sweep (two sweeps). High-concurrency performance FAIL against 250ms timer target; live Render/browser/socket/full build and actual human acceptance NOT_RUN. Keep feature gate disabled until scheduling and actual server resource acceptance. Full figures and reproducible scripts: [AI 3.0 acceptance](the-last-moon-ai30-acceptance.md).
+
+
+## Experimental AI 3.1 performance — 2027-01-01
+Local scheduled-room load gate PASS (two 86-room sweeps, zero batches above 250ms); 83/83 regressions and 86/86 language classifications. CPU improved, RSS increased; actual Render headroom, browser/socket and actual human beta remain NOT_RUN. Feature remains off by default and branch unmerged. [Performance report](the-last-moon-ai31-performance.md).

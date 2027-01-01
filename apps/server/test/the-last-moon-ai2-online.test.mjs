@@ -27,9 +27,15 @@ test('one human plus three bots: full legal room, human controls readiness, chat
  store.act(r,m,store.revisionFor(r,m),{type:'readyDiscussion'},r.match);
  for(let i=0;i<100&&r.game.phase==='discussion';i++){time+=1100;store.pump(r)}
  assert.equal(r.game.phase,'vote');
+ // Human socket actions must not bypass the scheduler for expensive inference.
+ let advancedVotes=0;
+ const original=r.liveDialogue;
+ r.liveDialogue={...original,vote(...args){advancedVotes++;return original.vote(...args)}};
  const target=r.members.find(x=>x.bot).id;
  const action={type:'vote',target};assert.ok(engine.isLegalAction(r.game,m.id,action));
  store.act(r,m,store.revisionFor(r,m),action,r.match);
+ assert.equal(advancedVotes,0);
+ for(let i=0;i<10&&r.game.phase!=='finished';i++){time+=250;const before=advancedVotes;store.sweep({onError:e=>{throw e}});assert.ok(advancedVotes-before<=1)}
  assert.equal(r.game.phase,'finished');
  store.rematch(r,m);assert.equal(r.liveDialogue,null);assert.equal(r.members.filter(x=>x.bot&&x.ready).length,3);
 });

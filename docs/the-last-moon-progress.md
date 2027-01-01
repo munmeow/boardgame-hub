@@ -105,3 +105,7 @@ Completed the first integrated code increment: explicit Vietnamese/English role 
 
 ### AI 3.0 acceptance — 2027-01-01
 Candidate `8fd4adc`: 80/80 focused AI/room regressions; 86/86 curated chat classifications; 600 paired 1.9.1 vs 3.0 matches and 300 3.0 self-play games finished with natural convergence, zero illegal actions and zero fallbacks; two 86-room in-process sweeps from 3–10 seats passed, including fresh directed replies and typed context. Performance gate NOT PASS for large concurrency (10×10 room discussion/vote p95 733ms, max 1851ms, second run local peak RSS 170MiB). Functional scope PASS; real-player/browser/socket/Render acceptance NOT_RUN; Production NOT_READY and feature flag remains off. See [AI 3.0 detailed acceptance](the-last-moon-ai30-acceptance.md). No gameplay or release changes.
+
+
+### Experimental AI 3.1 — performance stabilization — 2027-01-01
+Cached public-claim review within each vote forecast, scaled larger online tables to 64/48/32 samples, and scheduled costly work round-robin (soft 80ms, at most four rooms per 250ms sweep, one costly job per room). 83/83 focused tests, 86/86 language cases and two further 86-room sweeps passed. Comparable CPU 41.22→25.02s, worst 10×10 batch 1851.43→128.41ms, but peak RSS 170→239.6MiB. Local scheduling gate PASS; live server capacity, human beta and larger-table strategy NOT_RUN. Feature remains gated, no Production/Local changes. [Performance report](the-last-moon-ai31-performance.md).

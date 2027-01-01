@@ -46,11 +46,9 @@ function shiftRisk(risk,tanner,a,b,confidence){
  risk[a]=mix(x,y,confidence);risk[b]=mix(y,x,confidence);
  tanner[a]=mix(tx,ty,confidence);tanner[b]=mix(ty,tx,confidence);
 }
-function hypotheticalPreference({view,original,knowledge,actions,actor,claims,intents,social,rng}){
+function hypotheticalPreference({view,original,knowledge,actions,actor,reviewed,intents,social,rng}){
  // This is a synthetic seat view inside an imagined world, not access to a real opponent's data.
  const n=view.players.length,actorId=view.players[actor].id,role=original[actor],observations=knowledge[actor];
- const ownView={...view,viewer:actorId,originalRole:role,observations,phase:'vote',canAct:true};
- const reviewed=reviewClaims(ownView,claims);
  const prior=view.deck.filter(r=>r==='werewolf').length/view.deck.length;
  const tPrior=view.deck.filter(r=>r==='tanner').length/view.deck.length;
  const risk=Array(n).fill(prior),tanner=Array(n).fill(tPrior),pressure=Array(n).fill(0);
@@ -97,9 +95,18 @@ function hypotheticalPreference({view,original,knowledge,actions,actor,claims,in
 }
 /** Predict several plausible opponent policies per hypothesis; never read actual votes. */
 export function makeVoteModel({claims=[],intents=[]}={}){
+ // A review depends only on public claims, deck, seat and original role.
+ // Reuse within this forecast, never across different belief calls or matches.
+ const reviews=new WeakMap();
+ function reviewedFor(view,actor,role){
+  let bySeat=reviews.get(view);if(!bySeat){bySeat=new Map();reviews.set(view,bySeat)}
+  const key=actor+':'+role;
+  if(!bySeat.has(key))bySeat.set(key,reviewClaims({...view,viewer:view.players[actor].id,originalRole:role},claims));
+  return bySeat.get(key);
+ }
  return ({view,self,original,knowledge,actions,rng,basic})=>{
   const n=view.players.length;
-  const forecast=social=>Array.from({length:n},(_,actor)=>actor===self?-1:hypotheticalPreference({view,original,knowledge,actions,actor,claims,intents:social?intents:[],social,rng}));
+  const forecast=social=>Array.from({length:n},(_,actor)=>actor===self?-1:hypotheticalPreference({view,original,knowledge,actions,actor,reviewed:reviewedFor(view,actor,original[actor]),intents:social?intents:[],social,rng}));
   return intents.length
    ?[{votes:basic(),weight:0.25},{votes:forecast(false),weight:0.45},{votes:forecast(true),weight:0.30}]
    :[{votes:basic(),weight:0.40},{votes:forecast(false),weight:0.60}];
