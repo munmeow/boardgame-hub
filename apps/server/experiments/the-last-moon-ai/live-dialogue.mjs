@@ -19,6 +19,23 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
  const claims=[],history=[],suggestions=[],seenHuman=new Set(),ledger=createDebateLedger(),humanRevision=new Map();
  let serial=0,cursor=0,idle=0,nextAt=0,lastHuman=now(),events=0,planning=false,complete=false;
  const published=new Set();
+ // Small FIFO for accepted human questions. Two opportunities per question,
+ // alternating with normal discussion so one human cannot monopolize the room.
+ const directQuestions=new Map();let lastPriority=false;
+ function enqueueDirect(q){
+  if(!bots.some(b=>b.id===q.target))return;
+  if(directQuestions.size>=16)directQuestions.delete(directQuestions.keys().next().value);
+  directQuestions.set(q.id,{target:q.target,attempts:0});
+ }
+ function nextDirect(active){
+  for(const [id,q] of directQuestions){
+   const bot=active.find(b=>b.id===q.target);
+   if(!bot||q.attempts>=2){directQuestions.delete(id);continue}
+   q.attempts++;if(q.attempts>=2)directQuestions.delete(id);
+   return bot;
+  }
+  return null;
+ }
  // One pending clarification per human; no bot chorus or open-ended conversation loop.
  const pendingClarifications=new Map(),clarified=new Map(),clarifyCount=new Map();
  // Only the latest emitted, targeted prompt can license a short answer.
@@ -93,7 +110,7 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   if(parsed.question){
    const {target,topic}=parsed.question,round=serial++;
    const q={type:'question',speaker:sender,target,matchId,round,id:'q:'+round+':'+sender,topic,topicKey:questionSignature(target,{type:topic},claims.find(c=>c.speaker===target))};
-   if(ledger.accept(q)){remember(q);changed=true}
+   if(ledger.accept(q)){remember(q);enqueueDirect(q);changed=true}
   }
   if(parsed.suggestion){
    const e={type:'vote-suggestion',speaker:sender,target:parsed.suggestion.target,matchId,round:serial++};
@@ -124,7 +141,9 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
    if(!humansReady||now()-lastHuman<quietMs)return null;
    planning=true;
   }
-  const bot=planning?active.find(b=>!published.has(b.id)):active[cursor++%active.length];
+  const priority=!planning&&!humansReady&&!lastPriority&&events<maxBotEvents?nextDirect(active):null;
+  lastPriority=!!priority;
+  const bot=planning?active.find(b=>!published.has(b.id)):priority??active[cursor++%active.length];
   if(!bot){complete=true;return {ready:true}}
   const v=views.get(bot.id),memory=actions.get(bot.id),round=serial++;
   const opts={claims:structuredClone(claims),suggestions:structuredClone(suggestions),matchId,samples,profile:profiles.get(bot.id)};
@@ -137,6 +156,7 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   if(e.type==='claim'&&!updateClaim(e.claim)){idle++;return null}
   if(e.supplement){const p=claims.find(c=>c.speaker===bot.id);if(!compatibleSupplement(p,e.supplement)){idle++;return null}claims[claims.indexOf(p)]=structuredClone(e.supplement)}
   if(e.type==='vote-suggestion')suggestions.push(structuredClone(e));
+  if(e.type==='answer'&&e.replyTo)directQuestions.delete(e.replyTo);
   remember(e);events++;idle=ledger.isProgress(e)?0:idle+1;
   if(!humansReady&&e.type==='question'&&e.topic==='missing-action'&&humanIds.has(e.target)){
    const own=claims.filter(c=>c.speaker===e.target);

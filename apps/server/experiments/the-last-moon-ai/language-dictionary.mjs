@@ -2,14 +2,14 @@
 export const aliases=Object.freeze({
  werewolf:['ma soi','nguoi soi','werewolf','wolf','soi'],
  minion:['ke phan boi','minion','phan boi'],
- mason:['hoi kin','mason','tho da'],
+ mason:['hoi kin','mason','thanh vien hoi kin'],
  seer:['tien tri','seer','nha tien tri'],
  robber:['ke trom','robber','trom','an trom'],
  troublemaker:['ke gay roi','troublemaker','gay roi','pha roi'],
  drunk:['ke say ruou','drunk','say ruou','ke say'],
  insomniac:['ke mat ngu','insomniac','mat ngu'],
  hunter:['tho san','hunter'],
- tanner:['tho thuoc da','tanner'],
+ tanner:['tho thuoc da','tho da','tanner'],
  villager:['dan lang','villager','dan','nguoi dan']
 });
 export const clarifyMessages=Object.freeze({

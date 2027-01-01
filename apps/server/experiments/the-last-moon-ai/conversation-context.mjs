@@ -9,6 +9,11 @@ export function missingActionContext(claim){
   case 'seer':return {kind:'seer-observation'};
   case 'robber':return {kind:'robber-target'};
   case 'troublemaker':return {kind:'troublemaker-targets'};
+  case 'drunk':return {kind:'drunk-center'};
+  case 'insomniac':return {kind:'insomniac-final-role'};
+  case 'werewolf':return {kind:'wolf-recognition'};
+  case 'minion':return {kind:'minion-peers'};
+  case 'mason':return {kind:'mason-peer'};
   default:return null;
  }
 }
@@ -22,6 +27,12 @@ export function contextPrompt(context,players){
    const number=context.first.position-players.length+1;
    return {vi:'Bạn còn xem lá giữa số mấy và thấy vai trò gì (ngoài lá '+number+')?',en:'Which other center card and role did you see (besides card '+number+')?'};
   }
+  case 'drunk-center':return {vi:'Bạn đã đổi với lá giữa số mấy (1, 2 hay 3)?',en:'Which center card did you swap with (1, 2 or 3)?'};
+  case 'wolf-center-role':return {vi:'Bạn đã xem lá giữa '+(context.center+1)+' ra vai trò gì?',en:'Which role did you see on center card '+(context.center+1)+'?'};
+  case 'insomniac-final-role':return {vi:'Bạn xem lá của mình cuối đêm ra vai trò gì?',en:'What role did you see on your own card at the end of night?'};
+  case 'wolf-recognition':return {vi:'Bạn nhận ra Sói nào, hay xem lá giữa số mấy và ra vai trò gì?',en:'Which wolf did you recognize, or which center card and role did you see?'};
+  case 'minion-peers':return {vi:'Bạn nhận ra những Ma Sói nào?',en:'Which werewolves did you recognize?'};
+  case 'mason-peer':return {vi:'Bạn nhận ra ai trong Hội kín?',en:'Which Mason did you recognize?'};
   case 'robber-target':return {vi:'Bạn đã đổi bài của mình với ai?',en:'Whose card did you swap with your own?'};
   case 'troublemaker-targets':return {vi:'Bạn đã đổi bài của hai người nào?',en:'Which two players did you swap?'};
   case 'troublemaker-other':return {vi:'Ngoài '+name(context.target)+', bạn đổi bài với người nào nữa?',en:'Besides '+name(context.target)+', which other player was part of the swap?'};
@@ -40,7 +51,31 @@ export function parseContextReply({text,context,sender,players,deck}){
   const r=m&&role(m[2]);return r?{position:players.length+Number(m[1])-1,role:r}:null;
  };
  const seerCenter=os=>os.length===2&&os[0].position!==os[1].position?claim('seer',{type:'seerCenter',centers:os.map(o=>o.position-players.length)},os):null;
+ const peers=(r,expected,max)=>{
+  const names=t.split(/,\s*|\s+(?:va|and)\s+/),ps=names.map(player);
+  if(!ps.length||ps.length>max||!ps.every(Boolean)||new Set(ps.map(p=>p.id)).size!==ps.length||!deck.includes(expected))return null;
+  return claim(r,null,ps.map(p=>({position:players.indexOf(p),role:expected})));
+ };
  switch(context.kind){
+  case 'drunk-center':{
+   const m=t.match(/^(?:(?:la (?:bai )?giua|center(?: card)?|bai giua|giua) (?:so )?)?([1-3])$/);
+   return m?claim('drunk',{type:'drunkSwap',center:Number(m[1])-1}):null;
+  }
+  case 'wolf-center-role':{
+   const r=role(t),at=context.center;
+   return r&&Number.isInteger(at)&&at>=0&&at<=2?claim('werewolf',{type:'wolfPeek',center:at},[{position:players.length+at,role:r}]):null;
+  }
+  case 'wolf-recognition':{
+   const o=center(t);
+   if(o)return claim('werewolf',{type:'wolfPeek',center:o.position-players.length},[o]);
+   return peers('werewolf','werewolf',1);
+  }
+  case 'minion-peers':return peers('minion','werewolf',2);
+  case 'mason-peer':return peers('mason','mason',1);
+  case 'insomniac-final-role':{
+   const r=role(t);
+   return r?claim('insomniac',null,[{position:players.findIndex(p=>p.id===sender),role:r}]):null;
+  }
   case 'starting-role':{
    const r=role(t);return r?claim(r):null;
   }

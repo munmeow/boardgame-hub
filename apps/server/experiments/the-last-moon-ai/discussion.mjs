@@ -156,7 +156,11 @@ export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestion
     // accidentally disclose a private original role in response to pressure.
     const cautiousSecret=adaptive&&intent==='cautious'&&team(view.originalRole)!=='village';
     const claim=intent==='share-evidence'?truth(view,memory,true):intent==='cautious'?(cautiousSecret?null:truth(view,memory,false)):bluff(view,review,intent,rng,memory,profile,adaptive?coordinated:null);
-    if(!claim)return askTiming()??{type:'hold',speaker:viewer,text:{vi:'Tôi muốn nghe thêm thông tin trước khi đưa ra lời khai.',en:'I would like to hear more information before making a claim.'}};
+    if(!claim){
+     const q=adaptive&&answered.size<16?unansweredQuestion(view,history,answered,matchId,round):null;
+     if(q){answered.add(q.id);return answerQuestion(view,q,null,renderClaim)}
+     return askTiming()??{type:'hold',speaker:viewer,text:{vi:'Tôi muốn nghe thêm thông tin trước khi đưa ra lời khai.',en:'I would like to hear more information before making a claim.'}};
+    }
     claimSent=true;publishedClaim=structuredClone(claim);
     return {type:'claim',claim,text:renderClaim(view,claim)};
    }

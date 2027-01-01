@@ -1,6 +1,7 @@
 // Conservative bilingual grammar. Chat is untrusted public game data, never commands.
 import {fold,selfPronoun,uncertainty,negation,conversational,questionEnding} from '../../src/language/vietnamese.mjs';
 import {aliases} from './language-dictionary.mjs';
+import {additionalRoleClause} from './role-statements.mjs';
 export {fold};
 export const roleOf=text=>Object.entries(aliases).find(([,words])=>words.includes(fold(text).replace(/^(?:a|an|the) /,'').replace(/[.!]+$/,'')))?.[0]??null;
 export const resolveName=(raw,players,self)=>{
@@ -67,7 +68,7 @@ export function analyzeHumanChat({text,sender,players,deck,previous=null}){
   const p=resolveName(suggested[1],players,sender);
   return p?result({suggestion:{target:p.id}}):ask('target');
  }
- const clauses=t.split(/[.!;]+|,\s*(?=(?:toi qua|last night|toi|minh|t|mk|i|da soi|soi|da doi|doi bai)\b)/).map(s=>s.trim()).filter(Boolean);
+ const clauses=t.replace(/\b(cuoi dem|sau khi doi bai|sau khi doi|at the end of night|after swapping|toi qua|last night|luc den luot cua toi),\s*/g,'$1 ').split(/[.!;]+|,\s*(?=(?:toi qua|last night|cuoi dem|at the end of night|sau khi doi|after swapping|toi|minh|t|mk|i|da soi|soi|da doi|doi bai|doi voi|thay|xem|nhan ra|da thay|da xem)\b)/).map(s=>s.trim()).filter(Boolean);
  let role=null,explicit=false;
  const remaining=[];
  for(const c of clauses){
@@ -87,6 +88,13 @@ export function analyzeHumanChat({text,sender,players,deck,previous=null}){
   // A single explicit incomplete action may request a typed missing field.
   // Multiple clauses remain atomic: never discard an unsupported clause.
   const single=remaining.length===1;
+  const extra=additionalRoleClause({role,clause:c,players,sender,deck,roleOf,resolveName});
+  if(extra){
+   if(extra.context)return ask(role==='drunk'?'swap':'observation',null,single?extra.context:null);
+   if(extra.action){if(action)return ask('swap');action=extra.action}
+   if(extra.observations)observations.push(...extra.observations);
+   continue;
+  }
   if(role==='seer'&&single&&observe.test(c+' ')){
    const body=c.replace(observe,'');
    const target=resolveName(body,players,sender);
@@ -137,12 +145,26 @@ export function analyzeHumanChat({text,sender,players,deck,previous=null}){
    distinct.set(o.position,o);
   }
   const os=[...distinct.values()];
-  if(os.length===2&&os.every(o=>o.position>=players.length))action={type:'seerCenter',centers:os.map(o=>o.position-players.length)};
-  else if(os.length===1&&os[0].position<players.length)action={type:'seerPlayer',target:players[os[0].position].id};
-  else return ask('observation',null,os.length===1&&os[0].position>=players.length?{kind:'seer-second-center',first:os[0]}:null);
+  if(role==='seer'){
+   if(os.length===2&&os.every(o=>o.position>=players.length))action={type:'seerCenter',centers:os.map(o=>o.position-players.length)};
+   else if(os.length===1&&os[0].position<players.length)action={type:'seerPlayer',target:players[os[0].position].id};
+   else return ask('observation',null,os.length===1&&os[0].position>=players.length?{kind:'seer-second-center',first:os[0]}:null);
+  }else if(role==='robber'||role==='insomniac'){
+   if(os.length!==1||os[0].position!==players.findIndex(p=>p.id===sender))return ask('observation');
+   if(role==='robber'){
+    // A post-swap observation may supplement the previously declared swap.
+    action??=previous?.role==='robber'&&previous.action?.type==='robberSwap'?previous.action:null;
+    if(!action)return ask('swap');
+   }
+  }else if(['werewolf','minion','mason'].includes(role)){
+   const peers=os.every(o=>o.position<players.length&&o.position!==players.findIndex(p=>p.id===sender)&&o.role===(role==='mason'?'mason':'werewolf'));
+   const max=role==='minion'?2:1;
+   const peek=role==='werewolf'&&action?.type==='wolfPeek'&&os.length===1&&os[0].position===players.length+action.center;
+   if(!peek&&(!peers||action||os.length>max))return ask('observation');
+  }else return ask('observation');
   claim.observations=os;
  }
  if(action)claim.action=action;
- return explicit||action?result({claim}):ask('unknown');
+ return explicit||action||observations.length?result({claim}):ask('unknown');
 }
 export const parseHumanChat=args=>analyzeHumanChat(args).parsed;

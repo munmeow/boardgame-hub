@@ -2,7 +2,7 @@ import {claimSignature,questionSignature} from './convergence.mjs';
 // Structured public debate: questions are not evidence, repeated answers do not increase
 // claim confidence. No free-text parser and no fabricated night-action confirmations.
 const roles={werewolf:['Ma sói','Werewolf'],minion:['Kẻ phản bội','Minion'],mason:['Hội kín','Mason'],seer:['Tiên tri','Seer'],robber:['Kẻ trộm','Robber'],troublemaker:['Kẻ gây rối','Troublemaker'],drunk:['Kẻ say rượu','Drunk'],insomniac:['Kẻ mất ngủ','Insomniac'],hunter:['Thợ săn','Hunter'],tanner:['Thợ thuộc da','Tanner'],villager:['Dân làng','Villager']};
-const active=new Set(['seer','robber','troublemaker','drunk','insomniac','mason']);
+const active=new Set(['seer','robber','troublemaker','drunk','insomniac','mason','minion','werewolf']);
 const name=(v,id)=>v.players.find(p=>p.id===id)?.name??id;
 const count=(a,r)=>a.filter(x=>x===r).length;
 const label=(r,l)=>roles[r]?.[l]??r;
@@ -63,8 +63,19 @@ export function renderQuestion(view,speaker,target,topic,matchId,round,claim=nul
   vi=who+', bạn có thể xác nhận đó là lá bạn thấy vào lúc sử dụng kỹ năng hay suy đoán về vai trò cuối đêm? Mình chưa muốn kết luận khi chưa rõ thứ tự đổi bài.';
   en=who+', can you confirm whether that was the card you saw during your night action or an inference about the final role? I would rather not conclude before the swap order is clear.';
  }else if(topic.type==='missing-action'){
-  vi=who+', bạn khai là '+label(topic.role,0)+'. Bạn đã dùng kỹ năng đêm như thế nào?';
-  en=who+', you claimed '+label(topic.role,1)+'. How did you use your night ability?';
+  const prompts={
+   seer:['Bạn xem bài ai và thấy vai trò gì, hoặc hai lá giữa nào?','Whose card and role did you see, or which two center cards?'],
+   robber:['Bạn đã đổi bài của mình với ai?','Whose card did you swap with your own?'],
+   troublemaker:['Bạn đã đổi bài của hai người nào?','Which two players did you swap?'],
+   drunk:['Bạn đổi với lá giữa số mấy?','Which center card did you swap with?'],
+   insomniac:['Bạn xem lá của mình cuối đêm ra vai trò gì?','What role did you see on your own card at the end of night?'],
+   mason:['Bạn nhận ra ai trong Hội kín?','Which Mason did you recognize?'],
+   minion:['Bạn nhận ra những Ma Sói nào?','Which werewolves did you recognize?'],
+   werewolf:['Bạn nhận ra Sói nào, hay xem lá giữa số mấy và ra vai trò gì?','Which wolf did you recognize, or which center card and role did you see?']
+  };
+  const prompt=prompts[topic.role]??['Bạn đã dùng kỹ năng đêm như thế nào?','How did you use your night ability?'];
+  vi=who+', bạn khai là '+label(topic.role,0)+'. '+prompt[0];
+  en=who+', you claimed '+label(topic.role,1)+'. '+prompt[1];
  }else if(topic.type==='changed-claim'||topic.type==='conflict'){
   vi=who+', lời khai của bạn có điểm mâu thuẫn. Bạn giải thích rõ hơn được không?';
   en=who+', your claim conflicts with another statement. Could you clarify?';
