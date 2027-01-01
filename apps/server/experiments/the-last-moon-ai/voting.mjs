@@ -1,5 +1,6 @@
 import {reasoning,team} from './reasoning.mjs';
 import {reviewClaims} from './claims.mjs';
+import {personality} from './personalities.mjs';
 
 const clamp=(p,min=0,max=1)=>Math.max(min,Math.min(max,p));
 const mix=(a,b,w)=>a*(1-w)+b*w;
@@ -104,10 +105,34 @@ export function makeVoteModel({claims=[],intents=[]}={}){
    :[{votes:basic(),weight:0.40},{votes:forecast(false),weight:0.60}];
  };
 }
-export function strategicVote(view,memory,rng,{claims=[],suggestions=[],matchId=null,samples=96,planningOnly=false}={}){
+/** Align within a bounded estimated win-rate cost; only public suggestions made by
+ * wolves this seat legally recognized and still believes are wolves can trigger this.
+ * No sealed votes, secret messages, or actual final roles are supplied. */
+export function coordinateWolfVote(view,result,intents,profile=personality()){
+ if(result.fallback||!result.plannedTarget||!['werewolf','minion'].includes(view.originalRole))return result;
+ const side=Object.entries(result.ownDistribution??{}).reduce((p,[r,x])=>p+(team(r)==='wolf'?x:0),0);
+ if(side<0.65)return result;
+ const n=view.players.length,self=seatIndex(view,view.viewer);
+ const known=new Set(view.observations.filter(o=>o.position<n&&o.position!==self&&o.role==='werewolf').map(o=>o.position));
+ const votes=new Map();
+ for(const i of intents){
+  const ally=seatIndex(view,i.speaker),target=seatIndex(view,i.target);
+  if(!known.has(ally)||(result.afterWolf?.[ally]??0)<0.60||target<0||target===self||known.has(target)||(result.afterWolf?.[target]??1)>=0.60)continue;
+  votes.set(target,(votes.get(target)??0)+i.weight);
+ }
+ const best=seatIndex(view,result.plannedTarget),utility=result.utilities?.[best];
+ if(!Number.isFinite(utility))return result;
+ const choices=[...votes].filter(([target])=>Number.isFinite(result.utilities[target])&&utility-result.utilities[target]<=profile.coordination+1e-9)
+  .sort((a,b)=>b[1]-a[1]||result.utilities[b[0]]-result.utilities[a[0]]||a[0]-b[0]);
+ if(!choices.length)return result;
+ const target=view.players[choices[0][0]].id;
+ return {...result,plannedTarget:target,action:result.action?{type:'vote',target}:null};
+}
+export function strategicVote(view,memory,rng,{claims=[],suggestions=[],matchId=null,samples=96,planningOnly=false,profile=personality()}={}){
  if(!view?.canAct||(planningOnly?view.phase!=='discussion':view.phase!=='vote'))return {action:null,plannedTarget:null,fallback:true};
  const intents=reviewVoteIntents(view,suggestions,matchId);
- return reasoning(view,memory,rng,{claims,samples,planningOnly,voteModel:makeVoteModel({claims,intents})});
+ const result=reasoning(view,memory,rng,{claims,samples,planningOnly,advanced:true,voteModel:makeVoteModel({claims,intents})});
+ return coordinateWolfVote(view,result,intents,profile);
 }
 export function planPublicVote(view,memory,rng,options={}){
  if(options.matchId==null)return null;
@@ -119,3 +144,4 @@ export function planPublicVote(view,memory,rng,options={}){
  return {type:'vote-suggestion',matchId:options.matchId,speaker:view.viewer,target,
   text:{vi:'Tôi đang nghiêng về bỏ phiếu cho '+who+'. Mọi người vẫn tự quyết định.',en:'I am leaning towards voting for '+who+'. Everyone should make their own decision.'}};
 }
+

@@ -1,12 +1,14 @@
 import {botAction,resolveVotes} from '../../../../packages/the-last-moon/dist/index.js';
 import {reviewClaims,evidenceWeight} from './claims.mjs';
+import {publicContradictions} from './dialogue.mjs';
+import {seerPlayerProbability} from './night.mjs';
 export const rand=seed=>{let x=seed>>>0;return()=>((x=Math.imul(x,1664525)+1013904223|0)>>>0)/4294967296;};
 const pick=(arr,rng)=>arr[Math.floor(rng()*arr.length)];
 const shuffle=(arr,rng)=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
 const index=(v,id)=>v.players.findIndex(p=>p.id===id);
 const eqObs=(a,b)=>a.length===b.length&&a.every(x=>b.some(y=>x.position===y.position&&x.role===y.role));
 export const team=r=>r==='werewolf'||r==='minion'?'wolf':r==='tanner'?'tanner':'village';
-export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false,planningOnly=false,voteModel=null}={}){
+export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false,planningOnly=false,voteModel=null,advanced=false}={}){
  if((view.phase!=='vote'&&!((beliefOnly||planningOnly)&&view.phase==='discussion'))||!view.canAct)return {action:null,fallback:true};
  const fallback=()=>{
   if(beliefOnly)return {action:null,fallback:true};
@@ -15,6 +17,12 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
  };
  samples=Math.min(512,Math.max(16,Math.floor(samples)||96));
  const evidence=reviewClaims(view,claims);
+ if(advanced){
+  const conflicts=publicContradictions(view,evidence.claims);
+  const disputed=new Set(conflicts.flatMap(c=>[c.target,c.source]).filter(Boolean));
+  evidence.claims=evidence.claims.map(c=>disputed.has(c.speaker)?{...c,reliability:Math.min(c.reliability,0.65)}:c);
+  evidence.conflicts=[...evidence.conflicts,...conflicts];
+ }
  const n=view.players.length,self=index(view,view.viewer),own=view.originalRole,obs=view.observations;
  const pinned=new Map([[self,own]]);
  if(['werewolf','minion','mason','seer'].includes(own))for(const o of obs)pinned.set(o.position,o.role);
@@ -25,7 +33,9 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
  const seatIds=view.players.map(p=>p.id),positions=seatIds.map((_,i)=>i),others=i=>positions.filter(p=>p!==i);
  const finalCounts=Object.create(null),initialWolf=Array(n).fill(0),finalWolf=Array(n).fill(0),utility=Array(n).fill(0),selfOut=Array(n).fill(0),wolfOut=Array(n).fill(0);
  let accepted=0,attempts=0,totalWeight=0,weightSquares=0; const choices=others(self);
- while(accepted<samples&&attempts++<samples*24){
+ const maxSamples=advanced?Math.min(512,samples*2):samples;
+ const needsMore=()=>accepted<samples||(advanced&&accepted<maxSamples&&totalWeight*totalWeight/Math.max(Number.EPSILON,weightSquares)<samples*0.55);
+ while(needsMore()&&attempts++<maxSamples*24){
   const original=Array(n+3);
   for(const [i,r] of pinned)original[i]=r;
   const pool=shuffle([...available],rng);blank.forEach((p,i)=>original[p]=pool[i]);
@@ -47,7 +57,7 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
     actions[i]=memory;
     if(memory?.type==='seerPlayer')see(i,index(view,memory.target));
     if(memory?.type==='seerCenter')memory.centers.forEach(c=>see(i,n+c));
-   }else{const centers=shuffle([0,1,2],rng).slice(0,2);centers.forEach(c=>see(i,n+c));actions[i]={type:'seerCenter',centers}}
+   }else if(advanced&&rng()<seerPlayerProbability(view)){const target=pick(others(i),rng);see(i,target);actions[i]={type:'seerPlayer',target:seatIds[target]}}else{const centers=shuffle([0,1,2],rng).slice(0,2);centers.forEach(c=>see(i,n+c));actions[i]={type:'seerCenter',centers}}
   }
   for(const i of positions.filter(i=>original[i]==='robber')){
    if(i===self&&memory?.type!=='robberSwap')continue;
@@ -102,3 +112,4 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
 export function estimateBeliefs(view,memory,rng,options={}){
  return reasoning(view,memory,rng,{...options,beliefOnly:true});
 }
+

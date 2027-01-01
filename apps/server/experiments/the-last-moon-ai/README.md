@@ -68,3 +68,29 @@ The new cover policy builds a conservative public role inventory from earlier au
 Known starting Werewolves (or wolves known to a Minion) are identified only from that seat's own night observations. Their public covers consume apparent inventory, and complementary cover roles are preferred over duplicate covers. A likely wolf-aligned agent can offer one qualified public defense of a known wolf's compatible existing cover, without disclosing ally recognition, claiming private confirmation, or reading any other private view. No secret communication, actual final roles or sealed ballots are used. Tanner can still attract suspicion, but without deliberately choosing an impossible cover. The policy no longer invents unsupported Seer observations. Earlier commitments are not rewritten.
 
 Limitations: the first speaker cannot anticipate future claims, human plain-text chat is not parsed, and some conflicting statements can be unavoidable. A hold may itself attract suspicion. Other-role cover actions are not fabricated; this is intentionally conservative. This is an offline experimental policy, not connected to production room chat. Added eight targeted regression scenarios; 24/24 focused tests passed with the extracted engine using Node type stripping, no full workspace build or new 300-game benchmark. Production and Local remain unchanged.
+
+
+## AI 1.6 — structured multi-turn debate
+
+`dialogue.mjs` identifies original-role contradictions grounded in action-consistent initial observations, center inventory, inconsistent revisions and missing action details. Later Robber/Insomniac observations are not treated as original roles. The coordinator defaults to five rounds (configurable 1–7), keeps authenticated same-match public events, and reserves the final round for non-binding suggestions. Agents answer earlier addressed questions before initiating new challenges, at most two answers and a bounded number of questions. Answers restate the immutable published claim and evidence; unsupported role covers do not manufacture additional facts. Questions, support and repeated answers are not extra probabilistic evidence. No natural-language understanding is included.
+
+## AI 1.7 — bounded public vote coordination
+
+A likely wolf-aligned seat may align with a public suggestion from a wolf it legally recognized during the night, if that wolf is still likely a wolf, the target is not a probable ally, and the estimated personal win-rate loss relative to the best ballot falls within the private personality's 1.5–6.5 percentage-point threshold. Otherwise the independent utility-maximizing ballot is retained. The same adjustment is available when generating a public plan; final ballots are recomputed privately. No secret ballots, true final state or private ally communication is available. Tactical sacrifice remains possible when evaluated as optimal by the existing outcome scorer, not via an explicit sacrifice rule.
+
+## AI 1.8 — adaptive evidence and night decisions
+
+Advanced inference softly discounts mutually disputed initial claims, simulates both legal Seer observation styles, and increases hypothesis samples when effective sample size is low (up to twice the requested budget, maximum 512). Private observations remain hard constraints. The ordinary reasoning API without the advanced flag retains its historical behavior for the AI 1.2 benchmark. The new night policy changes the Seer's inspection choice based on room size, active swap roles and style; all other night roles use the legal basic policy where no asymmetric target evidence is known. The coordinator exposes an isolated night-action API and uses the advanced policy for discussion and voting.
+
+## AI 1.9 — six configurable personalities
+
+Analyst, Aggressive, Cautious, Deceiver, Opportunist and Cooperative modify disclosure thresholds, pressure toward evidence or suspicion, compatible cover diversity, questioning limits, bounded voting alignment, and Seer observation preferences. Profiles are stable per match, assigned without observing roles, and distinct for the first six unconfigured seats; an explicit profile ID can override assignment. Profile metadata and belief vectors are not included in public events. All styles share the legal role rules and the same underlying inference engine.
+
+The experimental coordinator and `selfplay-ai19.mjs` now exercise the complete night/discussion/vote policy. From repository root after normal package builds:
+
+```sh
+node --test apps/server/experiments/the-last-moon-ai/*.test.mjs
+node apps/server/experiments/the-last-moon-ai/selfplay-ai19.mjs 100 > ai19-results.json
+```
+
+The second command runs 100 matches for each of the three four-player presets (300 total); it records outcomes, claim/hold/question/answer/support totals, vote changes, beliefs, legal actions and private-view checks. 35/35 focused tests passed against the extracted engine with Node type stripping, plus syntax check of the new runner. No new full self-play benchmark, full workspace build, live chat or deployment validation was performed. All new features remain experimental; Production and Local are unchanged. AI 2.0 natural-language interaction and server integration remain future work.

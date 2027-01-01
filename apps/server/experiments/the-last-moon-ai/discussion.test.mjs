@@ -37,7 +37,7 @@ test('renderer distinguishes original role from end-of-night observations',()=>{
  assert.match(night.en,/starting role/);assert.match(night.en,/During my night action/);assert.match(last.en,/At the end of night/);
 });
 test('coordinator keeps public history separate and prevents repeated claims',()=>{
- const coordinator=createBotDiscussion({matchId:'r1',seats:[{viewer:'A'}],rngFor:()=>rand(9),samples:32});
+ const coordinator=createBotDiscussion({rounds:3,matchId:'r1',seats:[{viewer:'A'}],rngFor:()=>rand(9),samples:32});
  const args={views:new Map([['A',view]]),actions:new Map([['A',memory]])};
  const events=coordinator.step(args);
  assert.equal(events.length,1);assert.equal(events[0].type,'claim');
@@ -45,3 +45,4 @@ test('coordinator keeps public history separate and prevents repeated claims',()
  coordinator.step(args);coordinator.step(args);
  assert.equal(coordinator.publicClaims.length,1);assert.deepEqual(coordinator.step(args),[]);
 });
+

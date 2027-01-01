@@ -1,0 +1,84 @@
+// Structured public debate: questions are not evidence, repeated answers do not increase
+// claim confidence. No free-text parser and no fabricated night-action confirmations.
+const roles={werewolf:['Ma sói','Werewolf'],minion:['Kẻ phản bội','Minion'],mason:['Hội kín','Mason'],seer:['Tiên tri','Seer'],robber:['Kẻ trộm','Robber'],troublemaker:['Kẻ gây rối','Troublemaker'],drunk:['Kẻ say rượu','Drunk'],insomniac:['Kẻ mất ngủ','Insomniac'],hunter:['Thợ săn','Hunter'],tanner:['Thợ thuộc da','Tanner'],villager:['Dân làng','Villager']};
+const active=new Set(['seer','robber','troublemaker','drunk','insomniac','mason']);
+const name=(v,id)=>v.players.find(p=>p.id===id)?.name??id;
+const count=(a,r)=>a.filter(x=>x===r).length;
+const label=(r,l)=>roles[r]?.[l]??r;
+const seatOf=(v,id)=>v.players.findIndex(p=>p.id===id);
+export function initialFacts(view,claim){
+ const n=view.players.length,a=claim.action;
+ return (claim.observations??[]).filter(o=>{
+  if(!Number.isInteger(o.position)||o.position<0||o.position>=n+3||!view.deck.includes(o.role))return false;
+  if(claim.role==='seer')return a?.type==='seerCenter'&&o.position>=n&&a.centers?.includes(o.position-n)||a?.type==='seerPlayer'&&o.position===seatOf(view,a.target);
+  if(claim.role==='werewolf')return o.position<n&&o.role==='werewolf'||a?.type==='wolfPeek'&&o.position===n+a.center;
+  if(claim.role==='minion')return o.position<n&&o.role==='werewolf';
+  if(claim.role==='mason')return o.position<n&&o.role==='mason';
+  return false;
+ });
+}
+// Additional *soft* conflicts beyond claims.reviewClaims; stage-aware initial evidence only.
+export function publicContradictions(view,claims){
+ const n=view.players.length,out=[];
+ for(const target of claims){
+  const seat=seatOf(view,target.speaker),role=target.role;
+  if(seat<0||!view.deck.includes(role))continue;
+  const declared=claims.filter(c=>c.role===role).map(c=>seatOf(view,c.speaker)).filter(i=>i>=0);
+  const center=new Set(),sources=new Set();
+  for(const source of claims){
+   if(source.speaker===target.speaker)continue;
+   for(const o of initialFacts(view,source)){
+    if(o.position===seat&&o.role!==role)out.push({type:'initial-role',target:target.speaker,source:source.speaker,role,observed:o.role,position:seat});
+    if(o.position>=n&&o.role===role){center.add(o.position);sources.add(source.speaker)}
+   }
+  }
+  if(center.size&&new Set([...declared,...center]).size>count(view.deck,role))
+   out.push({type:'center-capacity',target:target.speaker,source:[...sources][0],role,positions:[...center]});
+ }
+ return out;
+}
+export function challengeTopic(view,review,target,ownClaim){
+ const all=[...review.claims,...(ownClaim?[ownClaim]:[])];
+ const conflict=publicContradictions(view,all).find(c=>c.target===target.speaker);
+ if(conflict)return conflict;
+ if(review.conflicts.some(c=>c.type==='changed-claim'&&c.speakers.includes(target.speaker)))return {type:'changed-claim'};
+ if(review.conflicts.some(c=>c.speakers.includes(target.speaker)))return {type:'conflict'};
+ if(active.has(target.role)&&!target.action&&!target.observations?.length)return {type:'missing-action',role:target.role};
+ return {type:'evidence'};
+}
+export function renderQuestion(view,speaker,target,topic,matchId,round){
+ const who=name(view,target), source=name(view,topic.source);
+ let vi,en;
+ if(topic.type==='center-capacity'){
+  vi=who+', '+source+' đã khai thấy '+label(topic.role,0)+' ở trung tâm. Lời khai của bạn khiến số lá vai trò này vượt bộ bài. Bạn giải thích thế nào?';
+  en=who+', '+source+' reported '+label(topic.role,1)+' in the center. Your claim exceeds the card count. Can you explain?';
+ }else if(topic.type==='initial-role'){
+  vi=who+', '+source+' khai thấy bạn là '+label(topic.observed,0)+' trước khi đổi bài, khác vai trò bạn đã khai. Bạn giải thích thế nào?';
+  en=who+', '+source+' reported you as '+label(topic.observed,1)+' before swaps, different from your claim. Can you explain?';
+ }else if(topic.type==='missing-action'){
+  vi=who+', bạn khai là '+label(topic.role,0)+'. Bạn đã dùng kỹ năng đêm như thế nào?';
+  en=who+', you claimed '+label(topic.role,1)+'. How did you use your night ability?';
+ }else if(topic.type==='changed-claim'||topic.type==='conflict'){
+  vi=who+', lời khai của bạn có điểm mâu thuẫn. Bạn giải thích rõ hơn được không?';
+  en=who+', your claim conflicts with another statement. Could you clarify?';
+ }else{
+  vi=who+', bạn có thể giải thích căn cứ cho lời khai không?';
+  en=who+', could you explain the evidence behind your claim?';
+ }
+ return {type:'question',speaker,target,matchId,round,id:'q:'+round+':'+speaker,topic:topic.type,text:{vi,en}};
+}
+export function unansweredQuestion(view,history,answered,matchId,round){
+ const ids=new Set(view.players.map(p=>p.id));
+ return history.slice(-100).find(q=>q?.type==='question'&&q.matchId===matchId&&q.target===view.viewer&&ids.has(q.speaker)&&q.speaker!==view.viewer&&Number.isSafeInteger(q.round)&&q.round>=0&&q.round<round&&q.id==='q:'+q.round+':'+q.speaker&&!answered.has(q.id));
+}
+export function answerQuestion(view,q,claim,renderClaim){
+ const who=name(view,q.speaker);
+ const evidence=claim&&(claim.action||claim.observations?.length);
+ const response=evidence?renderClaim(view,claim):null;
+ // A bluff without evidence stays a claim, never invents extra observations in a reply.
+ const vi=response?who+', tôi nhắc lại: '+response.vi+' Đây là dữ kiện ở đúng thời điểm tôi quan sát, không nhất thiết là vai trò cuối đêm.'
+  :who+', '+(claim?'tôi giữ nguyên lời khai ban đầu, nhưng chưa có thêm bằng chứng công khai để xác nhận.':'tôi muốn nghe thêm dữ kiện trước khi xác nhận vai trò.');
+ const en=response?who+', to restate: '+response.en+' This was my observation at that time, not necessarily the final role.'
+  :who+', '+(claim?'I stand by my original claim, but have no additional public evidence to confirm it.':'I want to hear more evidence before confirming a role.');
+ return {type:'answer',speaker:view.viewer,target:q.speaker,matchId:q.matchId,replyTo:q.id,text:{vi,en}};
+}

@@ -73,7 +73,7 @@ export function coverOptions(view,review,{intent='wolf-cover',memory=null}={}){
 export function choosePlausibleCover(view,review,options,rng){
  const candidates=coverOptions(view,review,options);
  if(!candidates.length)return null;
- return pick(candidates.filter(c=>Math.abs(c.score-candidates[0].score)<1e-9),rng).role;
+ return pick(candidates.filter(c=>candidates[0].score-c.score<=Math.max(0,options?.margin??0)+1e-9),rng).role;
 }
 
 /** Can an ally's already public cover be defended using public evidence alone? */

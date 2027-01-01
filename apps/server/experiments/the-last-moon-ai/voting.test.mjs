@@ -42,7 +42,7 @@ test('strategic vote valid and calculated outcome estimates bounded',()=>{
  assert.equal(strategicVote({...view,canAct:false},memory,rand(1)).action,null);
 });
 test('coordinator keeps the public suggestion and actual ballot separate',()=>{
- const coordinator=createBotDiscussion({matchId:'m1',seats:[{viewer:'A'}],rngFor:()=>rand(3),samples:32});
+ const coordinator=createBotDiscussion({rounds:3,matchId:'m1',seats:[{viewer:'A'}],rngFor:()=>rand(3),samples:32});
  const args={views:new Map([['A',{...view,phase:'discussion'}]]),actions:new Map([['A',memory]])};
  coordinator.step(args);coordinator.step(args);coordinator.step(args);
  assert.equal(coordinator.publicClaims.length,1);
@@ -51,3 +51,4 @@ test('coordinator keeps the public suggestion and actual ballot separate',()=>{
  assert.equal(ballot.type,'vote');assert.ok(['B','C','D'].includes(ballot.target));
  assert.ok(coordinator.messages.every(m=>m.type!=='vote'));
 });
+
