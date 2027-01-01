@@ -1,0 +1,70 @@
+"""Isolated multi-client lobby-to-match smoke for the shared framework."""
+import os
+from playwright.sync_api import sync_playwright, expect
+
+ORIGIN = "http://localhost:4173"
+ROUTES = [
+    ("abyss", "/rooms", 2, ".dsa-game"),
+    ("spl", "/games/salt-pepper-lime/online", 2, ".spl-online-match"),
+    ("rail", "/games/rail-and-ticket/online", 2, ".vr-prototype--online"),
+    ("mosaic", "/games/mosaic/online", 2, ".mo-game"),
+    ("gemstone", "/games/gemstone-dynasty/online", 2, ".ad-online-match"),
+    ("moon", "/games/the-last-moon/online", 3, ".tlm-online-match"),
+]
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None,
+                                args=["--no-sandbox", "--disable-dev-shm-usage"])
+    for game, route, seats, board in ROUTES:
+        for width in (390, 1440):
+            contexts = []
+            try:
+                pages = []
+                for i in range(seats):
+                    ctx = browser.new_context(viewport={"width": width, "height": 850})
+                    contexts.append(ctx)
+                    page = ctx.new_page()
+                    page.goto(ORIGIN + "/#" + route)
+                    if game in ("gemstone", "moon"):
+                        page.get_by_role("button", name="English", exact=True).click()
+                    page.get_by_label("Nickname", exact=True).fill("QA Player " + str(i + 1))
+                    pages.append(page)
+                host = pages[0]
+                host.get_by_role("button", name="Create room", exact=True).click(timeout=20000)
+                lobby = host.locator(".bgh-room-waiting")
+                expect(lobby).to_be_visible(timeout=20000)
+                code = lobby.locator(".bgh-room-top h2").inner_text()
+                start = lobby.get_by_role("button", name="Start match", exact=True)
+                expect(start).to_be_disabled()
+                expect(lobby.get_by_role("button", name="Ready", exact=True)).to_have_count(0)
+                for guest in pages[1:]:
+                    guest.get_by_label("Room code", exact=True).fill(code)
+                    guest.get_by_role("button", name="Join room", exact=True).click(timeout=20000)
+                    guest_lobby = guest.locator(".bgh-room-waiting")
+                    expect(guest_lobby).to_be_visible(timeout=20000)
+                expect(start).to_be_disabled()
+                for guest in pages[1:]:
+                    guest.locator(".bgh-room-waiting").get_by_role("button", name="Ready", exact=True).click()
+                expect(start).to_be_enabled(timeout=15000)
+                start.click()
+                for page in pages:
+                    expect(page.locator(".bgh-room-waiting")).to_have_count(0, timeout=20000)
+                    expect(page.locator(board)).to_be_visible(timeout=20000)
+                # Inspect shared native dialogs in a match with established public info/log.
+                if game in ("abyss", "gemstone"):
+                    trigger = host.locator(".bgh-match-info-trigger").first
+                    expect(trigger).to_be_visible(timeout=15000)
+                    trigger.click()
+                    dialog = host.locator("dialog.bgh-match-info[open]")
+                    expect(dialog).to_be_visible()
+                    host.keyboard.press("Escape")
+                    expect(dialog).to_have_count(0)
+                    trigger.click()
+                    expect(dialog).to_be_visible()
+                    dialog.get_by_role("button", name="Close", exact=True).click()
+                    expect(dialog).to_have_count(0)
+                print(f"PASS {game} {width}px: {seats} isolated clients, ready/start"
+                      + (", native match dialog" if game in ("abyss", "gemstone") else ""), flush=True)
+            finally:
+                for ctx in contexts:
+                    ctx.close()
+    browser.close()

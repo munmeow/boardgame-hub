@@ -25,3 +25,13 @@ Dùng translation key chung và namespace theo game; giữ kiến trúc i18n hi�
 
 ### Trạng thái máy chủ Online (shared)
 Dùng `apps/web/src/app/online/ConnectionStatus.tsx` ở sảnh, phòng chờ và trong trận của mọi game Online. Có chip kết nối thành công; banner chờ khởi động/kết nối lại/mất mạng/chưa cấu hình/phiên thay thế; thời gian chờ thực tế (không phải phần trăm tiến độ). Sau 8 giây hoặc lỗi transport hiển thị khả năng cold start, sau 45 giây báo quá thời gian dự kiến. Thử lại thủ công với cooldown 5 giây (nếu không có yêu cầu đang chạy). Banner song ngữ VI/EN theo locale hiện có, trạng thái có chữ, reduced motion và aria-live không đọc đồng hồ mỗi giây. Không đặt banner vào Local, không chặn nhập tên/mã phòng; chỉ khóa thao tác Online theo controller. Không xác nhận server ngủ hay hỏng nếu không có bằng chứng.
+
+
+## Framework V3.9–V4.5: match experience baseline
+
+- Reuse `ui/matchCopy.ts` for common EN/VI match labels. Do not translate server error codes or role identifiers on the wire; game-specific text remains in game adapters.
+- Use `useControlledDialog` with native dialogs (CommonDialog, MatchInfo, MatchActivityLog, MatchInspectorDialog). Escape and intentional backdrop clicks dismiss without confirming; do not dismiss on a drag started inside. Keep game-owned styles and information projections.
+- Use `canUseHostMatchAction` or `RematchControl` for online result actions. Only an identified, connected host without busy/paused/blocked state can initiate rematch. Server authorization and phase validation remain authoritative. View board remains available independently of rematch; do not compute winners or ranks in shared UI.
+- Use shared settings, visual-viewport responsive sizing, reduced-motion CSS, and the common sound gesture/volume pipeline. Game-specific prerecorded voice/ambience and server-owned phase timing are not replaced. Do not play a new sound or create another audio context outside user-approved controls.
+- Each online game must declare its match adapter in `docs/framework-compliance.json`. The fast regression gate checks shared host-action and turn-feedback imports as well as the previous lobby contract.
+- Browser smoke: `bash scripts/qa/match-framework-browser.sh` after local build/server dependencies and Playwright Chromium installation. CI builds against loopback endpoints and starts a temporary isolated server, then checks host exemption, guests' ready, start, board visibility and native dialog close behavior across the tested routes and two viewport sizes. This is not a full manual UX audit or a test of every possible game action, match result, reconnect or mobile device.

@@ -1,4 +1,5 @@
-import {useEffect,useId,useRef,type ReactNode} from "react";
+import {useId,type ReactNode} from "react";
+import {useControlledDialog} from "./useControlledDialog";
 import "./match-presentation.css";
 
 export function MatchPanelTrigger({label,title,onOpen,className=""}:{label:string;title?:string;onOpen:()=>void;className?:string}){
@@ -11,15 +12,10 @@ export function MatchInspectorDialog({open,label,title,closeLabel,onClose,childr
  open:boolean;label?:string;title:ReactNode;closeLabel:string;onClose:()=>void;
  children:ReactNode;className?:string;headerClassName?:string;closeClassName?:string;dismissOnBackdrop?:boolean;
 }){
- const dialog=useRef<HTMLDialogElement>(null),headingId=useId(),backdropDown=useRef(false);
- useEffect(()=>{
-  const d=dialog.current;
-  if(open&&d&&!d.open)d.showModal();
-  else if(!open&&d?.open)d.close();
- },[open]);
- return <dialog ref={dialog} className={"bgh-inspector-dialog "+className} aria-label={label} aria-labelledby={label?undefined:headingId} onClose={onClose} onPointerDown={event=>{const r=event.currentTarget.getBoundingClientRect();backdropDown.current=event.target===event.currentTarget&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom);}} onClick={event=>{const r=event.currentTarget.getBoundingClientRect();if(dismissOnBackdrop&&backdropDown.current&&event.target===event.currentTarget&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))event.currentTarget.close();backdropDown.current=false;}}>
+ const headingId=useId(),dialog=useControlledDialog(open,onClose,dismissOnBackdrop);
+ return <dialog {...dialog} className={"bgh-inspector-dialog "+className} aria-label={label} aria-labelledby={label?undefined:headingId}>
   {open&&<><header className={"bgh-inspector-header "+headerClassName}><h2 id={headingId}>{title}</h2>
-    <button type="button" className={"bgh-inspector-close "+closeClassName} aria-label={closeLabel} onClick={()=>dialog.current?.close()}>×</button>
+    <button type="button" className={"bgh-inspector-close "+closeClassName} aria-label={closeLabel} onClick={onClose}>×</button>
    </header>{children}</>}
  </dialog>;
 }

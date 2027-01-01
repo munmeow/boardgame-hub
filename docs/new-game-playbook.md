@@ -316,3 +316,13 @@ Tham khảo [hồ sơ Phase 8.0](the-last-moon-test-release.md) khi game có vai
 - Shared client: use `RoomEntry`, `WaitingRoom`, `LobbyReadyLeave`, `LobbyStartButton`, `useRoomConnection`, `ConnectionStatus`, `CommonDialog`, and semantic CSS in `ui/design-tokens.css`. Preserve game-specific visual themes through local overrides.
 - Shared server: new games MUST use `PersistentSeatRooms` and `registerSeatSocket`. `room-lifecycle-policy.mjs` centralizes member lookup, host authorization, public lobby filtering and connected host candidates. Abyss/SPL use compatibility adapters; their persisted formats and reconnect/host transfer timing remain unchanged. Do not create new legacy adapters.
 - Scaffold generates `packages/<game-id>/FRAMEWORK-INTEGRATION.md` as an opt-in checklist; it does not publish a game. Every online game must pass `scripts/qa/framework-compliance.mjs`; update the manifest and document any approved exception.
+
+
+## Framework V3.9–V4.5: match experience baseline
+
+- Reuse `ui/matchCopy.ts` for common EN/VI match labels. Do not translate server error codes or role identifiers on the wire; game-specific text remains in game adapters.
+- Use `useControlledDialog` with native dialogs (CommonDialog, MatchInfo, MatchActivityLog, MatchInspectorDialog). Escape and intentional backdrop clicks dismiss without confirming; do not dismiss on a drag started inside. Keep game-owned styles and information projections.
+- Use `canUseHostMatchAction` or `RematchControl` for online result actions. Only an identified, connected host without busy/paused/blocked state can initiate rematch. Server authorization and phase validation remain authoritative. View board remains available independently of rematch; do not compute winners or ranks in shared UI.
+- Use shared settings, visual-viewport responsive sizing, reduced-motion CSS, and the common sound gesture/volume pipeline. Game-specific prerecorded voice/ambience and server-owned phase timing are not replaced. Do not play a new sound or create another audio context outside user-approved controls.
+- Each online game must declare its match adapter in `docs/framework-compliance.json`. The fast regression gate checks shared host-action and turn-feedback imports as well as the previous lobby contract.
+- Browser smoke: `bash scripts/qa/match-framework-browser.sh` after local build/server dependencies and Playwright Chromium installation. CI builds against loopback endpoints and starts a temporary isolated server, then checks host exemption, guests' ready, start, board visibility and native dialog close behavior across the tested routes and two viewport sizes. This is not a full manual UX audit or a test of every possible game action, match result, reconnect or mobile device.

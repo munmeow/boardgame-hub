@@ -1,3 +1,4 @@
+import {canUseHostMatchAction} from "../../ui/matchActionPolicy";
 import {ConfirmButton} from '../../ui/CommonDialogs';
 import {useEffect,useState} from 'react';
 import './round-table.css';
@@ -83,7 +84,7 @@ export function MoonMatch({room,game:g,connection:c,locale,local=false,onTimerTa
  </>}</div>}
  {g.phase==='discussion'&&(local?<><h3>{t('Thảo luận','Discussion')} · {g.discussionReady??0}/{g.players.length}</h3>{button(t('Sẵn sàng bỏ phiếu','Ready to vote'),'readyDiscussion')}</>:<OnlineDiscussion room={room} game={g} connection={c} locale={locale} onReady={()=>act('readyDiscussion')}/>)}
  {vote&&(local?<>{g.ownVote!==null?<p>{t('Đã khóa phiếu','Vote sealed')}: {position(g.ownVote)}</p>:button(t('Xác nhận phiếu','Confirm vote'),'vote',{target:players[0]},players.length===1)}</>:<div className="moon-vote-status" data-sealed={g.ownVote!==null}>{g.ownVote!==null?<><strong>{t('Đã khóa phiếu','Vote sealed')}</strong><p>{t('Bạn đã bỏ phiếu cho ','You voted for ')}<b>{position(g.ownVote)}</b>.</p><small>{t('Đang chờ các người chơi khác. Phiếu được giữ kín đến cuối trận.','Waiting for the other players. Votes remain private until the result.')}</small></>:<><strong>{t('Chọn người bạn muốn loại','Choose a player to eliminate')}</strong><p>{t('Bạn có thể đổi lựa chọn trước khi xác nhận.','You can change your choice before confirming.')}</p>{button(t('Xác nhận phiếu','Confirm vote'),'vote',{target:players[0]},players.length===1)}</>}</div>)}
- {finished&&<div className="tlm-finished-actions"><MoonResults room={room} g={g} c={c} locale={locale} online={!local}/>{room.host===room.self&&<button disabled={disabled} onClick={()=>c.request('rematch')}>{t('Chơi lại','Rematch')}</button>}<ConfirmButton language={locale} disabled={disabled} title={t('Rời phòng?','Leave room?')} confirmLabel={t('Rời phòng','Leave')} onConfirm={()=>c.request('leave')}>{t('Rời phòng','Leave')}</ConfirmButton></div>}
+ {finished&&<div className="tlm-finished-actions"><MoonResults room={room} g={g} c={c} locale={locale} online={!local}/>{room.host===room.self&&<button disabled={!canUseHostMatchAction({hostId:room.host,selfId:room.self,connected:c.connected,busy:c.busy,paused:room.paused})} onClick={()=>c.request('rematch')}>{t('Chơi lại','Rematch')}</button>}<ConfirmButton language={locale} disabled={disabled} title={t('Rời phòng?','Leave room?')} confirmLabel={t('Rời phòng','Leave')} onConfirm={()=>c.request('leave')}>{t('Rời phòng','Leave')}</ConfirmButton></div>}
  </div></aside>
  {finished&&<MoonRecap g={g} locale={locale} online={!local}/>}
  </section>;

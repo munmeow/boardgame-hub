@@ -20,3 +20,13 @@ jobs:
       - run: npm run build -w @boardgame-hub/game-core
       - run: node scripts/qa/framework-compliance.mjs
       - run: bash scripts/qa/framework-gate.sh fast
+        env:
+          VITE_GAME_SERVER_URL: http://localhost:3001
+          VITE_GEMSTONE_SERVER_URL: http://localhost:3001
+      - name: Isolated six-game browser smoke
+        run: |
+          python3 -m venv "$RUNNER_TEMP/framework-venv"
+          source "$RUNNER_TEMP/framework-venv/bin/activate"
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+          bash scripts/qa/match-framework-browser.sh

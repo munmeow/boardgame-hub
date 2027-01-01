@@ -15,7 +15,9 @@ for(const key of ['protocol','sessionKey']){
  assert.equal(new Set(online.map(g=>g.onlineConfig[key])).size,online.length,'Duplicate '+key);
 }
 for(const id of ids){
- const item=manifest[id],source=read(item.lobby),backend=read(item.backend);
+ const item=manifest[id],source=read(item.lobby),backend=read(item.backend),match=read(item.match);
+ assert.ok(match.includes('canUseHostMatchAction')||match.includes('RematchControl'),id+': shared host match-action guard required');
+ assert.ok(match.includes('TurnNotice'),id+': shared turn notice required');
  for(const required of ['RoomEntry','WaitingRoom','LobbyReadyLeave','LobbyStartButton','lobbyPolicyFor']){
   assert.ok(source.includes(required),id+': missing shared '+required);
  }
@@ -32,4 +34,4 @@ for(const id of ids){
 }
 assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('lobbyReadiness'),'Shared backend must use core readiness policy');
 assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('room-lifecycle-policy.mjs'),'Shared backend must use lifecycle policy');
-console.log('Framework compliance: '+ids.length+' online games; shared transport, registry metadata and backend lifecycle policy; compatibility adapters explicitly tracked');
+console.log('Framework compliance: '+ids.length+' online games; shared transport, registry metadata, backend lifecycle and match-action policy; compatibility adapters explicitly tracked');

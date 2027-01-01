@@ -1,3 +1,4 @@
+import {canUseHostMatchAction} from "../ui/matchActionPolicy";
 import {ConfirmButton,RoomNotice} from '../ui/CommonDialogs';
 import {ConnectionStatus} from "./ConnectionStatus";
 import {isConnectionNotice} from "./connectionStatusModel";
@@ -85,7 +86,7 @@ function OnlineBoard({room,memberId,connected,busy,error,onRetry,onAction,onRest
       <ActionLog entries={room.log ?? []} open={logOpen} onOpenChange={setLogOpen}/>
       {((error&&!isConnectionNotice(error))||room.botError)&&<RoomNotice>{(isConnectionNotice(error)?"":error)||room.botError}</RoomNotice>}
     </aside></div>
-    {!animating&&state.phase!=='playing'&&state.phase!=='setup'&&<ScoreBoard key={state.round} state={state} previousTreasureCounts={room.previousTreasureCounts} hostControlsDisabled={!host||blocked} onNextRound={()=>onAction({type:'NEXT_ROUND'})} onRestart={onRematch} restartLabel="Rematch"/>}
+    {!animating&&state.phase!=='playing'&&state.phase!=='setup'&&<ScoreBoard key={state.round} state={state} previousTreasureCounts={room.previousTreasureCounts} hostControlsDisabled={!canUseHostMatchAction({hostId:room.hostId,selfId:memberId,connected,busy,blocked})} onNextRound={()=>onAction({type:'NEXT_ROUND'})} onRestart={onRematch} restartLabel="Rematch"/>}
   </main>;
 }
 

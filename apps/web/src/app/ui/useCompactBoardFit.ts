@@ -25,7 +25,8 @@ export function useCompactBoardFit(rootRef:RefObject<HTMLElement|null>,enabled:b
    const landscape=window.matchMedia(COMPACT_LANDSCAPE_QUERY).matches;
    if(window.innerWidth<=(options.portraitMaxWidth??760)&&!landscape){if(root.style.getPropertyValue(PROPERTIES[0]))root.style.removeProperty(PROPERTIES[0]);}
    else{
-    const top=board.getBoundingClientRect().top+window.scrollY;
+    // Use viewport coordinates, not document scroll position.
+    const top=Math.max(0,board.getBoundingClientRect().top-(window.visualViewport?.offsetTop??0));
     const viewportHeight=window.visualViewport?.height??window.innerHeight;
     const reserve=landscape?(options.landscapeBottomReserve??20):(options.desktopBottomReserve??94);
     const height=Math.floor((viewportHeight-top-reserve)/Math.max(1,options.rows));

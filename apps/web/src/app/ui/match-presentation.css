@@ -1,3 +1,4 @@
+@import './design-tokens.css';
 /* Opt-in match presentation primitives. Use :where to keep game themes
    authoritative; no selectors affect older games unless they opt in. */
 :where(.bgh-panel-trigger){
@@ -45,3 +46,9 @@
 
 /* Result overlay matches the established Mosaic and Rail modal layout. */
 :where(.bgh-results-overlay){position:fixed;inset:0;z-index:1200;background:#0c171cbb;display:grid;place-items:center;padding:12px}
+
+:where(.bgh-inspector-dialog){box-sizing:border-box}
+:where(.bgh-inspector-header h2,.bgh-score-breakdown>div>span){min-width:0;overflow-wrap:anywhere}
+:where(.bgh-results-overlay){box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+:where(.bgh-results-overlay>section){box-sizing:border-box;min-width:0;max-width:100%;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+:where(.bgh-resource-return-head){flex-wrap:wrap}

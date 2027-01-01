@@ -4,34 +4,40 @@
     "transport": "apps/web/src/app/online/PrivateRooms.tsx",
     "backend": "apps/server/src/rooms.mjs",
     "reason": "Compatibility adapter retains original wire protocol, snapshot schema and reconnect timing; membership, host authorization, public-list policy and readiness are shared.",
-    "backendAdapter": true
+    "backendAdapter": true,
+    "match": "apps/web/src/app/online/OnlineGame.tsx"
   },
   "salt-pepper-lime": {
     "lobby": "apps/web/src/app/games/salt-pepper-lime/OnlineSPL.tsx",
     "transport": "apps/web/src/app/games/salt-pepper-lime/OnlineSPL.tsx",
     "backend": "apps/server/src/spl-rooms.mjs",
     "reason": "Compatibility adapter retains original wire protocol, snapshot schema and reconnect timing; membership, host authorization, public-list policy and readiness are shared.",
-    "backendAdapter": true
+    "backendAdapter": true,
+    "match": "apps/web/src/app/games/salt-pepper-lime/OnlineSPL.tsx"
   },
   "rail-and-ticket": {
     "lobby": "apps/web/src/app/games/vietnam-rail/RailOnlineLobby.tsx",
     "transport": "apps/web/src/app/games/vietnam-rail/useRailOnline.ts",
-    "backend": "apps/server/src/rail-rooms.mjs"
+    "backend": "apps/server/src/rail-rooms.mjs",
+    "match": "apps/web/src/app/games/vietnam-rail/VietnamRail.tsx"
   },
   "mosaic": {
     "lobby": "apps/web/src/app/games/mosaic/MosaicOnlineLobby.tsx",
     "transport": "apps/web/src/app/games/mosaic/useMosaicOnline.ts",
-    "backend": "apps/server/src/mosaic-rooms.mjs"
+    "backend": "apps/server/src/mosaic-rooms.mjs",
+    "match": "apps/web/src/app/games/mosaic/Mosaic.tsx"
   },
   "astral-dominion": {
     "lobby": "apps/web/src/app/games/astral-dominion/GemstoneLobby.tsx",
     "transport": "apps/web/src/app/games/astral-dominion/useGemstoneOnline.ts",
-    "backend": "apps/server/src/gemstone-rooms.mjs"
+    "backend": "apps/server/src/gemstone-rooms.mjs",
+    "match": "apps/web/src/app/games/astral-dominion/AstralDominion.tsx"
   },
   "the-last-moon": {
     "lobby": "apps/web/src/app/games/the-last-moon/Lobby.tsx",
     "transport": "apps/web/src/app/games/the-last-moon/Lobby.tsx",
     "backend": "apps/server/src/the-last-moon-rooms.mjs",
-    "reason": "Role deck validation and AI persona controls are game-specific; shared readiness and leave/start controls still required."
+    "reason": "Role deck validation and AI persona controls are game-specific; shared readiness and leave/start controls still required.",
+    "match": "apps/web/src/app/games/the-last-moon/Match.tsx"
   }
 }

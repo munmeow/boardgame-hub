@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import "./match-presentation.css";
+import {matchCopy} from "./matchCopy";
+import {canUseHostMatchAction,type MatchActionState} from "./matchActionPolicy";
 
 type MatchResultsProps = {
   className: string;
@@ -33,10 +35,18 @@ export function ResultsActions({ className, onViewBoard, onPlayAgain, replayClas
 }) {
   return (
     <div className={className}>
-      <button onClick={onViewBoard}>{language==="vi"?"Xem bàn chơi":"View board"}</button>
-      <button className={replayClass} disabled={replayDisabled} onClick={onPlayAgain}>{language==="vi"?"Chơi lại":"Play again"}</button>
+      <button onClick={onViewBoard}>{matchCopy(language).viewBoard}</button>
+      <button className={replayClass} disabled={replayDisabled} onClick={onPlayAgain}>{matchCopy(language).playAgain}</button>
     </div>
   );
+}
+
+/** Online-only rematch; guests get an explicit waiting state. Never retries. */
+export function RematchControl({state,onRematch,language="en",className,label,waitingLabel}:{state:MatchActionState;onRematch:()=>void;language?:"en"|"vi";className?:string;label?:string;waitingLabel?:string}){
+ const t=matchCopy(language);
+ if(!state.selfId||state.hostId!==state.selfId)return <p role="status">{waitingLabel??t.waitHost}</p>;
+ const allowed=canUseHostMatchAction(state);
+ return <button type="button" className={className} disabled={!allowed} onClick={()=>{if(allowed)onRematch();}}>{label??t.rematch}</button>;
 }
 
 export function RankMark({rank}:{rank:number}){return <span className="bgh-result-rank" data-winner={rank===1} aria-label={"Rank "+rank}>#{rank}</span>}

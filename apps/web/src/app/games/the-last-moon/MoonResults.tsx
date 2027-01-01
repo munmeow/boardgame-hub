@@ -1,3 +1,4 @@
+import {canUseHostMatchAction} from "../../ui/matchActionPolicy";
 import {useEffect,useRef} from 'react';
 import {MatchResults,ResultsActions} from '../../ui/MatchResults';
 import type {MoonRoom,MoonView,useMoonConnection} from './Lobby';
@@ -20,7 +21,7 @@ export function MoonResults({room,g,c,locale,online=false}:{room:MoonRoom;g:Moon
   const role=g.finalRoles?.[i];
   return !role?[]:role==='werewolf'||role==='minion'?[t('Phe Ma sói','Werewolf team')]:role==='tanner'?[t('Thợ thuộc da','Tanner')]:[t('Phe Dân làng','Village team')];
  })));
- const canRematch=room.host===room.self&&c.connected&&!c.busy&&!room.paused;
+ const canRematch=canUseHostMatchAction({hostId:room.host,selfId:room.self,connected:c.connected,busy:c.busy,paused:room.paused});
  useEffect(()=>{const node=dialog.current;if(node&&!node.open)node.showModal();},[]);
  if(g.phase!=='finished')return null;
  return <><button ref={openButton} type="button" className="tlm-result-open" onClick={()=>{if(!dialog.current?.open)dialog.current?.showModal();}}>{t('Xem kết quả','View results')}</button>
