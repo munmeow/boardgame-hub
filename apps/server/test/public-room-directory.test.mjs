@@ -82,3 +82,5 @@ test('room settings are host-only, atomic, and reflected in public list across g
   }
  }finally{for(const store of stores)store.close();}
 });
+
+test('directory uses registered code length for each game',()=>{const result=publicRoomDirectory({mosaic:()=>[{code:'ABC123',seats:1},{code:'ABC12345',seats:1}]});assert.deepEqual(result.games[0].rooms.map(r=>r.code),['ABC12345']);});

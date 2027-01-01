@@ -108,6 +108,26 @@ test("viewer-safe projection and finished/tied results", () => {
 });
 `;
 
+function integrationGuide(id) {
+  return [
+    "# Framework integration checklist — " + id,
+    "",
+    "The scaffold is intentionally unpublished. Complete the following in order:",
+    "",
+    "- [ ] Approve original rules, scope (Local/Online/AI), assets and EN/VI How to Play.",
+    "- [ ] Replace sample engine; keep deterministic actions, player-safe views and results.",
+    "- [ ] Register the game in packages/game-core/src/registry.ts; keep routes stable.",
+    "- [ ] For Online: add onlineConfig (unique protocol, sessionKey, codeLength, server, directoryIcon, directoryTone).",
+    "- [ ] Build lobby with RoomEntry, WaitingRoom, lobbyPolicyFor, LobbyReadyLeave, LobbyStartButton and useRoomConnection.",
+    "- [ ] Implement authoritative backend with PersistentSeatRooms and registerSeatSocket; shared room policy; register public directory provider.",
+    "- [ ] Use shared typography, design-tokens.css, CommonDialog, RoomNotice and ConnectionStatus; do not duplicate controls.",
+    "- [ ] Add the online game to docs/framework-compliance.json; do not add a legacy exception for a new game.",
+    "- [ ] Complete docs/new-game-playbook.md stages and docs/templates/ evidence; run full QA when requested.",
+    "- [ ] Only enable launch routes after implementation and release approval.",
+    "",
+  ].join("\n");
+}
+
 function generate(id, displayName) {
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id ?? "") || id.length > 48) {
     throw new Error("Game ID must be 1–48 lowercase kebab-case characters, starting with a letter");
@@ -155,6 +175,7 @@ function generate(id, displayName) {
       "package.json": JSON.stringify(manifest, null, 2) + "\n",
       "tsconfig.json": JSON.stringify(tsconfig, null, 2) + "\n",
       "src/index.ts": engine(name, id), "test/contract.test.mjs": contractTest,
+      "FRAMEWORK-INTEGRATION.md": integrationGuide(id),
     })) writeFileSync(join(target, path), content, { flag: "wx" });
   } catch (err) {
     throw new Error(`Unable to finish packages/${id}: ${err.message}. Inspect the new directory before retrying.`);

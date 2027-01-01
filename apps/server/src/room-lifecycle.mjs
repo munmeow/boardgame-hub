@@ -1,3 +1,4 @@
+import {seatFields, roomMember, assertRoomHost, nextConnectedHost, publicLobbyRooms} from './room-lifecycle-policy.mjs';
 import {lobbyReadiness} from '../../../packages/game-core/dist/index.js';
 import {applyRoomSettings} from './room-settings.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -66,9 +67,7 @@ export class PersistentSeatRooms {
   delete(code) { this.rooms.delete(code); this.snapshots?.delete(code); }
   close() { this.snapshots?.close(); }
   listPublic() {
-    return [...this.rooms.values()]
-      .filter(room=>room.visibility==='public'&&!room.game&&room.members.length<this.capacity&&room.members.some(member=>!member.bot&&member.socket))
-      .map(room=>({code:room.code,seats:room.members.length,...(room.roomName?{name:room.roomName}:{})}));
+    return publicLobbyRooms(this.rooms.values(),this.capacity,seatFields);
   }
   get(code) {
     const room=this.rooms.get(normalizeRoomCode(code));
@@ -76,9 +75,7 @@ export class PersistentSeatRooms {
     return room;
   }
   member(room,socket) {
-    const member=room.members.find(m=>!m.bot&&m.socket===socket);
-    if(!member) throw Error('Not a room member');
-    return member;
+    return roomMember(room,socket,seatFields);
   }
   // A decision clock differs from the disconnected-seat grace period.
   // Keep the same deadline throughout an active seat's multi-step turn.
@@ -109,7 +106,7 @@ export class PersistentSeatRooms {
     if(this.rooms.has(room.code)) this.save(room);
   }
   settings(room,member,data) { this.host(room,member);if(room.game)throw Error('Match started');applyRoomSettings(room,data);this.touch(room); }
-  host(room,member) { if(room.host!==member.id) throw Error('Host only'); }
+  host(room,member) { assertRoomHost(room,member,seatFields); }
   create(name,socket,visibility='private',turnSeconds) {
     validateRoomVisibility(visibility);
     const limit=validateTurnSeconds(turnSeconds);
@@ -136,7 +133,7 @@ export class PersistentSeatRooms {
   transfer(room,now=this.now()) {
     const host=room.members.find(m=>m.id===room.host);
     if(host&&!this.takeover(host,now)) return false;
-    const next=room.members.find(m=>!m.bot&&!m.left&&m.socket);
+    const next=nextConnectedHost(room,seatFields);
     if(!next||next.id===room.host) return false;
     room.host=next.id;
     return true;

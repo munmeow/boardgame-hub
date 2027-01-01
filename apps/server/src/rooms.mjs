@@ -1,3 +1,4 @@
+import {abyssFields, roomMember, assertRoomHost, nextConnectedHost, publicLobbyRooms} from './room-lifecycle-policy.mjs';
 import {lobbyReadiness} from '../../../packages/game-core/dist/index.js';
 import {applyRoomSettings} from './room-settings.mjs';
 import {systemClock, validatePlayerName, validateTurnSeconds} from './room-lifecycle.mjs';
@@ -70,18 +71,15 @@ export class Rooms {
   }
 
   get(code) { const room=this.rooms.get(codeOf(code)); if(!room) fail('Room not found'); return room; }
-  member(room, socketId) { const member=room.members.find(m=>m.socketId===socketId); if(!member) fail('Not a room member'); return member; }
-  host(room, socketId) {const member=this.member(room,socketId); if(member.id!==room.hostId) fail('Host only'); return member;}
+  member(room, socketId) { return roomMember(room,socketId,abyssFields); }
+  host(room, socketId) {const member=this.member(room,socketId); assertRoomHost(room,member,abyssFields); return member;}
   touch(room) {room.updatedAt=this.now(); room.version++;}
   view(room) {return {code:room.code, hostId:room.hostId, version:room.version, members:room.members.map(({id,name,ready,socketId,playerId,isBot,difficulty})=>({id,name,ready,connected:!!socketId||!!isBot,playerId,isBot:!!isBot,difficulty})), state:publicState(room.state), visibility:room.visibility||'private', roomName:room.roomName||'', turnSeconds:room.turnSeconds??this.turnMs/1000, turnDeadline:room.turnDeadline??null, takeoverPlayerId:room.takeoverPlayerId??null, log:room.log??[], previousTreasureCounts:room.previousTreasureCounts||{}, animation:room.animation||null, availableAt:room.availableAt||0, serverNow:this.now(), botError:room.botFailure?.version===room.version&&room.botFailure.attempts>=2?"Bot calculation failed twice. Return to lobby to restart the match.":null};}
   add(room, socketId, name) { const member={id:randomBytes(12).toString('hex'),token:randomBytes(32).toString('hex'),name:nameOf(name),socketId,ready:false,playerId:null}; room.members.push(member); this.touch(room); return member; }
   ensureFree(socketId) {for(const room of this.rooms.values()) if(room.members.some(m=>m.socketId===socketId)) fail('Already in a room');}
   create(socketId,name,visibility='private',turnSeconds) {const limit=validateTurnSeconds(turnSeconds);this.ensureFree(socketId); nameOf(name); if(this.rooms.size>=this.maxRooms) fail('Room limit reached'); let code; do {code=randomBytes(4).toString('hex').slice(0,6).toUpperCase();} while(this.rooms.has(code)); const room={code,turnSeconds:limit,hostId:null,members:[],state:null,version:0,updatedAt:this.now(),visibility:visibility==='public'?'public':'private'}; const member=this.add(room,socketId,name); room.hostId=member.id; this.rooms.set(code,room); return {room,member};}
   publicRooms() {
-    return Array.from(this.rooms.values())
-      .filter(room => room.visibility === 'public' && !room.state && room.members.length < 6 && room.members.some(member => member.socketId))
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .map(({ code, members, roomName }) => ({ code, seats: members.length, ...(roomName?{name:roomName}:{}) }));
+    return publicLobbyRooms(this.rooms.values(),6,abyssFields,(a,b)=>b.updatedAt-a.updatedAt);
   }
 
   join(socketId,code,name) {this.ensureFree(socketId); const room=this.get(code); if(room.state) fail('Game already started'); if(room.members.length>=6) fail('Room full'); return {room,member:this.add(room,socketId,name)};}
@@ -99,7 +97,7 @@ export class Rooms {
     this.touch(room);
     return {room,target};
   }
-  leave(socketId,code) {const room=this.get(code),member=this.member(room,socketId);if(room.state) fail('Game already started');room.members=room.members.filter(m=>m.id!==member.id);if(!room.members.some(m=>!m.isBot)){this.rooms.delete(room.code);return null;}if(room.hostId===member.id) room.hostId=(room.members.find(m=>m.socketId)||room.members.find(m=>!m.isBot)).id;this.touch(room);return room;}
+  leave(socketId,code) {const room=this.get(code),member=this.member(room,socketId);if(room.state) fail('Game already started');room.members=room.members.filter(m=>m.id!==member.id);if(!room.members.some(m=>!m.isBot)){this.rooms.delete(room.code);return null;}if(room.hostId===member.id) room.hostId=(nextConnectedHost(room,abyssFields)||room.members.find(m=>!m.isBot)).id;this.touch(room);return room;}
   resetLobby(socketId,code) {const room=this.get(code);this.host(room,socketId);if(!room.state) fail('Game not started');room.state=null;room.animation=null;room.availableAt=0;room.previousTreasureCounts={};room.history=[];room.log=[];this.updateTurnClock(room);for(const m of room.members){m.playerId=null;m.ready=!!m.isBot;}this.touch(room);return room;}
   rematch(socketId, code) {
     const room = this.get(code);
@@ -190,7 +188,7 @@ export class Rooms {
     if(action?.type==='ROLL_DICE'&&!action.dice) action=cleanAction(action);
     return this.commit(room,action);
   }
-  disconnect(socketId) {const changed=[]; for(const room of this.rooms.values()){const member=room.members.find(m=>m.socketId===socketId); if(!member) continue; member.socketId=null; member.disconnectedAt=this.now(); if(!room.state) member.ready=false; if(room.hostId===member.id){const next=room.members.find(m=>m.socketId); if(next) room.hostId=next.id;} if (!room.members.some(m => m.socketId)) room.turnDeadline = null; this.touch(room); changed.push(room);} return changed;}
+  disconnect(socketId) {const changed=[]; for(const room of this.rooms.values()){const member=room.members.find(m=>m.socketId===socketId); if(!member) continue; member.socketId=null; member.disconnectedAt=this.now(); if(!room.state) member.ready=false; if(room.hostId===member.id){const next=nextConnectedHost(room,abyssFields); if(next) room.hostId=next.id;} if (!room.members.some(m => m.socketId)) room.turnDeadline = null; this.touch(room); changed.push(room);} return changed;}
   sweep(now=this.now()) {
     for (const [code, room] of this.rooms) {
       const expiry = room.state ? this.matchExpiryMs : this.expiryMs;

@@ -1,4 +1,4 @@
-import type {GameId} from '@boardgame-hub/game-core';
+import {getOnlineConfig,type GameId} from '@boardgame-hub/game-core';
 import {readNickname} from '../PlayerProfile';
 const KEY='bgh-public-room-intent';
 import {GAME_ROOM_PROTOCOL,roomSessionKey} from './roomProtocol';
@@ -25,7 +25,7 @@ export function savedRoomCode(gameId:GameId):string|null{
  try{
   const session=JSON.parse(sessionStorage.getItem(sessionKey(gameId))||'null');
   const code=session?.code;
-  const length=gameId==='abyss-relay'||gameId==='the-last-moon'?6:8;
+  const length=getOnlineConfig(gameId)?.codeLength;
   return typeof code==='string'&&code.length===length&&/^[A-F0-9]+$/.test(code)&&typeof session.token==='string'&&session.token.length>0&&(typeof session.id==='string'||typeof session.memberId==='string')?code:null;
  }catch{return null}
 }

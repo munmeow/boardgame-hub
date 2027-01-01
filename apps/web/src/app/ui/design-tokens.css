@@ -1,0 +1,14 @@
+/* Shared semantic values; game-specific --lobby-* overrides remain supported. */
+:root {
+ --bgh-surface: #102333;
+ --bgh-surface-inset: #0b1b2a;
+ --bgh-surface-control: #1b3448;
+ --bgh-border: #284456;
+ --bgh-border-control: #355164;
+ --bgh-text: #e5edf6;
+ --bgh-text-muted: #a8bdcd;
+ --bgh-focus: #67e8f9;
+ --bgh-radius-panel: 16px;
+ --bgh-radius-control: 9px;
+ --bgh-control-height: 44px;
+}

@@ -308,3 +308,11 @@ Bài học áp dụng cho game mới:
 ## Bài học bàn giao từ The Last Moon
 
 Tham khảo [hồ sơ Phase 8.0](the-last-moon-test-release.md) khi game có vai trò bí mật, nhiều người quyết định cùng lúc hoặc chuyền thiết bị. Kiểm tra cả dữ liệu mỗi ghế nhận được lẫn sự kiện mà các ghế khác có thể quan sát. Với pha có đồng hồ, ngắt kết nối giữa pha và đo thời gian còn lại khi trở lại. Tách ba loại bằng chứng gồm ván chạy bằng engine, ván qua socket cô lập và trải nghiệm thật trên trình duyệt. Ghi rõ vòng đời phòng trên server trước khi hứa khôi phục sau khi khởi động lại.
+
+
+## Framework V3 — shared infrastructure (V3.4–V3.8)
+
+- Online registration: `onlineConfig` in `packages/game-core/src/registry.ts` is the source of truth for protocol, storage key, room-code length, server selection and directory decoration. Keep existing keys/routes stable; register the public directory provider explicitly. Hub tool visibility is not equivalent to online availability.
+- Shared client: use `RoomEntry`, `WaitingRoom`, `LobbyReadyLeave`, `LobbyStartButton`, `useRoomConnection`, `ConnectionStatus`, `CommonDialog`, and semantic CSS in `ui/design-tokens.css`. Preserve game-specific visual themes through local overrides.
+- Shared server: new games MUST use `PersistentSeatRooms` and `registerSeatSocket`. `room-lifecycle-policy.mjs` centralizes member lookup, host authorization, public lobby filtering and connected host candidates. Abyss/SPL use compatibility adapters; their persisted formats and reconnect/host transfer timing remain unchanged. Do not create new legacy adapters.
+- Scaffold generates `packages/<game-id>/FRAMEWORK-INTEGRATION.md` as an opt-in checklist; it does not publish a game. Every online game must pass `scripts/qa/framework-compliance.mjs`; update the manifest and document any approved exception.

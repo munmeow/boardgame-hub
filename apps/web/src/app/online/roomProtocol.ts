@@ -1,7 +1,7 @@
-import type {GameId} from '@boardgame-hub/game-core';
-export type Protocol='abyss'|'spl'|'rail'|'mosaic'|'gemstone'|'the-last-moon';
-export const GAME_ROOM_PROTOCOL:Record<GameId,Protocol>={'abyss-relay':'abyss','salt-pepper-lime':'spl','rail-and-ticket':'rail',mosaic:'mosaic','astral-dominion':'gemstone','the-last-moon':'the-last-moon'};
-export const roomSessionKey=(protocol:Protocol)=>protocol==='abyss'?'bgh-room-session':protocol==='spl'?'bgh-spl-online-session':protocol+'-online-session';
+import {GAMES,type GameId,type GameDefinition} from '@boardgame-hub/game-core';
+export type Protocol=string;
+export const GAME_ROOM_PROTOCOL=Object.fromEntries((GAMES as readonly GameDefinition[]).filter(game=>game.onlineConfig).map(game=>[game.id,game.onlineConfig!.protocol])) as Record<GameId,Protocol>;
+export const roomSessionKey=(protocol:Protocol)=>(GAMES as readonly GameDefinition[]).find(game=>game.onlineConfig?.protocol===protocol)?.onlineConfig?.sessionKey??protocol+'-online-session';
 export const roomNamespace=(protocol:Protocol)=>protocol==='abyss'?'':'/'+protocol;
 export const roomEvent=(protocol:Protocol,kind:string)=>protocol==='abyss'?(kind==='action'?'game:action':'room:'+kind):protocol==='spl'?(kind==='action'?'spl:act':'spl:'+kind):protocol+':'+kind;
 export function roomPayload(protocol:Protocol,kind:string,data:object):object{

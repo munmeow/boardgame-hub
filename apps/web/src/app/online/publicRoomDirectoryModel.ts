@@ -1,4 +1,4 @@
-import {GAMES,type GameId} from '@boardgame-hub/game-core';
+import {GAMES,getOnlineConfig,type GameId} from '@boardgame-hub/game-core';
 export type DirectoryRoom={gameId:GameId;code:string;name?:string;seats:number;maxSeats:number};
 export type DirectorySource={base:string;gameIds:GameId[]};
 export type DirectoryGame={gameId:GameId;rooms:DirectoryRoom[]};
@@ -7,7 +7,9 @@ const normalized=(url:string)=>url.trim().replace(/\/+$/,'');
 export function directorySources(main:string,gemstone:string):DirectorySource[]{
  const groups=new Map<string,GameId[]>();
  for(const game of GAMES){
-  const base=normalized(game.id==='astral-dominion'?gemstone:main);
+  const config=getOnlineConfig(game.id);
+  if(!config)continue;
+  const base=normalized(config.server==='gemstone'?gemstone:main);
   if(!game.onlineRoute||!base)continue;
   const ids=groups.get(base)??[];ids.push(game.id);groups.set(base,ids);
  }
@@ -17,12 +19,13 @@ export function parseDirectory(raw:unknown,allowed:readonly GameId[]):DirectoryG
  if(!raw||typeof raw!=='object'||!('games' in raw)||!Array.isArray(raw.games))throw Error('Invalid room directory');
  const games:DirectoryGame[]=[];
  for(const game of GAMES){
-  if(!allowed.includes(game.id))continue;
+  const config=getOnlineConfig(game.id);
+  if(!config||!allowed.includes(game.id))continue;
   const group=raw.games.find((g:unknown)=>!!g&&typeof g==='object'&&'gameId' in g&&g.gameId===game.id);
   if(!group||!Array.isArray(group.rooms))continue;
   const seen=new Set<string>(),rooms:DirectoryRoom[]=[];
   for(const row of group.rooms){
-   if(!row||typeof row!=='object'||typeof row.code!=='string'||!(/^(?:[A-F0-9]{6}|[A-F0-9]{8})$/.test(row.code))||seen.has(row.code)||!Number.isInteger(row.seats)||row.seats<1||row.seats>=game.maxPlayers||row.maxSeats!==game.maxPlayers)continue;
+   if(!row||typeof row!=='object'||typeof row.code!=='string'||row.code.length!==config.codeLength||!/^[A-F0-9]+$/.test(row.code)||seen.has(row.code)||!Number.isInteger(row.seats)||row.seats<1||row.seats>=game.maxPlayers||row.maxSeats!==game.maxPlayers)continue;
    seen.add(row.code);rooms.push({gameId:game.id,code:row.code,seats:row.seats,maxSeats:game.maxPlayers,...(typeof row.name==='string'&&row.name.length<=40&&row.name.trim()?{name:row.name.trim()}:{})});
   }
   games.push({gameId:game.id,rooms});

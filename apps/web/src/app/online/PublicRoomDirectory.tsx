@@ -1,13 +1,11 @@
 import {useEffect,useState} from 'react';
-import {GAMES,type GameId} from '@boardgame-hub/game-core';
+import {GAMES,getOnlineConfig,type GameId} from '@boardgame-hub/game-core';
 import {ConnectionStatus} from './ConnectionStatus';
 import {directoryRoomRoute} from './publicRoomDirectoryModel';
 import {clearPublicRoomJoin,rememberPublicRoomJoin,savedRoomCode} from './publicRoomJoinIntent';
 import type {usePublicRoomDirectory} from './usePublicRoomDirectory';
 import './public-room-directory.css';
 
-const icons:Record<GameId,string>={'abyss-relay':'◆','salt-pepper-lime':'◇','rail-and-ticket':'▰',mosaic:'▦','astral-dominion':'✧','the-last-moon':'☾'};
-const tones:Record<GameId,string>={'abyss-relay':'#67e8f9','salt-pepper-lime':'#a3e635','rail-and-ticket':'#fbbf24',mosaic:'#60a5fa','astral-dominion':'#c4b5fd','the-last-moon':'#e5c78f'};
 type Directory=ReturnType<typeof usePublicRoomDirectory>;
 export function PublicRoomDirectory({directory}:{directory:Directory}){
  const [filter,setFilter]=useState<'all'|GameId>('all');
@@ -35,8 +33,9 @@ export function PublicRoomDirectory({directory}:{directory:Directory}){
    <div className="bgh-directory-list">{shown.map(room=>{
     const game=GAMES.find(g=>g.id===room.gameId)!;
     const route=directoryRoomRoute(room);
+    const config=getOnlineConfig(room.gameId);
     return <article className="bgh-directory-room" key={room.gameId+':'+room.code}>
-     <span className="bgh-directory-icon" style={{color:tones[room.gameId]}} aria-hidden="true">{icons[room.gameId]}</span>
+     <span className="bgh-directory-icon" style={{color:config?.directoryTone}} aria-hidden="true">{config?.directoryIcon??'◇'}</span>
      <div className="bgh-directory-info"><strong>{room.name||game.name}</strong><span className="bgh-directory-code">{room.name?game.name+' · ':''}{room.code}</span></div>
      <div className="bgh-directory-occupancy"><span>{room.seats}/{room.maxSeats} players</span><div className="bgh-directory-seats" aria-hidden="true">{Array.from({length:room.maxSeats},(_,i)=><i key={i} data-filled={i<room.seats}/>)}</div></div>
      <a className="bgh-directory-join" href={route} onClick={event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){const saved=savedRoomCode(room.gameId);if(saved&&saved!==room.code){event.preventDefault();setJoinNotice('You have a saved room in '+game.name+'. Reconnect and leave that room before joining another.');return;}rememberPublicRoomJoin(room.gameId,route,room.code);}}}>Join room</a>

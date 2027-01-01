@@ -15,3 +15,5 @@ describe('public directory',()=>{
   expect(data.flatMap(game=>game.rooms).map(directoryRoomRoute)).toEqual(['#/rooms/ABC123','#/games/the-last-moon/online/ABC123']);
  });
 });
+
+it('rejects codes of the wrong registered length',()=>{expect(parseDirectory({games:[{gameId:'mosaic',rooms:[{code:'ABC123',seats:1,maxSeats:4},{code:'ABC12345',seats:1,maxSeats:4}]}]},['mosaic'])[0].rooms.map(r=>r.code)).toEqual(['ABC12345']);});

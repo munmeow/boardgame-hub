@@ -35,3 +35,11 @@ For player inspection, last-action highlights, resource-return progress, score b
 5. When QA is requested, run framework, adapter, engine and browser checks on a Preview branch. Record actual frontend/backend deployments and SHA separately from QA in the progress and test-release docs. Do not choose a production backend for new-game QA.
 
 See the [Framework V2 roadmap](framework-roadmap.md) for the release gates.
+
+
+## Framework V3 — shared infrastructure (V3.4–V3.8)
+
+- Online registration: `onlineConfig` in `packages/game-core/src/registry.ts` is the source of truth for protocol, storage key, room-code length, server selection and directory decoration. Keep existing keys/routes stable; register the public directory provider explicitly. Hub tool visibility is not equivalent to online availability.
+- Shared client: use `RoomEntry`, `WaitingRoom`, `LobbyReadyLeave`, `LobbyStartButton`, `useRoomConnection`, `ConnectionStatus`, `CommonDialog`, and semantic CSS in `ui/design-tokens.css`. Preserve game-specific visual themes through local overrides.
+- Shared server: new games MUST use `PersistentSeatRooms` and `registerSeatSocket`. `room-lifecycle-policy.mjs` centralizes member lookup, host authorization, public lobby filtering and connected host candidates. Abyss/SPL use compatibility adapters; their persisted formats and reconnect/host transfer timing remain unchanged. Do not create new legacy adapters.
+- Scaffold generates `packages/<game-id>/FRAMEWORK-INTEGRATION.md` as an opt-in checklist; it does not publish a game. Every online game must pass `scripts/qa/framework-compliance.mjs`; update the manifest and document any approved exception.

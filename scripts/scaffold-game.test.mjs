@@ -27,6 +27,8 @@ test("creates an opt-in workspace with typed source and deterministic contract t
   assert.ok(read("src/index.ts").includes(JSON.stringify('Đua "xúc xắc"')));
   assert.match(read("src/index.ts"), /satisfies GameDefinition/);
   assert.match(read("test/contract.test.mjs"), /unknown player/i);
+  assert.match(read("FRAMEWORK-INTEGRATION.md"), /PersistentSeatRooms/);
+  assert.match(read("FRAMEWORK-INTEGRATION.md"), /onlineConfig/);
   assert.equal(run("dice-starter").status, 1);
   assert.ok(read("src/index.ts").includes('Đua'));
 });
