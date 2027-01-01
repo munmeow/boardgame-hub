@@ -32,7 +32,7 @@ with sync_playwright() as p:
                 host.get_by_role("button", name="Create room", exact=True).click(timeout=20000)
                 lobby = host.locator(".bgh-room-waiting")
                 expect(lobby).to_be_visible(timeout=20000)
-                code = lobby.locator(".bgh-room-top h2").inner_text()
+                code = lobby.locator(".bgh-room-top > div:first-child > h2").inner_text().strip()
                 start = lobby.get_by_role("button", name="Start match", exact=True)
                 expect(start).to_be_disabled()
                 expect(lobby.get_by_role("button", name="Ready", exact=True)).to_have_count(0)
