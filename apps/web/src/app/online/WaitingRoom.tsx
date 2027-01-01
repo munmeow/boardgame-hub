@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import {InviteDialog} from "./InviteDialog";
 import type { Visibility } from "./RoomEntry";
 
 export type WaitingPlayer = {
@@ -28,31 +29,15 @@ type WaitingRoomProps = {
   children: ReactNode;
 };
 
-export function WaitingRoom({ language = "en", code, visibility, roomName, onSettings, settingsDisabled, invitePath, maxSeats, players, hideEmptyNotice, turnSeconds, children }: WaitingRoomProps) {
+export function WaitingRoom({ language = "en", code, visibility, roomName, onSettings, settingsDisabled, invitePath, maxSeats, players, turnSeconds, children }: WaitingRoomProps) {
   const vi = language === "vi";
-  // Scope feedback to this room, including when joining another room without remounting the page.
-  const [feedback, setFeedback] = useState<{ path: string; text: string }>();
-  const notice = feedback?.path === invitePath ? feedback.text : "";
-
-  async function copyInvite() {
-    const link = new URL(window.location.href);
-    link.hash = invitePath;
-    try {
-      await navigator.clipboard.writeText(link.href);
-      setFeedback({ path: invitePath, text: vi ? "Đã sao chép lời mời" : "Invite copied" });
-    } catch {
-      setFeedback({ path: invitePath, text: (vi ? "Chia sẻ mã phòng: " : "Share room code: ") + code });
-    }
-  }
-
   return (
     <section className="bgh-room-card bgh-room-waiting">
       <div className="bgh-room-top">
         <div><small>{visibility === "public" ? (vi ? "PHÒNG CÔNG KHAI" : "PUBLIC ROOM") : (vi ? "PHÒNG RIÊNG" : "PRIVATE ROOM")}</small><h2>{roomName||code}</h2>{roomName&&<small>{code}</small>}</div>
-        <button onClick={() => void copyInvite()}>{vi ? "Sao chép lời mời" : "Copy invite"}</button>
+        <InviteDialog key={invitePath} code={code} path={invitePath} language={language}/>
       </div>
       {onSettings&&<RoomSettings key={code+':'+(roomName||'')+':'+visibility} name={roomName||''} visibility={visibility||'private'} disabled={!!settingsDisabled} vi={vi} onSave={onSettings}/>}
-      {(!hideEmptyNotice || notice) && <p role="status">{notice}</p>}
       {turnSeconds!==undefined&&<small>{vi?"Giới hạn lượt: ":"Turn time: "}{turnSeconds===0?(vi?"Không giới hạn":"Unlimited"):(vi?turnSeconds+" giây":turnSeconds+" seconds")}</small>}
       <h3>{vi ? "Người chơi" : "Players"} · {players.length}/{maxSeats}</h3>
       <div className="bgh-room-members">

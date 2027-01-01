@@ -1,3 +1,4 @@
+import {RoomNotice} from '../ui/CommonDialogs';
 import type {ReactNode} from "react";
 import "./rooms.css";
 
@@ -23,7 +24,7 @@ export function OnlineLobbyFrame({gameName,themeClass,language="en",status,actio
    </div>{actions&&<div className="bgh-room-heading-actions">{actions}</div>}</div>
    {status}
   </header>
-  {error&&<p role="alert" className="bgh-room-error">{error}</p>}
+  {error&&<RoomNotice>{error}</RoomNotice>}
   {children}
  </main>;
 }

@@ -1,3 +1,4 @@
+import {ConfirmButton} from '../../ui/CommonDialogs';
 import {ConnectionStatus} from "../../online/ConnectionStatus";
 import {isConnectionNotice} from "../../online/connectionStatusModel";
 import {OnlineLobbyFrame} from "../../online/OnlineLobbyFrame";
@@ -19,6 +20,6 @@ export function MosaicOnlineLobby({net}:{net:ReturnType<typeof useMosaicOnline>}
    id:m.id,name:m.name,isHost:m.id===room.host,isBot:m.bot,self:m.id===me?.id,connected:m.connected,ready:m.ready||m.id===room.host,
    role:m.bot?(m.level?m.level[0].toUpperCase()+m.level.slice(1)+" Bot":"Bot"):m.id===room.host?"Host":"Player",
    actions:host&&(m.bot||(!m.connected&&m.takeover))&&<button disabled={disabled} onClick={()=>request("remove",{id:m.id})}>Remove</button>,
- }))}><div className="bgh-room-actions">{!host&&<button disabled={disabled||!me} onClick={()=>request("ready",{ready:!me?.ready})}>{me?.ready?"Not ready":"Ready"}</button>}<button disabled={disabled} onClick={()=>request("leave")}>Leave room</button></div>{host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={level} onChange={e=>setLevel(e.target.value as Difficulty)}>{difficulties.map(l=><option key={l} value={l}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button disabled={disabled||room.members.length>=4} onClick={()=>request("bot",{level})}>Add bot</button></div><button disabled={disabled||!canStart} onClick={()=>request("start")}>Start match</button></>}</WaitingRoom>}</OnlineLobbyFrame>
+ }))}><div className="bgh-room-actions">{!host&&<button disabled={disabled||!me} onClick={()=>request("ready",{ready:!me?.ready})}>{me?.ready?"Not ready":"Ready"}</button>}<ConfirmButton disabled={disabled} title="Leave room?" description="You will leave your current seat." confirmLabel="Leave room" onConfirm={()=>request("leave")}>Leave room</ConfirmButton></div>{host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={level} onChange={e=>setLevel(e.target.value as Difficulty)}>{difficulties.map(l=><option key={l} value={l}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button disabled={disabled||room.members.length>=4} onClick={()=>request("bot",{level})}>Add bot</button></div><button disabled={disabled||!canStart} onClick={()=>request("start")}>Start match</button></>}</WaitingRoom>}</OnlineLobbyFrame>
 }
 

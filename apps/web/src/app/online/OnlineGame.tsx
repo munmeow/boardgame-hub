@@ -1,3 +1,4 @@
+import {ConfirmButton,RoomNotice} from '../ui/CommonDialogs';
 import {ConnectionStatus} from "./ConnectionStatus";
 import {isConnectionNotice} from "./connectionStatusModel";
 import {MatchInfo,TurnNotice} from "../ui/MatchExperience";
@@ -74,7 +75,7 @@ function OnlineBoard({room,memberId,connected,busy,error,onRetry,onAction,onRest
   const takenOver=room.takeoverPlayerId===current?.id;
   const dice=a?.kind==='roll'&&animating?a.dice:state.diceResult;
   return <main className={`dsa-game dsa-game--vertical ${state.phase!=='playing'?'dsa-summary-active':''}`}>
-    <header className="dsa-header"><div><h1>Abyss Relay</h1><p>Room {room.code} · Dive {state.round}/3 · Online</p></div><div className="bgh-inline-match-tools">{connected&&<ConnectionStatus connected error={error}/>}<MatchInfo players={abyssPublicPlayers(displayState(room.state))} events={(room.log??[]).slice().reverse().map(e=>({id:e.version,player:e.player,text:describeActionEntry(e)+(e.automated?" (bot)":"")}))}/>{host&&<button disabled={blocked} onClick={onRestart}>Back to lobby</button>}</div></header>
+    <header className="dsa-header"><div><h1>Abyss Relay</h1><p>Room {room.code} · Dive {state.round}/3 · Online</p></div><div className="bgh-inline-match-tools">{connected&&<ConnectionStatus connected error={error}/>}<MatchInfo players={abyssPublicPlayers(displayState(room.state))} events={(room.log??[]).slice().reverse().map(e=>({id:e.version,player:e.player,text:describeActionEntry(e)+(e.automated?" (bot)":"")}))}/>{host&&<ConfirmButton disabled={blocked} title="Return everyone to the lobby?" description="The current match will end." confirmLabel="Return to lobby" onConfirm={onRestart}>Back to lobby</ConfirmButton>}</div></header>
     {!connected&&<ConnectionStatus connected={connected} restoring busy={busy} error={error} onRetry={onRetry}/>}
     <div className="dsa-game-layout"><div className="dsa-main-board"><div className="dsa-table-layout"><PlayerPanel state={state} side="left"/><div className="dsa-table-center"><GameBoard state={state} animation={animation}/></div><PlayerPanel state={state} side="right"/></div></div>
     <aside className="dsa-sidebar"><OxygenMeter oxygen={state.oxygen}/>{state.lastTurn&&state.phase==='playing'&&<div className="dsa-warning">Oxygen depleted. Final turn.</div>}
@@ -82,7 +83,7 @@ function OnlineBoard({room,memberId,connected,busy,error,onRetry,onAction,onRest
       {(state.turnStage!=='breathe'||animating)&&<DiceRoller rolling={phase==='rolling'} moving={phase==='moving'} turning={phase==='turning'} rollDuration={a?.kind==='roll'?a.rollDuration:900} result={phase==='rolling'?null:dice} cargoCount={a?.kind==='roll'&&animating?a.cargoCount:current?.cargo.length??0}/>}
       {blocked?<p role="status">{!connected?'Reconnecting…':animating?'Playing animation…':'Waiting for server…'}</p>:takenOver?<p role="status">Bot is finishing this turn.</p>:yourTurn?<ActionPanel state={state} isBot={false} isRolling={false} onAction={onAction}/>:<p role="status">{member?.isBot?'Bot is thinking…':member?.connected?'Waiting for player…':'Player disconnected. Waiting for reconnect or bot takeover…'}</p>}</div>}
       <ActionLog entries={room.log ?? []} open={logOpen} onOpenChange={setLogOpen}/>
-      {((error&&!isConnectionNotice(error))||room.botError)&&<p role="alert" className="dsa-error">{(isConnectionNotice(error)?"":error)||room.botError}</p>}
+      {((error&&!isConnectionNotice(error))||room.botError)&&<RoomNotice>{(isConnectionNotice(error)?"":error)||room.botError}</RoomNotice>}
     </aside></div>
     {!animating&&state.phase!=='playing'&&state.phase!=='setup'&&<ScoreBoard key={state.round} state={state} previousTreasureCounts={room.previousTreasureCounts} hostControlsDisabled={!host||blocked} onNextRound={()=>onAction({type:'NEXT_ROUND'})} onRestart={onRematch} restartLabel="Rematch"/>}
   </main>;

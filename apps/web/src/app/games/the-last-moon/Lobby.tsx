@@ -1,3 +1,4 @@
+import {ConfirmButton} from '../../ui/CommonDialogs';
 import {useEffect,useState} from 'react';
 import {defaultOnlineDeck,inventory,validateOnlineDeck,canEditOnlineDeck} from '@boardgame-hub/the-last-moon';
 import {RoomEntry,type Visibility} from '../../online/RoomEntry';
@@ -70,7 +71,7 @@ function MoonWaiting({room,connection,locale}:{room:MoonRoom;connection:Connecti
    {host&&room.canAddBot&&<button type="button" className="moon-secondary" disabled={disabled} onClick={()=>request('bot',{level:'normal'})}>{t('Thêm bot AI','Add AI bot')}</button>}
    <div className="bgh-room-actions moon-ready-actions">
     {!host&&<button type="button" className={me?.ready?'moon-secondary':'moon-primary'} disabled={disabled||!me} onClick={()=>request('ready',{ready:!me?.ready})}>{me?.ready?t('Hủy sẵn sàng','Not ready'):t('Sẵn sàng','Ready')}</button>}
-    <button type="button" className="moon-danger" disabled={disabled} onClick={()=>request('leave')}>{t('Rời phòng','Leave room')}</button>
+    <ConfirmButton language={locale} className="moon-danger" disabled={disabled} title={t('Rời phòng?','Leave room?')} description={t('Bạn sẽ rời ghế hiện tại.','You will leave your current seat.')} confirmLabel={t('Rời phòng','Leave room')} onConfirm={()=>request('leave')}>{t('Rời phòng','Leave room')}</ConfirmButton>
    </div>
    {host&&<><button type="button" className="moon-primary moon-start" disabled={!canStart} onClick={()=>request('start')}>{t('Bắt đầu trận đấu','Start match')}</button><p role="status" className="moon-start-hint">{hint}</p></>}
   </WaitingRoom>
