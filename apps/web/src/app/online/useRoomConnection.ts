@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import {normalizeRoom,normalizeRoomReply,roomNamespace,roomEvent,roomPayload,type WireReply} from "./roomProtocol";
 import { io } from "socket.io-client";
 import { createRoomConnection, idleRoomConnection, type Protocol, type RoomTransport } from "./roomConnection";
 
@@ -13,14 +14,17 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
 
     const base = (serverUrl || import.meta.env.VITE_GAME_SERVER_URL || "http://localhost:3001").replace(/\/$/, "");
     // Allow a sleeping backend time to start; retry the transport, never a game action.
-    const socket = io(base + "/" + protocol, {
+    const socket = io(base + roomNamespace(protocol), {
       autoConnect: false, timeout: 30000, reconnection: true,
       reconnectionDelay: 1000, reconnectionDelayMax: 5000,
     });
+    let reconnectTimer:number|undefined;
+    const cancelReconnect=()=>{window.clearTimeout(reconnectTimer);reconnectTimer=undefined;};
     const transport: RoomTransport<R> = {
       broadcast(listener) {
-        socket.on(protocol + ":state", listener);
-        return () => { socket.off(protocol + ":state", listener); };
+        const event=roomEvent(protocol,"state"),receive=(raw:unknown)=>{const next=normalizeRoom<R>(protocol,raw);if(next)listener(next);};
+        socket.on(event,receive);
+        return () => {socket.off(event,receive);};
       },
       onConnect(listener) {
         socket.on("connect", listener);
@@ -31,17 +35,27 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
         return () => { socket.off("disconnect", listener); };
       },
       onReplaced(listener) {
-        socket.on(protocol + ":replaced", listener);
-        return () => { socket.off(protocol + ":replaced", listener); };
+        const event=roomEvent(protocol,"replaced"),receive=(d?:{code?:string})=>listener(d?.code);
+        socket.on(event,receive);
+        return () => {socket.off(event,receive);};
+      },
+      onKicked(listener){
+        const event=roomEvent(protocol,"kicked"),receive=(d?:{code?:string;message?:string})=>listener(d?.code,d?.message);
+        socket.on(event,receive);return ()=>{socket.off(event,receive);};
       },
       onConnectError(listener) {
         socket.on("connect_error", listener);
         return () => { socket.off("connect_error", listener); };
       },
-      send(event, data, reply) { socket.timeout(8000).emit(protocol + ":" + event, data, reply); },
+      send(event,data,reply) {
+        socket.timeout(8000).emit(roomEvent(protocol,event),roomPayload(protocol,event,data),(error:Error|null,result?:WireReply)=>{
+          if(error||!result){reply(error??new Error("Missing acknowledgement"));return;}
+          reply(null,normalizeRoomReply<R>(protocol,result));
+        });
+      },
       start() { socket.connect(); },
-      stop() { socket.disconnect(); },
-      reconnect() { socket.disconnect().connect(); },
+      stop() { cancelReconnect();socket.disconnect(); },
+      reconnect(delayMs=0) {cancelReconnect();if(delayMs>0){socket.disconnect();reconnectTimer=window.setTimeout(()=>socket.connect(),delayMs);}else socket.disconnect().connect();},
     };
     let storage: Storage | undefined;
     try { storage = window.sessionStorage; } catch { /* Storage can be disabled. */ }
@@ -59,5 +73,5 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
     };
   }, [protocol, enabled, serverUrl]);
 
-  return { ...(enabled ? state : idleRoomConnection<R>()), retry: () => controller.current?.retry(), request: (event: string, data?: Record<string, unknown>) => controller.current?.request(event, data) };
+  return { ...(enabled ? state : idleRoomConnection<R>()), retry: () => controller.current?.retry(), forgetSavedSession:()=>controller.current?.forgetSavedSession(), request: (event: string, data?: Record<string, unknown>) => controller.current?.request(event, data) };
 }

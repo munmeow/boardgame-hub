@@ -1,15 +1,17 @@
 {
   "abyss-relay": {
     "lobby": "apps/web/src/app/online/PrivateRooms.tsx",
-    "transport": "legacy",
+    "transport": "apps/web/src/app/online/PrivateRooms.tsx",
     "backend": "apps/server/src/rooms.mjs",
-    "reason": "Legacy root socket protocol and memberId session; migrate via compatibility adapter in V3.3–3.4."
+    "reason": "Legacy server lifecycle and wire protocol retained via roomProtocol adapter; backend lifecycle migration planned V3.4.",
+    "backendLegacy": true
   },
   "salt-pepper-lime": {
     "lobby": "apps/web/src/app/games/salt-pepper-lime/OnlineSPL.tsx",
-    "transport": "legacy",
+    "transport": "apps/web/src/app/games/salt-pepper-lime/OnlineSPL.tsx",
     "backend": "apps/server/src/spl-rooms.mjs",
-    "reason": "Legacy SPL namespace and matchId protocol; migrate via compatibility adapter in V3.3–3.4."
+    "reason": "Legacy server lifecycle and wire protocol retained via roomProtocol adapter; backend lifecycle migration planned V3.4.",
+    "backendLegacy": true
   },
   "rail-and-ticket": {
     "lobby": "apps/web/src/app/games/vietnam-rail/RailOnlineLobby.tsx",

@@ -11,13 +11,14 @@ for(const id of ids){
   assert.ok(source.includes(required),id+': missing shared '+required);
  }
  assert.ok(!/window\.(confirm|alert)\s*\(/.test(source),id+': native dialog in online lobby');
- if(item.transport==='legacy'){
+ assert.ok(read(item.transport).includes('useRoomConnection'),id+': shared transport required');
+ assert.ok(!source.includes('socket.io-client'),id+': direct socket in game lobby');
+ if(item.backendLegacy){
   assert.ok(item.reason,id+': legacy exception requires a migration reason');
   assert.ok(backend.includes('lobbyReadiness'),id+': legacy must share readiness policy');
  }else{
-  assert.ok(read(item.transport).includes('useRoomConnection'),id+': shared transport required');
   assert.ok(backend.includes('extends PersistentSeatRooms')&&backend.includes('registerSeatSocket'),id+': shared backend required');
  }
 }
 assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('lobbyReadiness'),'Shared backend must use core readiness policy');
-console.log('Framework compliance: '+ids.length+' online games; legacy exceptions explicitly tracked');
+console.log('Framework compliance: '+ids.length+' online games; shared client transport; backend legacy exceptions explicitly tracked');

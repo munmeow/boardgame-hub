@@ -1,8 +1,8 @@
 import type { PublicRoom } from "./RoomEntry";
 import { createConnectionEpoch } from "./connectionEpoch";
 
-export type Protocol = "rail" | "mosaic" | "gemstone" | "the-last-moon";
-type VersionedRoom = { code: string; revision: number; match: number };
+import {roomSessionKey,type Protocol,type VersionedRoom} from "./roomProtocol";
+export {roomSessionKey,type Protocol} from "./roomProtocol";
 type Session = { code: string; id: string; token: string };
 type Reply<R> = { ok: boolean; error?: string; room?: R; id?: string; token?: string; rooms?: PublicRoom[] };
 type ReplyHandler<R> = (error: Error | null, reply?: Reply<R>) => void;
@@ -11,12 +11,13 @@ export interface RoomTransport<R> {
   broadcast(listener: (room: R) => void): () => void;
   onConnect(listener: () => void): () => void;
   onDisconnect(listener: () => void): () => void;
-  onReplaced(listener: () => void): () => void;
+  onReplaced(listener: (code?:string) => void): () => void;
+  onKicked?(listener: (code?:string,message?:string)=>void):()=>void;
   onConnectError(listener: () => void): () => void;
   send(event: string, data: object, reply: ReplyHandler<R>): void;
   start(): void;
   stop(): void;
-  reconnect(): void;
+  reconnect(delayMs?:number): void;
 }
 
 export type RoomConnectionState<R> = {
@@ -25,23 +26,25 @@ export type RoomConnectionState<R> = {
   error: string;
   busy: boolean;
   publicRooms: PublicRoom[];
+  memberId:string;
+  savedSessionCode:string|null;
 };
 
 type SessionStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-export const roomSessionKey = (protocol: Protocol) => `${protocol}-online-session`;
 
 export function idleRoomConnection<R>(): RoomConnectionState<R> {
-  return { room: null, connected: false, error: "", busy: false, publicRooms: [] };
+  return { room: null, connected: false, error: "", busy: false, publicRooms: [],memberId:"",savedSessionCode:null };
 }
 
-function readSession(store: SessionStore | undefined, key: string): Session | null {
+function readSession(store: SessionStore | undefined, key: string,protocol:Protocol): Session | null {
   try {
     const value: unknown = JSON.parse(store?.getItem(key) ?? "null");
     if (!value || typeof value !== "object") return null;
-    const fields = value as Partial<Session>;
-    return typeof fields.code === "string" && fields.code && typeof fields.id === "string" &&
-      fields.id && typeof fields.token === "string" && fields.token
-      ? { code: fields.code, id: fields.id, token: fields.token } : null;
+    const fields = value as Partial<Session>&{memberId?:string};
+    const id=protocol==='abyss'?fields.memberId??fields.id:fields.id;
+    return typeof fields.code === "string" && fields.code && typeof id === "string" &&
+      id && typeof fields.token === "string" && fields.token
+      ? { code: fields.code, id, token: fields.token } : null;
   } catch { return null; }
 }
 
@@ -54,9 +57,10 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
   const { transport, storage, render } = options;
   const key = roomSessionKey(options.protocol);
   let state = idleRoomConnection<R>();
-  let session = readSession(storage, key);
+  let session = readSession(storage,key,options.protocol);
   let disposed = false;
   let replaced = false;
+  let entryNotice='';
   const epoch = createConnectionEpoch();
   let serial = 0;
   let pending: { id: number; kind: string } | null = null;
@@ -66,7 +70,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
 
   function change(patch: Partial<RoomConnectionState<R>>) {
     if (disposed) return;
-    state = { ...state, ...patch };
+    state = { ...state, ...patch,memberId:session?.id??'',savedSessionCode:session?.code??null };
     render(state);
   }
 
@@ -75,7 +79,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     listRequest = null;
     syncRequest = null;
     try {
-      if (next) storage?.setItem(key, JSON.stringify(next));
+      if (next) storage?.setItem(key, JSON.stringify(options.protocol==='abyss'?{code:next.code,memberId:next.id,token:next.token}:next));
       else storage?.removeItem(key);
     } catch { /* Memory session is authoritative for this tab. */ }
   }
@@ -88,11 +92,20 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     buffered = null;
   }
 
+  const legacy=options.protocol==='abyss'||options.protocol==='spl';
+  const terminalErrors=['Room not found','Invalid session','Session ended','Not a room member','Invalid room code'];
+  function memberPresent(room:R,id:string){const members=(room as R&{members?:{id:string}[]}).members;return !Array.isArray(members)||members.some(m=>m.id===id);}
+  function kicked(code?:string,message='Removed by host'){
+    if(disposed||replaced||!session||(code&&code!==session.code))return;
+    entryNotice=message;invalidate();save(null);change({room:null,connected:false,busy:false,publicRooms:[],error:message});
+    transport.reconnect(150);
+  }
   function accept(room: R, allowEqualRevision = false) {
     if (room.code !== session?.code) return;
     const old = state.room;
     if (old?.code === room.code && (old.match > room.match ||
       (old.match === room.match && (old.revision > room.revision || (!allowEqualRevision && old.revision === room.revision))))) return;
+    if(legacy&&session&&!memberPresent(room,session.id)){kicked(room.code,'You are no longer a member of this room.');return;}
     change({ room });
   }
 
@@ -113,7 +126,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
         (room.match === buffered.match && room.revision > buffered.revision)) buffered = room;
       return;
     }
-    if (state.connected) accept(room);
+    if (state.connected) accept(room,legacy);
   }
 
   function refresh() {
@@ -128,7 +141,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
       transport.send("sync", { code, match: state.room?.match, revision: state.room?.revision }, (error, reply) => {
         if (disposed || !currentConnection() || syncRequest !== id || session?.code !== code) return;
         syncRequest = null;
-        if (!error && reply?.ok && reply.room) accept(reply.room, options.protocol === 'the-last-moon' && state.room === requestedSnapshot);
+        if (!error && reply?.ok && reply.room) accept(reply.room, (legacy||options.protocol === 'the-last-moon') && state.room === requestedSnapshot);
         // An unrecognized sync event on an older backend is harmless;
         // only a definite loss of room membership warrants a new resume.
         if (!error && !pending && !reply?.ok && ["Room not found", "Not a room member"].includes(reply?.error ?? "")) {
@@ -166,28 +179,29 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     if (disposed || replaced) return;
     invalidate();
     if (!session) {
-      change({ room: null, connected: true, busy: false, error: "" });
+      change({ room: null, connected: true, busy: false, error: entryNotice });
       refresh();
       return;
     }
     const saved = session;
     change({ connected: false, error: "" });
     send("resume", saved, (error, reply) => {
-      if (error) {
-        buffered = null;
-        change({ busy: false, error: "Reconnect failed; retrying" });
-        transport.reconnect();
-        return;
-      }
-      if (reply?.ok && reply.room?.code === saved.code) {
+      if (!error&&reply?.ok && reply.room?.code === saved.code && memberPresent(reply.room,saved.id)) {
         // A successful resume establishes a new connection baseline, even
         // if a restarted backend restored an earlier persisted snapshot.
-        change({ room: chooseSnapshot(reply.room), connected: true, busy: false });
+        const next=chooseSnapshot(reply.room);
+        if(!memberPresent(next,saved.id)){kicked(next.code);return;}
+        entryNotice='';change({ room: next, connected: true, busy: false });
         return;
       }
       buffered = null;
-      save(null);
-      change({ room: null, connected: true, busy: false, error: reply?.error || "Resume failed" });
+      if(error||!terminalErrors.includes(reply?.error??'')){
+        change({connected:false,busy:false,error:"Reconnect failed; retrying"});
+        transport.reconnect(1500);
+        return;
+      }
+      save(null);entryNotice=reply?.error||'Resume failed';
+      change({ room: null, connected: true, busy: false, error: entryNotice });
       refresh();
     });
   }
@@ -200,8 +214,8 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
       change({ connected: false, busy: false, publicRooms: [] });
     }),
     transport.onConnectError(() => { if (!replaced) change({ error: "Cannot connect to server" }); }),
-    transport.onReplaced(() => {
-      if (disposed || replaced) return;
+    transport.onReplaced((code) => {
+      if (disposed || replaced || !session || (code&&code!==session.code)) return;
       replaced = true;
       invalidate();
       save(null);
@@ -209,9 +223,11 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
       transport.stop();
     }),
   ];
+  if(transport.onKicked)cleanup.push(transport.onKicked(kicked));
 
   return {
-    start() { if (!disposed) { render(state); transport.start(); } },
+    start() { if (!disposed) { change({}); transport.start(); } },
+    forgetSavedSession(){if(disposed||replaced||state.room||!session)return;invalidate();save(null);change({room:null,connected:false,busy:false,error:''});transport.reconnect();},
     refresh,
     // A manual retry only reconnects; it never replays a pending mutation or
     // reclaims a seat explicitly replaced by another tab.
@@ -225,7 +241,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
       if (disposed || replaced || !state.connected || pending) return;
       const attaching = kind === "create" || kind === "join";
       if (attaching ? !!session : !session) return;
-      buffered = null;
+      buffered = null;entryNotice='';
       change({ error: "" });
       send(kind, { code: session?.code, ...data }, (error, reply) => {
         if (error || !reply?.ok) {
@@ -233,7 +249,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
           change({ busy: false, error: reply?.error || "Request timed out" });
           // The server may have committed the action. Resume instead of
           // retrying the mutation, and reconnect to free unacknowledged seats.
-          if (error && (session || attaching)) transport.reconnect();
+          if (error && (session || attaching)) {change({connected:false});transport.reconnect();}
           else refresh();
           return;
         }
@@ -245,17 +261,19 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
           return;
         }
         if (attaching) {
-          if (!reply.room || !reply.id || !reply.token) {
+          if (!reply.room || !reply.id || !reply.token || !memberPresent(reply.room,reply.id)) {
             buffered = null;
             change({ busy: false, error: "Room session not confirmed" });
             transport.reconnect();
             return;
           }
           save({ code: reply.room.code, id: reply.id, token: reply.token });
-          change({ room: chooseSnapshot(reply.room), busy: false, publicRooms: [] });
+          const next=chooseSnapshot(reply.room);
+          if(!memberPresent(next,reply.id)){kicked(next.code);return;}
+          change({ room: next, busy: false, publicRooms: [] });
           return;
         }
-        if (reply.room) accept(reply.room);
+        if (reply.room) accept(reply.room,legacy);
         change({ busy: false });
       });
     },

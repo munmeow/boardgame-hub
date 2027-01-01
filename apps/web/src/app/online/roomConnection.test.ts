@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRoomConnection, idleRoomConnection, roomSessionKey, type RoomTransport } from "./roomConnection";
+import { createRoomConnection, idleRoomConnection, roomSessionKey, type RoomTransport, type Protocol } from "./roomConnection";
 
 type Room = { code: string; match: number; revision: number; seat: number };
 const room = (revision = 1, match = 1, code = "ABCD1234", seat = 0): Room => ({ code, match, revision, seat });
 const roomReply = (r: Room) => ({ ok: true, room: r });
 const sessionReply = (r = room()) => ({ ...roomReply(r), id: "member-id", token: "seat-token" });
 
-function fixture(protocol: "rail" | "mosaic" | "gemstone" = "rail", data = new Map<string, string>()) {
+function fixture(protocol: Protocol = "rail", data = new Map<string, string>()) {
   const observers = new Map<string, (...args: never[]) => void>();
   const observer = <T extends (...args: never[]) => void>(event: string) =>
     (listener: T) => { observers.set(event, listener); return () => { observers.delete(event); }; };
@@ -16,6 +16,7 @@ function fixture(protocol: "rail" | "mosaic" | "gemstone" = "rail", data = new M
     onConnect: observer("connect"),
     onDisconnect: observer("disconnect"),
     onReplaced: observer("replaced"),
+    onKicked: observer("kicked"),
     onConnectError: observer("connect_error"),
     send: (...args) => requests.push(args),
     start: vi.fn(),
@@ -38,17 +39,18 @@ function fixture(protocol: "rail" | "mosaic" | "gemstone" = "rail", data = new M
     },
     empty: () => expect(requests).toHaveLength(0),
     emit: (name: string, next?: Room) => { observers.get(name)?.(...(next ? [next] : []) as never[]); },
+    emitRaw:(name:string,...args:unknown[])=>{observers.get(name)?.(...args as never[]);},
   };
 }
 
-function connected(protocol: "rail" | "mosaic" | "gemstone" = "rail") {
+function connected(protocol: Protocol = "rail") {
   const h = fixture(protocol);
   h.emit("connect");
   h.take("list").reply(null, { ok: true, rooms: [] });
   return h;
 }
 
-function joined(protocol: "rail" | "mosaic" | "gemstone" = "rail") {
+function joined(protocol: Protocol = "rail") {
   const h = connected(protocol);
   h.controller.request("join", { code: room().code, name: "Guest" });
   h.take("join").reply(null, sessionReply());
@@ -233,3 +235,50 @@ describe("shared URL namespace session lifecycle", () => {
 
 });
 
+
+describe('legacy protocol compatibility on the shared controller',()=>{
+ it('resumes an existing Abyss memberId session and preserves the legacy key/schema for new joins',()=>{
+  const data=new Map([[roomSessionKey('abyss'),JSON.stringify({code:room().code,memberId:'member-id',token:'seat-token'})]]);
+  const h=fixture('abyss',data);
+  h.emit('connect');
+  expect(h.take('resume').payload).toEqual({code:room().code,id:'member-id',token:'seat-token'});
+  // Recreate the resume to provide the ACK after simulating a network reconnect.
+  h.emit('disconnect');h.emit('connect');
+  h.take('resume').reply(null,sessionReply());
+  expect(h.state).toMatchObject({memberId:'member-id',savedSessionCode:room().code,connected:true});
+  h.controller.request('leave');h.take('leave').reply(null,{ok:true});
+  h.take('list').reply(null,{ok:true,rooms:[]});
+  h.controller.request('join',{code:room().code,name:'Guest'});
+  h.take('join').reply(null,sessionReply());
+  expect(JSON.parse(data.get('bgh-room-session')!)).toEqual({code:room().code,memberId:'member-id',token:'seat-token'});
+ });
+ it('retains SPL session on transient resume rejection; only terminal failure forgets the seat',()=>{
+  const data=new Map([[roomSessionKey('spl'),JSON.stringify({code:room().code,id:'member-id',token:'seat-token'})]]);
+  const h=fixture('spl',data);h.emit('connect');
+  h.take('resume').reply(null,{ok:false,error:'Too many requests'});
+  expect(h.state.savedSessionCode).toBe(room().code);
+  expect(h.transport.reconnect).toHaveBeenCalledWith(1500);
+  h.emit('disconnect');h.emit('connect');h.take('resume').reply(null,{ok:false,error:'Invalid session'});
+  expect(data.has(roomSessionKey('spl'))).toBe(false);
+  expect(h.state).toMatchObject({connected:true,savedSessionCode:null,error:'Invalid session'});
+ });
+ it('ignores stale kick, clears kicked seat, rejects late mutation acknowledgement and keeps notice after reconnect',()=>{
+  const h=joined('abyss');
+  h.controller.request('ready',{ready:true});const old=h.take('ready');
+  h.emitRaw('kicked','OTHER','Other room');
+  expect(h.state.savedSessionCode).toBe(room().code);
+  h.emitRaw('kicked',room().code,'Removed by host');
+  expect(h.state).toMatchObject({room:null,savedSessionCode:null,error:'Removed by host',connected:false});
+  old.reply(null,roomReply(room(10)));
+  h.emit('disconnect');h.emit('connect');
+  h.take('list').reply(null,{ok:true,rooms:[]});
+  expect(h.state).toMatchObject({room:null,connected:true,error:'Removed by host'});
+ });
+ it('does not let an equal revision sync replace a newer snapshot and accepts legacy equal revision broadcasts',()=>{
+  const h=joined('spl');h.controller.refresh();const sync=h.take('sync');
+  h.emit('state',room(1,1,room().code,2));
+  expect(h.state.room?.seat).toBe(2);
+  sync.reply(null,roomReply(room(1,1,room().code,3)));
+  expect(h.state.room?.seat).toBe(2);
+ });
+});
