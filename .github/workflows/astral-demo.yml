@@ -55,6 +55,7 @@ jobs:
       - run: npm run prestart -w @boardgame-hub/server
       - run: npm run test:gemstone -w @boardgame-hub/server
       - run: node --test apps/server/test/online-lobby-policy.test.mjs
+      - run: node --test apps/server/test/public-room-directory.test.mjs
       - name: Render start command and health smoke
         run: |
           ROOM_DB_PATH="$RUNNER_TEMP/render-runtime.sqlite" PORT=3001 node apps/server/src/index.mjs &

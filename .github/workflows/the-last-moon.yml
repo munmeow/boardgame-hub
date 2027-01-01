@@ -23,5 +23,6 @@ jobs:
 
       - run: node --test packages/game-core/test/registry.test.mjs
       - run: npm run build -w web
+      - run: npm exec -w web -- vitest run src/app/online/publicRoomDirectoryModel.test.ts
 
       - run: node --test apps/server/test/the-last-moon-socket.test.mjs

@@ -16,6 +16,8 @@ import {LibraryQuickStart} from "./LibraryGameGuides";
 import PrivateRooms from "./online/PrivateRooms";
 import FullscreenButton from "./FullscreenButton";
 import {PlayerProfile} from "./PlayerProfile";
+import {PublicRoomDirectory} from "./online/PublicRoomDirectory";
+import {usePublicRoomDirectory} from "./online/usePublicRoomDirectory";
 import GameSoundButton from "./GameSoundButton";
 import {MatchSettings} from "./ui/MatchExperience";
 import SpicyAid from "./tools/spicy/SpicyAid";
@@ -231,6 +233,8 @@ export default function App() {
   const hubTools=selected?selected.game.hubTools[selected.mode]:false;
   const spicyAid=route===SPICY_AID_ROUTE;
   const playtest=route===PLAYTEST_ROUTE;
+  const mainServer=import.meta.env.VITE_GAME_SERVER_URL || (["localhost","127.0.0.1"].includes(window.location.hostname)?"http://localhost:3001":"");
+  const directory=usePublicRoomDirectory(!selected&&!spicyAid&&!playtest,mainServer,gemstoneServerUrl);
 
   useEffect(() => {
     const sync = () => setRoute(window.location.hash);
@@ -268,6 +272,7 @@ export default function App() {
             <h1>Find your next adventure.</h1>
             <p>Play at your own pace, challenge a bot, or share a screen with friends.</p>
           </section>
+          <PublicRoomDirectory directory={directory}/>
           <section aria-labelledby="bgh-games-title">
             <h2 id="bgh-games-title">Available games</h2>
             <div className="bgh-grid">
@@ -278,6 +283,7 @@ export default function App() {
                   <h3>{game.name}</h3>
                   <p>{game.description}</p>
                   <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>{game.id==="the-last-moon"?"Pass & Play · Bots":game.localRoute?"Local & bots":"Online only"}</span></div>
+                  {directory.configured.includes(game.id)&&<div className="bgh-directory-card-count" data-open={(directory.counts[game.id]??0)>0}>{directory.paused?"Rooms · updates paused":directory.counts[game.id]===undefined?(directory.loading?"Rooms · checking":"Rooms · unavailable"):directory.counts[game.id]===1?"1 public room":directory.counts[game.id]+" public rooms"}</div>}
                   {game.localRoute&&<a className="bgh-primary" href={game.localRoute}>Play local</a>}
                   {"onlineRoute" in game && game.onlineRoute && (game.id!=="astral-dominion"||!!gemstoneServerUrl) && <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>}
                   {game.id==="the-last-moon"?<MoonOnlineGuide/>:game.id==="abyss-relay"?<QuickStart/>:game.id==="salt-pepper-lime"?<SPLQuickStart/>:game.id==="rail-and-ticket"?<RailQuickStart/>:game.id==="astral-dominion"?<LibraryQuickStart kind="gemstone"/>:game.id==="mosaic"?<LibraryQuickStart kind="mosaic"/>:null}

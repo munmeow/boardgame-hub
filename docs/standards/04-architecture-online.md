@@ -14,3 +14,6 @@ VITE_GAME_SERVER_URL, VITE_GEMSTONE_SERVER_URL (legacy độc lập), WEB_ORIGIN
 
 ### Quy chuẩn Ready và bot trong lobby Online
 Chỉ chủ phòng được Start; không yêu cầu chủ phòng Ready, ẩn nút Ready của chủ phòng và hiển thị trạng thái miễn xác nhận. Các ghế người thật khác phải kết nối và Ready; bot tự Ready. Giữ số người tối thiểu/tối đa và kiểm tra riêng theo engine. Nhãn độ khó bot dùng Easy, Normal, Hard, Expert theo các mức game thực sự hỗ trợ; giữ ID nội bộ lowercase. Tên riêng của bot The Last Moon dùng cho hội thoại vẫn giữ nguyên.
+
+## Public room directory
+Trang chủ dùng GET `/api/public-rooms`, gom theo server được cấu hình và registry; game mới đăng ký provider từ danh sách lobby hiện có. Chỉ trả gameId, code, seats, maxSeats; chỉ phòng public chưa bắt đầu, còn ghế và còn người thật kết nối. Không mở socket ở trang chủ. Poll 15 giây khi hoạt động; dừng khi ẩn tab, offline hoặc không tương tác 120 giây; cập nhật khi quay lại. Lỗi không đồng nghĩa 0 phòng. Link vào room dùng onlineRoute + code; nickname đã lưu có thể join một lần, session đang tồn tại được ưu tiên. Server vẫn xác thực join, không đảm bảo phòng chưa đầy tại thời điểm click. Local không phụ thuộc directory. Reuse ConnectionStatus khi cold start; không giữ server thức vô thời hạn.

@@ -4,6 +4,7 @@ import {registerMosaic} from './mosaic-rooms.mjs';
 import {registerRail} from './rail-rooms.mjs';
 import {registerSpl} from "./spl-rooms.mjs";
 import express from 'express';
+import {registerPublicRoomDirectory} from './public-room-directory.mjs';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { fileURLToPath } from 'node:url';
@@ -21,13 +22,21 @@ const dbPath = process.env.ROOM_DB_PATH || fileURLToPath(new URL('../data/rooms.
 const store = new RoomStore(dbPath);
 const configuredTurnMs = Number(process.env.TURN_MS ?? 45_000);
 const turnMs = Number.isSafeInteger(configuredTurnMs) && configuredTurnMs > 0 ? Math.min(configuredTurnMs, 300_000) : 45_000;
-registerSpl(io,dbPath);
-registerRail(io,dbPath);
-registerMosaic(io,dbPath);
-registerGemstone(io,dbPath);
-registerLastMoon(io);
+const splRooms=registerSpl(io,dbPath);
+const railRooms=registerRail(io,dbPath);
+const mosaicRooms=registerMosaic(io,dbPath);
+const gemstoneRooms=registerGemstone(io,dbPath);
+const moonRooms=registerLastMoon(io);
 const rooms=new Rooms({animationLocks:true, store, turnMs});
 rooms.sweep();
+registerPublicRoomDirectory(app,origins,{
+ 'abyss-relay':()=>rooms.publicRooms(),
+ 'salt-pepper-lime':()=>splRooms.listPublic(),
+ 'rail-and-ticket':()=>railRooms.listPublic(),
+ 'mosaic':()=>mosaicRooms.listPublic(),
+ 'astral-dominion':()=>gemstoneRooms.listPublic(),
+ 'the-last-moon':()=>moonRooms.listPublic(),
+});
 const jobs=new Map();
 const clocks = new Map();
 const isAutomated = (room, member) => member.isBot || room.takeoverPlayerId === member.playerId;
