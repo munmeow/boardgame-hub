@@ -17,7 +17,7 @@ export function createBotDiscussion({matchId,seats,rngFor,rounds=3,samples=96}){
     if(!view||view.viewer!==seat.viewer)continue;
     // Final discussion round may include a non-binding public vote suggestion, not a vote.
     const memory=actions.get(seat.viewer);
-    const event=round===limit-1&&claims.some(c=>c.speaker===seat.viewer)
+    const event=round===limit-1&&round>0
      ?planPublicVote(view,memory,rngs.get(seat.viewer),{claims:[...claims],suggestions:[...suggestions],matchId,samples})
      :agents.get(seat.viewer).speak({view,memory,claims:[...claims],round,matchId});
     if(!event)continue;
@@ -37,3 +37,4 @@ export function createBotDiscussion({matchId,seats,rngFor,rounds=3,samples=96}){
   }
  });
 }
+
