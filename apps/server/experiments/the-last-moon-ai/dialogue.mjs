@@ -56,6 +56,9 @@ export function renderQuestion(view,speaker,target,topic,matchId,round,claim=nul
  }else if(topic.type==='initial-role'){
   vi=who+', '+source+' khai thấy bạn là '+label(topic.observed,0)+' trước khi đổi bài, khác vai trò bạn đã khai. Bạn giải thích thế nào?';
   en=who+', '+source+' reported you as '+label(topic.observed,1)+' before swaps, different from your claim. Can you explain?';
+ }else if(topic.type==='swap-check'){
+  vi=who+', bạn xác nhận lại những người đã đổi bài và thứ tự hành động được không? Vai trò ban đầu có thể khác vai trò cuối đêm.';
+  en=who+', could you confirm the players involved in your reported swap and its place in the night order? Starting roles may differ from final roles.';
  }else if(topic.type==='timing-check'){
   vi=who+', bạn có thể xác nhận đó là lá bạn thấy vào lúc sử dụng kỹ năng hay suy đoán về vai trò cuối đêm? Mình chưa muốn kết luận khi chưa rõ thứ tự đổi bài.';
   en=who+', can you confirm whether that was the card you saw during your night action or an inference about the final role? I would rather not conclude before the swap order is clear.';

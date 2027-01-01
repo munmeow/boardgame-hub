@@ -1,3 +1,4 @@
+import {publicContradictions} from './dialogue.mjs';
 // Select a plausible ORIGINAL-role cover using only the seat's own night knowledge
 // and authenticated public claims. No hidden player state or private ally channel.
 const coverRoles=['villager','hunter','seer','robber','troublemaker','drunk','insomniac','mason'];
@@ -17,7 +18,7 @@ function credibleInitialObservation(c,o,n){
 }
 
 /** Publicly plausible role covers; observed positions counted once, never double-counted. */
-export function coverOptions(view,review,{intent='wolf-cover',memory=null}={}){
+export function coverOptions(view,review,{intent='wolf-cover',memory=null,coordinationSeats=null}={}){
  const n=view.players.length,self=view.players.findIndex(p=>p.id===view.viewer);
  if(self<0)return [];
  const claims=review.claims.filter(c=>c.seat!==self);
@@ -49,7 +50,7 @@ export function coverOptions(view,review,{intent='wolf-cover',memory=null}={}){
  // In particular, a wolf cannot discover an unannounced minion from hidden state.
  if(['werewolf','minion'].includes(view.originalRole))for(const o of view.observations)
   if(o.position<n&&o.position!==self&&o.role==='werewolf')allies.add(o.position);
- const claimedAllies=claims.filter(c=>allies.has(c.seat));
+ const claimedAllies=claims.filter(c=>allies.has(c.seat)&&(!coordinationSeats||coordinationSeats.has(c.speaker)));
  const out=[];
  for(const role of coverRoles){
   if(!view.deck.includes(role))continue;
@@ -78,9 +79,12 @@ export function choosePlausibleCover(view,review,options,rng){
 
 /** Can an ally's already public cover be defended using public evidence alone? */
 export function publiclyCompatibleClaim(view,review,candidate,ownClaim=null){
- if(!candidate||!view.deck.includes(candidate.role)||candidate.reliability<0.8)return false;
+ if(!candidate||!view.deck.includes(candidate.role)||candidate.reliability<0.8||review.conflicts.some(c=>c.speakers?.includes(candidate.speaker)))return false;
  const n=view.players.length,role=candidate.role,used=new Set();
  const claims=[...review.claims,...(ownClaim?[{...ownClaim,seat:view.players.findIndex(p=>p.id===view.viewer),reliability:1,observations:ownClaim.observations??[]}]:[])];
+ // Do not endorse an outgoing accusation or an inventory contradiction merely
+ // because the candidate's own role has enough copies. All checks are public.
+ if(publicContradictions(view,claims).some(c=>c.target===candidate.speaker||c.source===candidate.speaker))return false;
  const centerReports=new Map();
  for(const c of claims){
   if(c.role===role)used.add(c.seat);
