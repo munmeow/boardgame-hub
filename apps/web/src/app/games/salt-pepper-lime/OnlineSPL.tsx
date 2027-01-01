@@ -1,3 +1,5 @@
+import {getGame,lobbyPolicyFor} from '@boardgame-hub/game-core';
+import {LobbyReadyLeave,LobbyStartButton,LobbyBotControls} from '../../online/LobbyActions';
 import {ConfirmButton,RoomNotice} from '../../ui/CommonDialogs';
 import {InTableSettings,MatchInfo,TurnNotice,useObservedMatchEvents} from "../../ui/MatchExperience";
 import {useMatchPreferences} from "../../experience/preferences";
@@ -215,19 +217,18 @@ export default function OnlineSPL(){
  {step?.kind==='result'&&reveal&&<SharedChallengeResult name={label(challenger)} own={challenger===id} success={success}/>}
  </main>;}
  const lobbyDisabled=busy||!connected;
- const host=room?.host===id;
- const me=room?.members.find(m=>m.id===id);
- const canStart=!!room&&room.members.length>=2&&room.members.every(m=>m.bot||(m.connected&&(m.ready||m.id===room.host)));
+ const limits=getGame('salt-pepper-lime');
+ const {self:me,isHost:host,canStart}=lobbyPolicyFor(room?.members??[],room?.host,id,limits.minPlayers,limits.maxPlayers);
  return <main className="bgh-rooms spl-online">
    <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><ConnectionStatus connected={connected} restoring={!!room||error==='Reconnect failed; retrying'} busy={busy} error={error} onRetry={retryConnection}/></header>
    {error&&!isConnectionNotice(error)&&<RoomNotice>{error}</RoomNotice>}
-   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>send('spl:create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{epoch.current.rotate();pending.current=false;setBusy(false);session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<WaitingRoom code={room.code} roomName={room.roomName} settingsDisabled={lobbyDisabled} onSettings={host?settings=>send('spl:settings',settings):undefined} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={6} hideEmptyNotice players={room.members.map(m=>({
+   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>send('spl:create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{epoch.current.rotate();pending.current=false;setBusy(false);session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<WaitingRoom code={room.code} roomName={room.roomName} settingsDisabled={lobbyDisabled} onSettings={host?settings=>send('spl:settings',settings):undefined} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={limits.maxPlayers} hideEmptyNotice players={room.members.map(m=>({
    id:m.id,name:m.name,isHost:m.id===room.host,isBot:m.bot,self:m.id===id,connected:m.connected,ready:m.ready||m.id===room.host,
    role:m.bot?(m.level??"normal").replace(/^./,c=>c.toUpperCase())+" Bot":m.id===room.host?"Host":"Player",
    actions:host&&m.id!==id&&!game&&<>{m.bot?<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>send("spl:remove",{id:m.id})}>Remove</button>:<ConfirmButton className="bgh-kick-button" disabled={lobbyDisabled} title={"Kick "+m.name+"?"} description="This player will be removed from the room." confirmLabel="Kick" onConfirm={()=>send("spl:remove",{id:m.id})}>Kick</ConfirmButton>}</>,
  }))}>
-     {game?<p>Synchronizing your seat…</p>:<><div className="bgh-room-actions">{!host&&<button disabled={lobbyDisabled||!me} onClick={()=>send('spl:ready',{ready:!me?.ready})}>{me?.ready?'Not ready':'Ready'}</button>}<ConfirmButton disabled={lobbyDisabled} title="Leave room?" description="You will leave your current seat." confirmLabel="Leave room" onConfirm={()=>send('spl:leave')}>Leave room</ConfirmButton></div>
-     {host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={level} onChange={e=>setLevel(e.target.value as BotLevel)}>{BOT_LEVELS.map(l=><option key={l} value={l}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button disabled={lobbyDisabled||room.members.length>=6} onClick={()=>send('spl:bot',{level})}>Add bot</button></div><button disabled={lobbyDisabled||!canStart} onClick={()=>send('spl:start')}>Start match</button></>}</>}
+     {game?<p>Synchronizing your seat…</p>:<><LobbyReadyLeave host={host} self={me} disabled={lobbyDisabled} onReady={ready=>send('spl:ready',{ready})} onLeave={()=>send('spl:leave')}/>
+     {host&&<><LobbyBotControls levels={BOT_LEVELS} level={level} onLevel={setLevel} disabled={lobbyDisabled} full={room.members.length>=limits.maxPlayers} onAdd={()=>send('spl:bot',{level})}/><LobbyStartButton host={host} canStart={canStart} disabled={lobbyDisabled} onStart={()=>send('spl:start')}/></>}</>}
    </WaitingRoom>}
  </main>;
 }

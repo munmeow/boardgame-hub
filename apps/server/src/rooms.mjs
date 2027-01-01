@@ -1,3 +1,4 @@
+import {lobbyReadiness} from '../../../packages/game-core/dist/index.js';
 import {applyRoomSettings} from './room-settings.mjs';
 import {systemClock, validatePlayerName, validateTurnSeconds} from './room-lifecycle.mjs';
 import { randomBytes, randomInt } from 'node:crypto';
@@ -154,7 +155,7 @@ export class Rooms {
     }];
   }
 
-  start(socketId,code) {const room=this.get(code); this.host(room,socketId); if(room.state||room.members.length<2||room.members.some(m=>!m.isBot&&(!m.socketId||(!m.ready&&m.id!==room.hostId)))) fail('Need 2–6 connected, ready players'); room.animation=null;room.availableAt=0;room.previousTreasureCounts={};room.history=[];room.state=setupGame(room.members.map(m=>m.name),()=>randomInt(0,2**32)/2**32); room.members.forEach((m,i)=>m.playerId=room.state.players[i].id); room.log=[]; this.updateTurnClock(room); this.touch(room); return room;}
+  start(socketId,code) {const room=this.get(code); this.host(room,socketId); if(room.state||!lobbyReadiness(room.members.map(m=>({id:m.id,bot:m.isBot,connected:!!m.socketId,ready:m.ready})),room.hostId,2,6).canStart) fail('Need 2–6 connected, ready players'); room.animation=null;room.availableAt=0;room.previousTreasureCounts={};room.history=[];room.state=setupGame(room.members.map(m=>m.name),()=>randomInt(0,2**32)/2**32); room.members.forEach((m,i)=>m.playerId=room.state.players[i].id); room.log=[]; this.updateTurnClock(room); this.touch(room); return room;}
   act(socketId,code,version,input,duration) {const room=this.get(code), member=this.member(room,socketId); if(!room.state || version!==room.version) fail('Stale or missing game state'); const state=room.state; if(input?.type==='NEXT_ROUND') {this.host(room,socketId); if(state.phase!=='round-ended') fail('Dive not ended');} else {if(state.phase!=='playing'||state.players[state.currentPlayerIndex].id!==member.playerId) fail('Not your turn'); if (room.takeoverPlayerId === member.playerId || (room.turnDeadline != null && this.now() >= room.turnDeadline)) fail('Time expired. A bot will finish this turn');} const action=cleanAction(input); return this.commit(room,action,duration);}
   commit(room,action,duration=900) {
     if(this.animationLocks && this.now()<(room.availableAt||0)) fail('Animation in progress');

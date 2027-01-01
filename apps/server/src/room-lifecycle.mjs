@@ -1,3 +1,4 @@
+import {lobbyReadiness} from '../../../packages/game-core/dist/index.js';
 import {applyRoomSettings} from './room-settings.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
@@ -179,7 +180,7 @@ export class PersistentSeatRooms {
   }
   assertStartable(room,member) {
     this.host(room,member);
-    if(room.game||room.members.length<2||room.members.some(m=>!m.bot&&(!m.socket||(!m.ready&&m.id!==room.host)))) throw Error('Waiting for players');
+    if(room.game||!lobbyReadiness(room.members.map(m=>({id:m.id,bot:m.bot,connected:!!m.socket,ready:m.ready})),room.host,2,this.capacity).canStart) throw Error('Waiting for players');
   }
   graceDeadlines(room) {
     return room.members.filter(m=>!m.bot&&!m.left&&!m.socket&&!m.takeover&&m.disconnectedAt!=null).map(m=>m.disconnectedAt+this.graceMs);

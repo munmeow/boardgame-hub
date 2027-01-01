@@ -1,6 +1,7 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { LobbyReadyLeave, LobbyStartButton } from "../online/LobbyActions";
 import { WaitingRoom } from "../online/WaitingRoom";
 import { MatchResults, ResultsActions } from "./MatchResults";
 
@@ -26,15 +27,26 @@ describe("shared Phase 3 views", () => {
     expect(markup).toContain('<button>Start match</button>');
   });
 
-  it("retains optional initial clipboard status and public room label", () => {
+  it("renders an accessible invite trigger and no hidden clipboard/QR announcement before opening", () => {
     const props = { code: "ABCD12", invitePath: "/rooms/ABCD12", maxSeats: 6, players: [],
       visibility: "public" as const, children: null };
-    expect(render(h(WaitingRoom, props))).toContain('<p role="status"></p>');
+    const markup = render(h(WaitingRoom, props));
+    expect(markup).toContain('aria-haspopup="dialog"');
+    expect(markup).toContain("Invite friends");
+    expect(markup).not.toContain('Generating QR code');
+    expect(markup).not.toContain('role="status"');
     const quiet = render(h(WaitingRoom, { ...props, hideEmptyNotice: true }));
     expect(quiet).not.toContain('role="status"');
     expect(quiet).toContain("PUBLIC ROOM");
   });
 
+  it("shares the host exemption and start button semantics", () => {
+    const props={self:{ready:false},disabled:false,onReady:vi.fn(),onLeave:vi.fn()};
+    expect(render(h(LobbyReadyLeave,{...props,host:true}))).not.toContain('>Ready</button>');
+    expect(render(h(LobbyReadyLeave,{...props,host:false}))).toContain('>Ready</button>');
+    expect(render(h(LobbyStartButton,{host:false,canStart:true,disabled:false,onStart:vi.fn()}))).toBe("");
+    expect(render(h(LobbyStartButton,{host:true,canStart:false,disabled:false,onStart:vi.fn()}))).toContain('disabled=""');
+  });
   it("keeps accessible modal and inline result variants", () => {
     const legalModal = render(h(MatchResults, {
       className: "dsa-result-modal", modal: true, labelledBy: "dsa-result-title", children: "Score",

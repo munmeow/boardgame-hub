@@ -7,7 +7,7 @@ Cập nhật: 2026-12-31 · Quy trình áp dụng cho game mới và từng đ�
 ## 0. Nguyên tắc mặc định
 
 - Tách luật chơi khỏi giao diện, transport và lưu trữ; chỉ có **một engine** cho Local và Online.
-- Tận dụng components, hooks, adapters, theme tokens và công cụ QA có sẵn; không xây lại hệ thống phòng.
+- Tận dụng components, hooks, adapters, theme tokens và công cụ QA có sẵn; không xây lại hệ thống phòng. Mọi game Online phải đăng ký `docs/framework-compliance.json`, sử dụng `lobbyPolicyFor`, `LobbyReadyLeave`, `LobbyStartButton` (và `LobbyBotControls` khi phù hợp); server dùng `lobbyReadiness` qua lifecycle chung. Không sao chép logic Ready/Start; ghi rõ ngoại lệ. CI `Framework Compliance` kiểm tra trên Main và pull request.
 - Typography của game mới phải kế thừa Inter và dùng token/class trong `apps/web/src/app/ui/typography.css`; xem [Design System](standards/02-design-system.md). Không tải font riêng từng game.
 - Thiết kế dữ liệu, artwork, tên, nội dung riêng; ghi nguồn và quyền sử dụng asset. Không tái tạo nguyên một game/thẻ/asset thương mại khác.
 - Engine trước, giao diện và mode sau. Nếu có cả Local/Online thì Local thường là demo đầu tiên; nếu chủ dự án chốt Online-only, bỏ qua Local UI và tiến thẳng tới headless engine + demo nhiều client cô lập. Không tự tạo mode ngoài phạm vi.
