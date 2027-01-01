@@ -2,8 +2,8 @@
 import {fold,selfPronoun,uncertainty,negation,conversational,questionEnding} from '../../src/language/vietnamese.mjs';
 import {aliases} from './language-dictionary.mjs';
 export {fold};
-const roleOf=text=>Object.entries(aliases).find(([,words])=>words.includes(fold(text).replace(/^(?:a|an|the) /,'').replace(/[.!]+$/,'')))?.[0]??null;
-const resolveName=(raw,players,self)=>{
+export const roleOf=text=>Object.entries(aliases).find(([,words])=>words.includes(fold(text).replace(/^(?:a|an|the) /,'').replace(/[.!]+$/,'')))?.[0]??null;
+export const resolveName=(raw,players,self)=>{
  const q=fold(raw).replace(/^@/,'').replace(/[?!.,]+$/,'').trim();
  const matches=players.filter(p=>p.id!==self&&fold(p.name)===q);
  return matches.length===1?matches[0]:null;
@@ -46,7 +46,7 @@ export function analyzeHumanChat({text,sender,players,deck,previous=null}){
  if(typeof text!=='string'||!text.trim()||text.length>500||!players.some(p=>p.id===sender))return result();
  const t=fold(text.replace(/\r?\n/g,'; '));
  const addr=addressing(t,players,sender);
- const ask=(reason,target=addr?.target??null)=>result({}, {reason,target});
+ const ask=(reason,target=addr?.target??null,context=null)=>result({}, {reason,target,...(context?{context}:{})});
  if(/["`“”]/.test(t))return ask('unknown');
  if(addr){
   const topic=questionTopic(addr.body);
@@ -74,14 +74,34 @@ export function analyzeHumanChat({text,sender,players,deck,previous=null}){
   const m=c.match(startRole);
   if(!m){remaining.push(c);continue}
   const next=roleOf(m[1]);
-  if(!next||!deck.includes(next)||role&&role!==next)return ask('role');
+  if(!next||!deck.includes(next)||role&&role!==next)return ask('role',null,clauses.length===1?{kind:'starting-role'}:null);
   role=next;explicit=true;
  }
+ if(!explicit&&clauses.length===1&&new RegExp('^(?:'+self+') (?:la|am|was|nhan duoc|bat dau la|started as)$').test(t))
+  return ask('role',null,{kind:'starting-role'});
  role??=previous?.role??null;
  if(!role||!deck.includes(role))return ask(obsCue.test(t)?'observation':swapCue.test(t)?'swap':'unknown');
  const claim={speaker:sender,role};
  let action=null;const observations=[];
  for(const c of remaining){
+  // A single explicit incomplete action may request a typed missing field.
+  // Multiple clauses remain atomic: never discard an unsupported clause.
+  const single=remaining.length===1;
+  if(role==='seer'&&single&&observe.test(c+' ')){
+   const body=c.replace(observe,'');
+   const target=resolveName(body,players,sender);
+   if(target)return ask('observation',null,{kind:'seer-player-role',target:target.id});
+   if(!body||body===c)return ask('observation',null,{kind:'seer-observation'});
+  }
+  if(role==='robber'&&single&&/^(?:(?:toi|minh|t|mk|i) )?(?:da )?(?:doi bai(?: voi)?|doi voi|trom bai cua|swapped with)$/.test(c)){
+   return ask('swap',null,{kind:'robber-target'});
+  }
+  if(role==='troublemaker'&&single){
+   const one=c.match(/^(?:(?:toi|minh|t|mk|i) )?(?:da )?(?:doi bai cua|trao bai cua|trao bai|doi bai|swapped)(?: (.+))?$/);
+   if(one&&!one[1])return ask('swap',null,{kind:'troublemaker-targets'});
+   const p=one&&resolveName(one[1],players,sender);
+   if(p)return ask('swap',null,{kind:'troublemaker-other',target:p.id});
+  }
   if(role==='seer'&&observe.test(c)){
    const body=c.replace(observe,'');
    for(const raw of body.split(/,\s*(?:va |and )?|\s+(?:va|and)\s+/)){
@@ -119,7 +139,7 @@ export function analyzeHumanChat({text,sender,players,deck,previous=null}){
   const os=[...distinct.values()];
   if(os.length===2&&os.every(o=>o.position>=players.length))action={type:'seerCenter',centers:os.map(o=>o.position-players.length)};
   else if(os.length===1&&os[0].position<players.length)action={type:'seerPlayer',target:players[os[0].position].id};
-  else return ask('observation');
+  else return ask('observation',null,os.length===1&&os[0].position>=players.length?{kind:'seer-second-center',first:os[0]}:null);
   claim.observations=os;
  }
  if(action)claim.action=action;

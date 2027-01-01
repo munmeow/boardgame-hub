@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseHumanChat} from './human-language.mjs';
+import {parseHumanChat,analyzeHumanChat} from './human-language.mjs';
+import {parseContextReply} from './conversation-context.mjs';
 import {createLiveBotDialogue} from './live-dialogue.mjs';
 import {rand} from './reasoning.mjs';
 const players=[{id:'a',name:'An'},{id:'b',name:'Bot Luna'},{id:'c',name:'Bình'},{id:'d',name:'Bot Ethan'}];
@@ -66,4 +67,45 @@ test('unknown human messages ask one targeted bot, do not enter evidence, and de
  assert.equal(send('Bình, bạn thích ăn gì?','q3'),false);
  assert.equal(send('t la tien tri, soi Binh ra soi','q4'),true);
  assert.equal(c.publicClaims[0].action.target,'c');
+});
+
+test('incomplete observation creates a typed prompt, not partial evidence',()=>{
+ const r=analyzeHumanChat({text:'t la tien tri, soi Binh',sender:'a',players,deck});
+ assert.equal(r.parsed.claim,undefined);
+ assert.deepEqual(r.clarification.context,{kind:'seer-player-role',target:'c'});
+ assert.equal(parse('soi').claim,undefined);
+});
+test('typed replies are strict and validated against exact players and deck',()=>{
+ const args={sender:'a',players,deck};
+ assert.deepEqual(parseContextReply({...args,text:'Sói',context:{kind:'seer-player-role',target:'c'}}),
+  {speaker:'a',role:'seer',action:{type:'seerPlayer',target:'c'},observations:[{position:2,role:'werewolf'}]});
+ assert.equal(parseContextReply({...args,text:'chắc là sói',context:{kind:'seer-player-role',target:'c'}}),null);
+ assert.equal(parseContextReply({...args,text:'Bình',context:{kind:'robber-target'},players:[...players,{id:'x',name:'Binh'}]}),null);
+ assert.equal(parseContextReply({...args,text:'Bình và Bình',context:{kind:'troublemaker-targets'}}),null);
+ assert.deepEqual(parseContextReply({...args,text:'2 dân',context:{kind:'seer-second-center',first:{position:4,role:'werewolf'}}}).action,{type:'seerCenter',centers:[0,1]});
+});
+test('context activates only after a targeted prompt was emitted and consumes next valid human message',()=>{
+ let t=0;
+ const make=()=>createLiveBotDialogue({matchId:'m',seats:players.map(p=>({...p,bot:p.id==='b'||p.id==='d'})),deck,rngFor:()=>rand(2),now:()=>t,contextWaitMs:12000});
+ const views=new Map(['b','d'].map(id=>[id,{viewer:id,phase:'discussion',canAct:true}]));
+ const send=(c,text,id,sender='a')=>c.ingestHuman({sender,text,id,matchId:'m'});
+ const tick=c=>c.tick({views,actions:new Map()});
+ const pending=make();
+ send(pending,'t la tien tri, soi Binh','1');
+ send(pending,'soi','2');
+ assert.equal(pending.publicClaims.length,0);
+ const c=make();
+ send(c,'t la tien tri, soi Binh','1');
+ assert.match(tick(c).event.text.vi,/Bình.*vai trò/);
+ t+=1100;assert.equal(tick(c),null,'other bots wait briefly');
+ assert.equal(send(c,'Sói','2'),true);
+ assert.equal(c.publicClaims[0].action.target,'c');
+ send(c,'dân','3');
+ assert.equal(c.publicClaims.length,1,'slot cannot be reused');
+ const interrupted=make();send(interrupted,'t la robber, doi bai','1');tick(interrupted);
+ send(interrupted,'ok','2','c');send(interrupted,'Bình','3');
+ assert.equal(interrupted.publicClaims.length,0);
+ const stale=make();send(stale,'t la robber, doi bai','1');tick(stale);
+ t+=12001;send(stale,'Bình','2');
+ assert.equal(stale.publicClaims.length,0);
 });

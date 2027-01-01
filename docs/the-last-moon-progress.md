@@ -85,3 +85,7 @@ Owner supplied one fixed three-player deck and three permitted four-player pools
 
 ### Experimental AI 2.4 — Vietnamese dictionary and clarification — 2027-01-01
 Owner approved a lightweight, rule-based language layer instead of external models. Shared normalization + game dictionary, exact-name resolution, concise Vietnamese claims and directed questions, and bounded bilingual clarification integrated with existing experimental online bot dialogue. Unknown/ambiguous messages do not become evidence. Feature remains gated; no engine, Local, other game or Production changes. See the AI experiment README for scope and limitations. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED.
+
+
+### Experimental AI 2.5 — bounded conversation context — 2027-01-01
+Added typed clarification/reply slots for starting role, Seer observations and two center cards, Robber and Troublemaker targets. Context starts only after a public bot prompt, is single-use and invalidated by any subsequent human message or the default 12-second expiry. Human readiness is never gated by context. Full explicit statements override contextual interpretation; unknown or ambiguous replies do not enter the belief model. Existing pacing, deduplication, gated Online integration and engine rules unchanged. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED. No Local or Production changes.

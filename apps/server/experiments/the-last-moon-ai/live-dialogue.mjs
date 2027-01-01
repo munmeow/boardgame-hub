@@ -1,5 +1,6 @@
 import {analyzeHumanChat,fold} from './human-language.mjs';
 import {clarifyMessages} from './language-dictionary.mjs';
+import {contextPrompt,missingActionContext,parseContextReply} from './conversation-context.mjs';
 import {createDiscussionAgent} from './discussion.mjs';
 import {assignPersonalities} from './personalities.mjs';
 import {planPublicVote,strategicVote} from './voting.mjs';
@@ -10,7 +11,7 @@ import {createDebateLedger,compatibleSupplement,claimSignature,questionSignature
 // No tools, network, arbitrary code or actual-world actions are exposed. Chat is data.
 // The only executable actions are engine-validated game intents, authorized by room host.
 export const humanSafetyPrinciple='AI serves people; no real-world harm, no actions outside the authorized game.';
-export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.now(),paceMs=1000,quietMs=2500,samples=96,maxBotEvents=100}){
+export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.now(),paceMs=1000,quietMs=2500,samples=96,maxBotEvents=100,contextWaitMs=12000}){
  const players=seats.map(({id,name})=>({id,name})),bots=seats.filter(s=>s.bot),humanIds=new Set(seats.filter(s=>!s.bot).map(s=>s.id));
  const profiles=assignPersonalities(matchId,bots.map(s=>({viewer:s.id,personality:s.personality})));
  const rngs=new Map(bots.map(s=>[s.id,rngFor(s.id)]));
@@ -20,11 +21,22 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
  const published=new Set();
  // One pending clarification per human; no bot chorus or open-ended conversation loop.
  const pendingClarifications=new Map(),clarified=new Map(),clarifyCount=new Map();
- function queueClarification(sender,text,{reason,target}){
+ // Only the latest emitted, targeted prompt can license a short answer.
+ // No reference is carried across human messages, rooms, rematches or expiry.
+ let responseWindow=null;
+ const waitMs=Number.isFinite(contextWaitMs)?Math.max(0,Math.min(20000,contextWaitMs)):12000;
+ function openResponseWindow(sender,context){
+  if(context&&waitMs&&humanIds.has(sender))responseWindow={sender,context:structuredClone(context),expires:now()+waitMs};
+ }
+ function consumeResponseWindow(sender){
+  const w=responseWindow;responseWindow=null;
+  return w?.sender===sender&&now()<w.expires?w.context:null;
+ }
+ function queueClarification(sender,text,{reason,target,context=null}){
   if(!bots.length||target&&!bots.some(b=>b.id===target))return false;
   const key=fold(text).replace(/[.!?]+$/,'');
   if(clarified.get(sender)?.has(key)||(clarifyCount.get(sender)??0)>=3)return false;
-  pendingClarifications.set(sender,{reason,target,key});
+  pendingClarifications.set(sender,{reason,target,key,context});
   return true;
  }
  function clarificationEvent(active){
@@ -37,10 +49,12 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
    const seen=clarified.get(sender)??new Set();if(seen.has(request.key))continue;
    seen.add(request.key);clarified.set(sender,seen);clarifyCount.set(sender,count+1);
    const m=clarifyMessages[request.reason]??clarifyMessages.unknown;
+   const prompt=contextPrompt(request.context,players);
    const who=players.find(p=>p.id===sender)?.name??'';
    const round=serial++;
+   if(prompt)openResponseWindow(sender,request.context);
    return {type:'clarification',speaker:bot.id,target:sender,matchId,round,
-    text:{vi:who+', '+m.vi[count%m.vi.length],en:who+', '+m.en[count%m.en.length]}};
+    text:{vi:who+', '+(prompt?.vi??m.vi[count%m.vi.length]),en:who+', '+(prompt?.en??m.en[count%m.en.length])}};
   }
   return null;
  }
@@ -62,10 +76,15 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   // Bounded dedup memory; room transport already rate limits chat.
   if(seenHuman.size>=1000)return false;seenHuman.add(id);
   lastHuman=now();idle=0;planning=false;published.clear();
+  const context=consumeResponseWindow(sender);
+  pendingClarifications.delete(sender); // never emit a prompt superseded by a newer message
   const previous=claims.filter(c=>c.speaker===sender);
-  const {parsed,clarification}=analyzeHumanChat({text,sender,players,deck,previous:previous.length===1?previous[0]:null});
-  // A newer intelligible message supersedes an unanswered prompt.
-  if(!clarification&&(parsed.claim||parsed.question||parsed.suggestion))pendingClarifications.delete(sender);
+  let {parsed,clarification}=analyzeHumanChat({text,sender,players,deck,previous:previous.length===1?previous[0]:null});
+  // An explicit complete message wins; only an otherwise unparsed reply fills the slot.
+  if(context&&clarification&&!clarification.target){
+   const claim=parseContextReply({text,context,sender,players,deck});
+   if(claim){parsed={claim};clarification=null}
+  }
   let changed=clarification?queueClarification(sender,text,clarification):false;
   if(parsed.claim&&updateClaim(parsed.claim)){
    const version=(humanRevision.get(sender)??0)+1;humanRevision.set(sender,version);
@@ -88,6 +107,12 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   if(!bots.every(b=>views.get(b.id)?.phase==='discussion'&&views.get(b.id)?.viewer===b.id))return null;
   const active=bots.filter(b=>views.get(b.id)?.canAct);
   if(!active.length)return null;
+  // Give the addressed human a brief opportunity to respond, but never delay
+  // readiness or create an unbounded thinking loop.
+  if(responseWindow){
+   if(!humansReady&&now()<responseWindow.expires)return null;
+   responseWindow=null;
+  }
   // Clarify before the convergence idle gate, even after agents have gone quiet.
   // Readiness is a human decision; no prompt may delay a ready room indefinitely.
   if(!humansReady&&events<maxBotEvents){
@@ -113,6 +138,10 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   if(e.supplement){const p=claims.find(c=>c.speaker===bot.id);if(!compatibleSupplement(p,e.supplement)){idle++;return null}claims[claims.indexOf(p)]=structuredClone(e.supplement)}
   if(e.type==='vote-suggestion')suggestions.push(structuredClone(e));
   remember(e);events++;idle=ledger.isProgress(e)?0:idle+1;
+  if(!humansReady&&e.type==='question'&&e.topic==='missing-action'&&humanIds.has(e.target)){
+   const own=claims.filter(c=>c.speaker===e.target);
+   if(own.length===1)openResponseWindow(e.target,missingActionContext(own[0]));
+  }
   return {event:structuredClone(e)};
  }
  return Object.freeze({
