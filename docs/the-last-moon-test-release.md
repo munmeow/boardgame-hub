@@ -111,3 +111,7 @@ Khi bổ sung bằng chứng, ghi ngày, SHA, thiết bị, thao tác, kết qu�
 Phòng nằm trong bộ nhớ tiến trình Render. Khởi động lại sẽ làm mất phòng. Không có lịch sử trận hoặc khôi phục xuyên lần restart. Không có migration trong Phase 8.0. Không khởi động lại server để khắc phục lỗi giao diện.
 
 Nếu có lỗi web chặn chơi, đối chiếu bản [8150f54](https://github.com/munmeow/boardgame-hub/commit/8150f549cb1a09efd589431c576692861999b6e9) · `dpl_4f9P7JFYmhfe7HfqW8f8uJuUi3pV` trước khi phục hồi alias. Xác minh lại Hub, route Local, lời mời Online và kết quả phòng thử sau khi phục hồi. Với lỗi server, ghi nhận ảnh hưởng tới phòng đang hoạt động và kiểm tra tương thích giao thức trước khi thay phiên bản.
+
+
+## Experimental AI 3.0 acceptance — 2027-01-01
+Scope: candidate `8fd4adc`, not the live Production version. Functional and in-process simulation evidence PASS: 80 regressions, 86 language samples, 900 bot games, 86 scripted-human rooms per sweep (two sweeps). High-concurrency performance FAIL against 250ms timer target; live Render/browser/socket/full build and actual human acceptance NOT_RUN. Keep feature gate disabled until scheduling and actual server resource acceptance. Full figures and reproducible scripts: [AI 3.0 acceptance](the-last-moon-ai30-acceptance.md).

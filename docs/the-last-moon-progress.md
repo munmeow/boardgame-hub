@@ -101,3 +101,7 @@ Adaptive bots cache posterior per unique voluntary evidence revision, excluding 
 
 ### Experimental AI 3.0 — integrated human interaction — 2027-01-01
 Completed the first integrated code increment: explicit Vietnamese/English role grammar for all eleven role declarations and the supported night actions/observations, stage-aware Robber/Insomniac facts, typed center/recognition/final-role replies, and bounded priority for direct human questions. Combined with previous private faction inference, alliance strategy, evidence cache, convergence and legal online action handling. Existing Online feature gate remains off by default; no Local, engine or other-game changes. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED. Added regression fixtures without execution; human playtest and resource acceptance pending.
+
+
+### AI 3.0 acceptance — 2027-01-01
+Candidate `8fd4adc`: 80/80 focused AI/room regressions; 86/86 curated chat classifications; 600 paired 1.9.1 vs 3.0 matches and 300 3.0 self-play games finished with natural convergence, zero illegal actions and zero fallbacks; two 86-room in-process sweeps from 3–10 seats passed, including fresh directed replies and typed context. Performance gate NOT PASS for large concurrency (10×10 room discussion/vote p95 733ms, max 1851ms, second run local peak RSS 170MiB). Functional scope PASS; real-player/browser/socket/Render acceptance NOT_RUN; Production NOT_READY and feature flag remains off. See [AI 3.0 detailed acceptance](the-last-moon-ai30-acceptance.md). No gameplay or release changes.
