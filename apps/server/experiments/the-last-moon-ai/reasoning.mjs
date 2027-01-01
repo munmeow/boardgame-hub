@@ -2,12 +2,13 @@ import {botAction,resolveVotes} from '../../../../packages/the-last-moon/dist/in
 import {reviewClaims,evidenceWeight} from './claims.mjs';
 import {publicContradictions} from './dialogue.mjs';
 import {seerPlayerProbability} from './night.mjs';
+import {createSocialAccumulator,capKnownFalseClaims,factionOf} from './social-reasoning.mjs';
 export const rand=seed=>{let x=seed>>>0;return()=>((x=Math.imul(x,1664525)+1013904223|0)>>>0)/4294967296;};
 const pick=(arr,rng)=>arr[Math.floor(rng()*arr.length)];
 const shuffle=(arr,rng)=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
 const index=(v,id)=>v.players.findIndex(p=>p.id===id);
 const eqObs=(a,b)=>a.length===b.length&&a.every(x=>b.some(y=>x.position===y.position&&x.role===y.role));
-export const team=r=>r==='werewolf'||r==='minion'?'wolf':r==='tanner'?'tanner':'village';
+export const team=factionOf;
 export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false,planningOnly=false,voteModel=null,advanced=false}={}){
  if((view.phase!=='vote'&&!((beliefOnly||planningOnly)&&view.phase==='discussion'))||!view.canAct)return {action:null,fallback:true};
  const fallback=()=>{
@@ -22,6 +23,7 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
   const disputed=new Set(conflicts.flatMap(c=>[c.target,c.source]).filter(Boolean));
   evidence.claims=evidence.claims.map(c=>disputed.has(c.speaker)?{...c,reliability:Math.min(c.reliability,0.65)}:c);
   evidence.conflicts=[...evidence.conflicts,...conflicts];
+  evidence.claims=capKnownFalseClaims(view,evidence.claims);
  }
  const n=view.players.length,self=index(view,view.viewer),own=view.originalRole,obs=view.observations;
  const pinned=new Map([[self,own]]);
@@ -32,6 +34,7 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
  const blank=Array.from({length:n+3},(_,i)=>i).filter(i=>!pinned.has(i));
  const seatIds=view.players.map(p=>p.id),positions=seatIds.map((_,i)=>i),others=i=>positions.filter(p=>p!==i);
  const finalCounts=Object.create(null),initialWolf=Array(n).fill(0),finalWolf=Array(n).fill(0),utility=Array(n).fill(0),selfOut=Array(n).fill(0),wolfOut=Array(n).fill(0);
+ const social=advanced?createSocialAccumulator(view,evidence.claims):null;
  let accepted=0,attempts=0,totalWeight=0,weightSquares=0; const choices=others(self);
  const maxSamples=advanced?Math.min(512,samples*2):samples;
  const needsMore=()=>accepted<samples||(advanced&&accepted<maxSamples&&totalWeight*totalWeight/Math.max(Number.EPSILON,weightSquares)<samples*0.55);
@@ -76,6 +79,7 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
   for(const i of positions.filter(i=>original[i]==='insomniac'))see(i,i);
   if(!eqObs(obs,knowledge[self]))continue;
   const weight=evidenceWeight(evidence,original,knowledge,actions);
+  social?.add({original,cards,knowledge,actions,weight});
   accepted++;totalWeight+=weight;weightSquares+=weight*weight;finalCounts[cards[self]]=(finalCounts[cards[self]]??0)+weight;
   for(const i of positions){initialWolf[i]+=weight*+(original[i]==='werewolf');finalWolf[i]+=weight*+(cards[i]==='werewolf')}
   if(!beliefOnly){
@@ -103,6 +107,7 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
   ownPrediction:Object.entries(finalCounts).sort((a,b)=>b[1]-a[1])[0][0],
   ownDistribution:Object.fromEntries(Object.entries(finalCounts).map(([r,c])=>[r,c/totalWeight])),
   beforeWolf:initialWolf.map(x=>x/totalWeight),afterWolf:finalWolf.map(x=>x/totalWeight),
+  ...(social?{social:social.finish(totalWeight)}:{}),
   utilities:beliefOnly?null:utility.map((x,i)=>i===self?null:x/totalWeight),
   selfElimination:beliefOnly?null:selfOut.map((x,i)=>i===self?null:x/totalWeight),
   wolfElimination:beliefOnly?null:wolfOut.map((x,i)=>i===self?null:x/totalWeight)};

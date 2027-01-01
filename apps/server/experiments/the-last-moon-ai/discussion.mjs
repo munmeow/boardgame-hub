@@ -4,6 +4,7 @@ import {choosePlausibleCover,publiclyCompatibleClaim} from './cover.mjs';
 import {personality} from './personalities.mjs';
 import {challengeTopic,renderQuestion,unansweredQuestion,answerQuestion,publicContradictions} from './dialogue.mjs';
 import {questionSignature,compatibleSupplement} from './convergence.mjs';
+import {socialProfiles,protectWolfPartner} from './social-reasoning.mjs';
 
 const label={
  werewolf:['Ma sói','Werewolf'],minion:['Kẻ phản bội','Minion'],mason:['Hội kín','Mason'],
@@ -56,19 +57,14 @@ function truth(view,memory,disclose){
  }
  return claim;
 }
-function suspectedWolves(view,beliefs){
- const set=new Set(view.observations.filter(o=>o.position<view.players.length&&o.role==='werewolf').map(o=>view.players[o.position].id));
- view.players.forEach((p,i)=>{if((beliefs?.afterWolf?.[i]??0)>=0.55)set.add(p.id)});
- return set;
-}
 function bluff(view,review,intent,rng,memory,profile){
  const role=choosePlausibleCover(view,review,{intent,memory,margin:profile.coverRisk},rng);
  // No fabricated action or observation is better than a claim we cannot support.
  // Preserve a consistent story after it is made; if no cover fits, defer.
  return role?{speaker:view.viewer,role}:null;
 }
-function targetFor(view,beliefs,review,intent,asked,rng,profile,ownClaim,history){
- const allies=suspectedWolves(view,beliefs),wolfSide=intent==='wolf-cover'||intent==='shield-wolves';
+function targetFor(view,beliefs,review,intent,asked,rng,profile,ownClaim,history,social){
+ const allies=new Set(social.filter(protectWolfPartner).map(p=>p.id)),wolfSide=intent==='wolf-cover'||intent==='shield-wolves';
  const contested=new Set([...review.conflicts.flatMap(c=>c.speakers),...publicContradictions(view,[...review.claims,...(ownClaim?[ownClaim]:[])]).map(c=>c.target)]);
  const previous=new Set(history.filter(e=>e.type==='question').map(e=>e.topicKey));
  const candidates=review.claims.filter(c=>!wolfSide||!allies.has(c.speaker)).map(c=>{
@@ -78,7 +74,7 @@ function targetFor(view,beliefs,review,intent,asked,rng,profile,ownClaim,history
  if(!candidates.length)return null;
  const scores=candidates.map(c=>{
   const p=beliefs?.afterWolf?.[c.seat]??0.2;
-  const suspicion=contested.has(c.speaker)?0.65*profile.evidence:0;
+  const suspicion=contested.has(c.speaker)?0.40*profile.evidence:0; // clarification priority, not faction probability
   return {...c,score:profile.aggression*(wolfSide?-p:intent==='draw-suspicion'?0:p)+suspicion};
  }).sort((a,b)=>b.score-a.score);
  return pick(scores.filter(c=>Math.abs(c.score-scores[0].score)<1e-9),rng);
@@ -110,6 +106,7 @@ export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestion
    if(!claimSent&&Array.isArray(claims)&&claims.some(c=>c?.speaker===viewer))claimSent=true;
    const review=reviewClaims(view,claims),beliefs=estimateBeliefs(view,memory,rng,{samples,claims,advanced:true});
    const intent=discussionIntent(view,beliefs,profile);
+   const social=socialProfiles(view,beliefs,review,history,matchId,publishedClaim);
    if(claimSent&&answered.size<(adaptive?16:2)){
     const q=unansweredQuestion(view,Array.isArray(history)?history:[],answered,matchId,round);
     if(q){
@@ -117,7 +114,7 @@ export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestion
      let supplement=null;
      // Only reveal genuinely remembered night evidence, never fabricate new details
      // for an existing cover. Starting-role commitment stays unchanged.
-     if(adaptive&&publishedClaim?.role===view.originalRole&&
+     if(adaptive&&!social.find(p=>p.id===q.speaker)?.possibleProbe&&publishedClaim?.role===view.originalRole&&
         (intent==='share-evidence'||intent==='cautious'&&teamBeliefs(view,beliefs).village>=0.5)){
       const expanded=truth(view,memory,true);
       if(compatibleSupplement(publishedClaim,expanded)){publishedClaim=structuredClone(expanded);supplement=expanded;}
@@ -135,11 +132,31 @@ export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestion
     claimSent=true;publishedClaim=structuredClone(claim);
     return {type:'claim',claim,text:renderClaim(view,claim)};
    }
+   // Respond to a public accusation with a neutral timing question. This
+   // works identically for an ally or opponent; no private clue enters the text.
+   // Motive remains unknown, even if a known initial ally is probing our cover.
+   if(adaptive&&asked.size<questions){
+    const prior=new Set(history.map(e=>e.topicKey).filter(Boolean));
+    const pressure=social.find(p=>{
+     if(!p.directObservation)return false;
+     const c=review.claims.find(c=>c.speaker===p.id);
+     const key=questionSignature(p.id,{type:'timing-check'},c);
+     return !asked.has(key)&&!prior.has(key);
+    });
+    if(pressure){
+     const c=review.claims.find(x=>x.speaker===pressure.id),topic={type:'timing-check'};
+     asked.add(questionSignature(pressure.id,topic,c));
+     return renderQuestion(view,viewer,pressure.id,topic,matchId,round,c);
+    }
+   }
    // A wolf may defend a known teammate's coherent public cover, but never
    // claim private confirmation or endorse a contradiction. No private coordination channel.
    if(!supported&&['wolf-cover','shield-wolves'].includes(intent)&&['werewolf','minion'].includes(view.originalRole)){
     const known=new Set(view.observations.filter(o=>o.position<view.players.length&&o.role==='werewolf').map(o=>o.position));
-    const ally=review.claims.find(c=>known.has(c.seat)&&(beliefs?.afterWolf?.[c.seat]??0)>=0.60&&publiclyCompatibleClaim(view,review,c,publishedClaim));
+    const ally=review.claims.find(c=>{
+     const p=social[c.seat];
+     return known.has(c.seat)&&(p?.wolfPartnerGivenOwnWolf??0)>=0.65&&!p.possibleProbe&&publiclyCompatibleClaim(view,review,c,publishedClaim);
+    });
     if(ally){
      supported=true;const who=name(view,ally.speaker);
      return {type:'support',speaker:viewer,target:ally.speaker,text:{
@@ -151,13 +168,13 @@ export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestion
    const previous=new Set(history.filter(e=>e.type==='question').map(e=>e.topicKey));
    const changed=review.conflicts.filter(c=>c.type==='changed-claim').flatMap(c=>c.speakers).find(id=>{
     const qkey=questionSignature(id,{type:'changed-claim'},null);
-    return !asked.has(qkey)&&!previous.has(qkey)&&!(['wolf-cover','shield-wolves'].includes(intent)&&suspectedWolves(view,beliefs).has(id));
+    return !asked.has(qkey)&&!previous.has(qkey)&&!(['wolf-cover','shield-wolves'].includes(intent)&&protectWolfPartner(social.find(p=>p.id===id)));
    });
    if(changed){
     const topic={type:'changed-claim'},qkey=questionSignature(changed,topic,null);
     asked.add(qkey);return renderQuestion(view,viewer,changed,topic,matchId,round);
    }
-   const target=targetFor(view,beliefs,review,intent,asked,rng,profile,publishedClaim,history);
+   const target=targetFor(view,beliefs,review,intent,asked,rng,profile,publishedClaim,history,social);
    if(!target)return null;
    asked.add(target.topicKey);
    return renderQuestion(view,viewer,target.speaker,target.topic,matchId,round,target);

@@ -55,6 +55,11 @@ export function reviewClaims(view,raw){
  }
  return {claims:claims.map(c=>({...c,reliability:contested.has(c.speaker)?0.45:1})),conflicts};
 }
+// Fit in one imagined world, not a declaration that a real player was truthful.
+export function claimMatchesWorld(c,original,knowledge,actions){
+ return original[c.seat]===c.role&&(!c.action||sameAction(c.action,actions[c.seat]))&&
+  (!c.observations.length||c.observations.every(o=>knowledge[c.seat].some(x=>x.position===o.position&&x.role===o.role)));
+}
 export function evidenceWeight(evidence,original,knowledge,actions){
  let logWeight=0;
  for(const c of evidence.claims){
@@ -68,3 +73,4 @@ export function evidenceWeight(evidence,original,knowledge,actions){
  }
  return Math.exp(Math.max(-6,Math.min(6,logWeight)));
 }
+

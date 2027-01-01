@@ -88,7 +88,7 @@ function hypotheticalPreference({view,original,knowledge,actions,actor,claims,in
   const wolf=clamp(risk[i]),neutral=clamp(tanner[i]);
   let base;
   if(side==='tanner')base=0.65+1/(1+pressure[i]); // do not strengthen a rival target
-  else if(side==='wolf')base=(1.1+2*(1-wolf))*(1-0.65*neutral)*(knownAllies.has(i)?0.35:1);
+  else if(side==='wolf')base=(1.1+2*(1-wolf))*(1-0.65*neutral)*(knownAllies.has(i)&&wolf>=0.45?0.35:1);
   else base=0.35+3.2*wolf-0.3*neutral;
   if(social&&side!=='tanner')base*=1+0.65*pressure[i];
   return base;
@@ -117,7 +117,12 @@ export function coordinateWolfVote(view,result,intents,profile=personality()){
  const votes=new Map();
  for(const i of intents){
   const ally=seatIndex(view,i.speaker),target=seatIndex(view,i.target);
-  if(!known.has(ally)||(result.afterWolf?.[ally]??0)<0.60||target<0||target===self||known.has(target)||(result.afterWolf?.[target]??1)>=0.60)continue;
+  const partner=result.social?.[ally]?.wolfPartnerGivenOwnWolf;
+  const targetPartner=result.social?.[target]?.wolfPartnerGivenOwnWolf;
+  // Existing callers without joint estimates retain the legacy conservative guard.
+  const allyStillLikely=partner!=null?partner>=0.65:(result.afterWolf?.[ally]??0)>=0.60;
+  const protectedTarget=targetPartner!=null?targetPartner>=0.40:known.has(target)||(result.afterWolf?.[target]??1)>=0.60;
+  if(!known.has(ally)||!allyStillLikely||target<0||target===self||protectedTarget)continue;
   votes.set(target,(votes.get(target)??0)+i.weight);
  }
  const best=seatIndex(view,result.plannedTarget),utility=result.utilities?.[best];
