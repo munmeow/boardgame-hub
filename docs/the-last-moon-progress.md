@@ -125,3 +125,9 @@ Reused forecast scratch buffers, removed redundant internal history clones, admi
 - Viewer seat anchors at six o'clock; other seats use evenly spaced circular positions for 3–10 seats, without changing engine indices, target IDs or information visibility. Three center cards stay inside the circular table.
 - Online village time is shown by the existing analog dial alone (22:00–06:00); the server-derived action timer renders in the middle of the table, including narration/pause feedback. It is removed at dawn. Preserve local NightCycle and all bot/room behavior.
 - Retain private role, observations, chat, votes, results, shared connection component and bilingual labels. Compact layout for mobile and high seat counts.
+
+
+### Online lobby parity — 2027-01-01
+- Reuse the full shared RoomEntry with public/private selection and public room list refreshed by the existing room connection; retain six-character invites and private default.
+- Validate visibility server-side; reuse the shared list filter and minimal code/seat projection. WaitingRoom displays the actual room visibility. No change to Local, AI, role setup or match timing.
+- Cover public discovery, private exclusion, invalid visibility, occupancy, full/offline rooms and start hiding in the existing online/socket CI suites.

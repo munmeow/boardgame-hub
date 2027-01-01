@@ -138,3 +138,28 @@ test('online room enforces the fixed three-seat deck and three four-seat pools',
  store.configure(r,m,[...invalid,'villager']);
  store.close();
 });
+
+test('public discovery exposes only joinable waiting rooms and seat counts',()=>{
+ const store=new LastMoonRooms({now:()=>0});
+ try{
+  const privateRoom=store.create('Private','private');
+  assert.equal(privateRoom.r.visibility,'private');
+  assert.throws(()=>store.create('Invalid','invalid','unlisted'),/Invalid visibility/);
+  const {r,m}=store.create('Public','public','public');
+  assert.equal(store.view(r,m).visibility,'public');
+  assert.match(r.code,/^[A-F0-9]{6}$/);
+  assert.deepEqual(store.listPublic(),[{code:r.code,seats:1}]);
+  const guest=store.join(r,'Guest','guest');
+  assert.deepEqual(store.listPublic(),[{code:r.code,seats:2}]);
+  // A full waiting room disappears from the list; opening a seat restores it.
+  for(let i=2;i<10;i++)store.join(r,'Guest '+i,'guest'+i);
+  assert.deepEqual(store.listPublic(),[]);
+  assert.throws(()=>store.join(r,'Overflow','overflow'),/Room full or started/);
+  store.disconnect(r,r.members.at(-1),true);
+  assert.deepEqual(store.listPublic(),[{code:r.code,seats:9}]);
+  // A waiting room with no connected human is also hidden.
+  for(const member of [...r.members])store.disconnect(r,member);
+  assert.deepEqual(store.listPublic(),[]);
+  assert.equal(store.view(privateRoom.r,privateRoom.m).visibility,'private');
+ }finally{store.close();}
+});

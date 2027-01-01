@@ -1,7 +1,7 @@
 import {randomBytes,randomInt} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import {registerSeatSocket} from './room-seat-socket.mjs';
-import {PersistentSeatRooms} from './room-lifecycle.mjs';
+import {PersistentSeatRooms,validateRoomVisibility} from './room-lifecycle.mjs';
 import {engine,createEngine,validateOnlineDeck,defaultOnlineDeck,nightSchedule,closeNightSlot,botAction} from '../../../packages/the-last-moon/dist/index.js';
 import {nightCue,actionMs,nightTimeline} from './the-last-moon-narration.mjs';
 import {createLiveBotDialogue} from '../experiments/the-last-moon-ai/live-dialogue.mjs';
@@ -10,10 +10,11 @@ import {personalityIds} from '../experiments/the-last-moon-ai/personalities.mjs'
 const rng=()=>randomInt(0,2**32)/2**32;
 export class LastMoonRooms extends PersistentSeatRooms {
  constructor({now=()=>performance.now(),enableAdvancedBots=process.env.LAST_MOON_AI2==='1',aiSchedulerOptions}={}){super(null,{capacity:10,difficulties:enableAdvancedBots?['normal',...personalityIds]:[],graceMs:120000,now});this.enableAdvancedBots=enableAdvancedBots;this.aiScheduler=createAiRoomScheduler(aiSchedulerOptions);}
- create(name,socket){
+ create(name,socket,visibility='private'){
+  validateRoomVisibility(visibility);
   if(this.rooms.size>=250)throw Error('Room limit');
   let code;do{code=randomBytes(3).toString('hex').toUpperCase()}while(this.rooms.has(code));
-  const r={code,visibility:'private',members:[],game:null,revision:0,match:0,touched:this.now()};
+  const r={code,visibility,members:[],game:null,revision:0,match:0,touched:this.now()};
   const m=this.join(r,name,socket);r.host=m.id;this.rooms.set(code,r);return {r,m};
  }
  addBot(r,m,level='normal'){

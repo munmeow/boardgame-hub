@@ -5,7 +5,7 @@ Status: Production · Phase 8.0 | Rules v1.1.0 | Owner: munmeow | Game ID: the-l
 ## Identity
 Social deduction, 3–10 players, 5–10 minutes typical, no discussion time limit, dark fantasy, VI/EN. Original art, text, audio and branding; no copied commercial assets. Record asset provenance before release.
 ## Scope
-Local Pass & Play (at least one human, optional basic bots) and private Online rooms share one engine. Online bots only take over abandoned seats. No accounts, spectators, ranking service or permanent match history.
+Local Pass & Play (at least one human, optional basic bots) and public/private Online rooms share one engine. Online bots only take over abandoned seats. No accounts, spectators, ranking service or permanent match history.
 ## Objective & Components
 Final role determines team and victory; original role determines night action. 15 cards, 11 role types; Doppelgänger excluded. Unique card instance IDs, role IDs stable, data version 1.
 | Role ID | Count | Team | Night order |
@@ -45,7 +45,7 @@ All votes equal; no self-vote. If maximum votes <2, nobody eliminated; otherwise
 ## Edge cases
 All wolves in center; lone wolf; minion without wolf; hunter target already eliminated; tied maximum; all votes one each; tanner and wolf both eliminated; role swap into center; inactive night role auto-skip; invalid player counts/decks; duplicate actions; no legal deadlock: mandatory actions always have valid target with N>=3. A disconnect follows the recovery policy below.
 ## Online policy
-Private rooms have 3–10 seats and a six-character code. Everyone must be ready, including the host. Joining or changing the deck resets readiness. The host starts the match and can return the group to the lobby after results. Rematch clears the online deck configuration, chat and ready flags.
+Online public and private rooms have 3–10 seats and a six-character code. Public rooms are discoverable only while waiting, with an available seat and at least one connected human; private rooms are accessible by invitation/code only. The shared room list exposes code and occupied seats, not player identities or game state. Everyone must be ready, including the host. Joining or changing the deck resets readiness. The host starts the match and can return the group to the lobby after results. Rematch clears the online deck configuration, chat and ready flags.
 
 During a match, connection loss pauses play for up to 120 seconds per missing seat. The server resumes the remaining night time when all missing seats return or pass to bots. Explicit leave forfeits the seat immediately. Host duties transfer to the first connected eligible seat after departure or grace expiry. In the lobby the host can remove expired seats. A valid session resumes its own seat and replaces any earlier connection. Actions already taken remain final.
 

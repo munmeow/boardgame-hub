@@ -2,7 +2,7 @@
 
 ## Phạm vi
 
-Dùng OnlineLobbyFrame, RoomEntry và WaitingRoom của Boardgame Hub. Giữ theme xanh đêm và vàng, cùng font Inter của Hub. The Last Moon chỉ có phòng riêng, mã 6 ký tự; không hiển thị phòng công khai hay tùy chọn giới hạn lượt. Tên người chơi dùng hồ sơ nickname chung. Giữ điều kiện bắt đầu trận của server, bao gồm cả việc chủ phòng phải sẵn sàng.
+Dùng OnlineLobbyFrame, RoomEntry và WaitingRoom của Boardgame Hub. Giữ theme xanh đêm và vàng, cùng font Inter của Hub. The Last Moon hỗ trợ phòng công khai và phòng riêng, mã 6 ký tự. Loại phòng mặc định là riêng tư; danh sách phòng công khai dùng component chung và chỉ hiển thị phòng đang chờ, còn chỗ và có người thật đang kết nối. Không có tùy chọn giới hạn lượt. Tên người chơi dùng hồ sơ nickname chung. Giữ điều kiện bắt đầu trận của server, bao gồm cả việc chủ phòng phải sẵn sàng.
 
 ## Phòng chờ
 

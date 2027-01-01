@@ -151,3 +151,33 @@ for(let size=4;size<=10;size++){
   }
  });
 }
+
+test('public socket discovery, private exclusion, join and hide on start',{timeout:15000},async()=>{
+ const http=createServer(),io=new Server(http),store=registerLastMoon(io,{now:()=>0,enableAdvancedBots:false});
+ const sockets=[];
+ try{
+  await new Promise(resolve=>http.listen(0,'127.0.0.1',resolve));
+  const url='http://127.0.0.1:'+http.address().port+'/the-last-moon';
+  for(let i=0;i<4;i++){
+   const s=client(url,{transports:['websocket'],forceNew:true,reconnection:false});sockets.push(s);
+   await new Promise((resolve,reject)=>{s.once('connect',resolve);s.once('connect_error',reject);});
+  }
+  const send=(i,event,data={})=>sockets[i].timeout(2000).emitWithAck('the-last-moon:'+event,data);
+  const req=async(i,event,data={})=>{const reply=await send(i,event,data);assert.equal(reply.ok,true,reply.error);return reply;};
+  const privateRoom=await req(0,'create',{name:'Private'});
+  assert.equal(privateRoom.room.visibility,'private');
+  const bad=await send(1,'create',{name:'Invalid',visibility:'unlisted'});
+  assert.equal(bad.ok,false);
+  const publicRoom=await req(1,'create',{name:'Public',visibility:'public'}),code=publicRoom.room.code;
+  assert.equal(publicRoom.room.visibility,'public');
+  assert.deepEqual((await req(2,'list')).rooms,[{code,seats:1}]);
+  const guest=await req(2,'join',{name:'Guest',code});
+  assert.equal(guest.room.visibility,'public');
+  assert.deepEqual((await req(3,'list')).rooms,[{code,seats:2}]);
+  await req(3,'join',{name:'Third',code});
+  for(const i of [1,2,3])await req(i,'ready',{code,ready:true});
+  await req(1,'start',{code});
+  assert.deepEqual((await req(0,'list')).rooms,[]);
+  assert.equal((await req(2,'sync',{code})).room.visibility,'public');
+ }finally{for(const s of sockets)s.disconnect();store.close();await new Promise(resolve=>io.close(resolve));}
+});
