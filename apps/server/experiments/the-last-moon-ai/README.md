@@ -30,3 +30,24 @@ Six configured decks, 300 seed/deck combinations = 1,800 identical starting/nigh
 | AI 1.2 65% false | 749 | 41.61% | 64.83% | 75.44% | 0.1512 |
 
 All 9,000 replays finished legally. 921,600 accepted hypotheses; zero fallbacks. The raw recorded output is `results.log`. Effective sample sizes are lower after reweighting; further testing should improve sampling and cover collusive/adaptive lies, withheld information, human chat and time budgets. Solo-Wolf remains a weak spot: in the 30% false condition AI 1.2 wins 42.33% compared with basic 45.67%. Do not infer universal balance or skill against human players from this synthetic environment. Next gate: design AI 1.3 intentional claims, richer lie scenarios and an isolated playtest mode before considering integration.
+
+## AI 1.3 — intentional discussion (implementation only)
+
+Added `discussion.mjs` and `discussion-rounds.mjs`. Each agent belongs to one authenticated seat and one match. The policy estimates its final team from its own projection and previous night action, plus voluntary public structured claims:
+
+- Village: share factual starting role and available night evidence.
+- Wolf: pick an available cover role, avoid accusing suspected allies, and optionally create a limited false Seer claim.
+- Minion: when likely a Minion with probable other wolves, draw suspicion away from them.
+- Tanner: choose a contested cover to attract attention.
+- Uncertain: disclose a starting role without pretending to know the final role.
+
+One original-role claim and at most two questions per seat per match. Duplicate rounds, unrelated matches and non-discussion phases are ignored. The coordinator maintains public claims separately from private views and votes; no actual hidden state is provided. Claim text is rendered in Vietnamese/English. The coordinator is for an offline prototype, not linked to real Online room chat; a future server adapter must authenticate claim speakers and isolate each match. Natural-language understanding is not implemented.
+
+The belief-only API avoids selecting a vote during discussion. Existing voting code remains available. Thresholds and cover heuristics are provisional. Regression scenarios and the coordinator are written but deliberately **not executed** at the owner's request. No build, benchmark, or deployment verification was performed for AI 1.3.
+
+For later acceptance:
+```sh
+npm run build -w @boardgame-hub/game-core
+npm run build -w @boardgame-hub/the-last-moon
+node --test apps/server/experiments/the-last-moon-ai/*.test.mjs
+```

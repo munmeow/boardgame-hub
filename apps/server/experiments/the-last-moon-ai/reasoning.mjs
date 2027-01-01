@@ -6,8 +6,8 @@ const shuffle=(arr,rng)=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng
 const index=(v,id)=>v.players.findIndex(p=>p.id===id);
 const eqObs=(a,b)=>a.length===b.length&&a.every(x=>b.some(y=>x.position===y.position&&x.role===y.role));
 export const team=r=>r==='werewolf'||r==='minion'?'wolf':r==='tanner'?'tanner':'village';
-export function reasoning(view,memory,rng,{samples=96,claims=[]}={}){
- if(view.phase!=='vote'||!view.canAct)return {action:null,fallback:true};
+export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false}={}){
+ if((view.phase!=='vote'&&!(beliefOnly&&view.phase==='discussion'))||!view.canAct)return {action:null,fallback:true};
  samples=Math.min(512,Math.max(16,Math.floor(samples)||96));
  const evidence=reviewClaims(view,claims);
  const n=view.players.length,self=index(view,view.viewer),own=view.originalRole,obs=view.observations;
@@ -15,7 +15,7 @@ export function reasoning(view,memory,rng,{samples=96,claims=[]}={}){
  if(['werewolf','minion','mason','seer'].includes(own))for(const o of obs)pinned.set(o.position,o.role);
  if(own==='robber'&&memory?.type==='robberSwap'&&obs.length)pinned.set(index(view,memory.target),obs[0].role);
  const available=[...view.deck];
- for(const role of pinned.values()){const k=available.indexOf(role);if(k<0)return {action:botAction(view,rng),fallback:true};available.splice(k,1)}
+ for(const role of pinned.values()){const k=available.indexOf(role);if(k<0)return {action:beliefOnly?null:botAction(view,rng),fallback:true};available.splice(k,1)}
  const blank=Array.from({length:n+3},(_,i)=>i).filter(i=>!pinned.has(i));
  const seatIds=view.players.map(p=>p.id),positions=seatIds.map((_,i)=>i),others=i=>positions.filter(p=>p!==i);
  const finalCounts=Object.create(null),initialWolf=Array(n).fill(0),finalWolf=Array(n).fill(0),utility=Array(n).fill(0);
@@ -63,16 +63,23 @@ export function reasoning(view,memory,rng,{samples=96,claims=[]}={}){
   const weight=evidenceWeight(evidence,original,knowledge,actions);
   accepted++;totalWeight+=weight;weightSquares+=weight*weight;finalCounts[cards[self]]=(finalCounts[cards[self]]??0)+weight;
   for(const i of positions){initialWolf[i]+=weight*+(original[i]==='werewolf');finalWolf[i]+=weight*+(cards[i]==='werewolf')}
-  const votes=positions.map(i=>i===self?-1:index(view,botAction({viewer:seatIds[i],players:view.players,phase:'vote',canAct:true,originalRole:original[i],observations:knowledge[i]},rng).target));
-  for(const target of choices){votes[self]=target;utility[target]+=weight*+resolveVotes(cards.slice(0,n),votes).winners.includes(self)}
+  if(!beliefOnly){
+   const votes=positions.map(i=>i===self?-1:index(view,botAction({viewer:seatIds[i],players:view.players,phase:'vote',canAct:true,originalRole:original[i],observations:knowledge[i]},rng).target));
+   for(const target of choices){votes[self]=target;utility[target]+=weight*+resolveVotes(cards.slice(0,n),votes).winners.includes(self)}
+  }
  }
- if(!accepted)return {action:botAction(view,rng),fallback:true};
+ if(!accepted)return {action:beliefOnly?null:botAction(view,rng),fallback:true};
  const rank=choices.sort((a,b)=>utility[b]-utility[a]||finalWolf[b]-finalWolf[a]||a-b);
  const best=rank.filter(i=>utility[i]===utility[rank[0]]);
- const target=pick(best,rng);
- return {action:{type:'vote',target:seatIds[target]},fallback:false,accepted,conflicts:evidence.conflicts,effectiveSamples:totalWeight*totalWeight/weightSquares,
+ const target=beliefOnly?null:pick(best,rng);
+ return {action:beliefOnly?null:{type:'vote',target:seatIds[target]},fallback:false,accepted,conflicts:evidence.conflicts,effectiveSamples:totalWeight*totalWeight/weightSquares,
   ownPrediction:Object.entries(finalCounts).sort((a,b)=>b[1]-a[1])[0][0],
   ownDistribution:Object.fromEntries(Object.entries(finalCounts).map(([r,c])=>[r,c/totalWeight])),
   beforeWolf:initialWolf.map(x=>x/totalWeight),afterWolf:finalWolf.map(x=>x/totalWeight),
-  utilities:utility.map((x,i)=>i===self?null:x/totalWeight)};
+  utilities:beliefOnly?null:utility.map((x,i)=>i===self?null:x/totalWeight)};
+}
+
+/** Beliefs for discussion without selecting any action. */
+export function estimateBeliefs(view,memory,rng,options={}){
+ return reasoning(view,memory,rng,{...options,beliefOnly:true});
 }
