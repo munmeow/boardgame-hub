@@ -172,7 +172,7 @@ export class PersistentSeatRooms {
   addBot(room,member,level) {
     this.host(room,member);
     if(room.game||room.members.length>=this.capacity||!this.difficulties.includes(level)) throw Error('Cannot add bot');
-    room.members.push({id:seatToken(),name:level+' Bot',bot:true,level,ready:true});
+    room.members.push({id:seatToken(),name:level[0].toUpperCase()+level.slice(1)+' Bot',bot:true,level,ready:true});
     this.touch(room);
   }
   assertStartable(room,member) {

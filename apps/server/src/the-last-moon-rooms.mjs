@@ -31,7 +31,7 @@ export class LastMoonRooms extends PersistentSeatRooms {
  resume(r,token,socket){this.pump(r,{allowAi:false});const result=super.resume(r,token,socket);this.pump(r,{allowAi:false});return result;}
  configure(r,m,deck){this.host(r,m);if(r.game||!validateOnlineDeck(r.members.length,deck))throw Error('Invalid deck');r.deck=[...deck];r.members.forEach(x=>x.ready=!!x.bot);this.touch(r);}
  start(r,m){
-  this.assertStartable(r,m);if(r.members.length<3||r.members.some(x=>!x.ready))throw Error('Waiting for ready players');
+  this.assertStartable(r,m);if(r.members.length<3)throw Error('Waiting for ready players');
   const deck=r.deck??defaultOnlineDeck(r.members.length);
   if(!validateOnlineDeck(r.members.length,deck))throw Error('Invalid deck');
   r.game=createEngine(deck).setup(r.members.map(({id,name})=>({id,name})),rng);r.match++;r.chat=[];

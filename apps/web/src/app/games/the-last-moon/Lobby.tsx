@@ -52,10 +52,10 @@ function MoonWaiting({room,connection,locale}:{room:MoonRoom;connection:Connecti
  const [draft,setDraft]=useState<Role[]|null>(null);
  const editing=host&&draft!==null,shown=host&&draft!==null?draft:applied;
  const valid=enough&&validateOnlineDeck(playerCount,shown);
- const ready=room.members.every(m=>m.ready&&m.connected);
+ const ready=room.members.every(m=>m.connected&&(m.bot||m.ready||m.id===room.host));
  const changed=editing&&!sameDeck(shown,applied);
  const canStart=!disabled&&host&&valid&&ready&&!changed;
- const hint=!enough?t('Cần ít nhất 3 người chơi.','At least 3 players are required.'):changed?t('Áp dụng hoặc hủy bộ bài đang chỉnh sửa.','Apply or discard the deck changes.'):!valid?t('Bộ bài chưa hợp lệ.','The deck is invalid.'):!ready?t('Đang chờ tất cả người chơi sẵn sàng.','Waiting for everyone to be ready.'):host?t('Có thể bắt đầu trận đấu.','Ready to start the match.'):t('Đang chờ chủ phòng bắt đầu.','Waiting for the host to start.');
+ const hint=!enough?t('Cần ít nhất 3 người chơi.','At least 3 players are required.'):changed?t('Áp dụng hoặc hủy bộ bài đang chỉnh sửa.','Apply or discard the deck changes.'):!valid?t('Bộ bài chưa hợp lệ.','The deck is invalid.'):!ready?t('Đang chờ người chơi còn lại sẵn sàng.','Waiting for the other players to be ready.'):host?t('Có thể bắt đầu trận đấu.','Ready to start the match.'):t('Đang chờ chủ phòng bắt đầu.','Waiting for the host to start.');
  const errors=editing?[
    shown.length!==target?t('Cần đủ '+target+' lá bài.','Select exactly '+target+' cards.'):null,
    !occurrences(shown,'werewolf')?t('Cần ít nhất 1 Ma sói.','Include at least 1 Werewolf.'):null,
@@ -65,11 +65,11 @@ function MoonWaiting({room,connection,locale}:{room:MoonRoom;connection:Connecti
  ].filter(Boolean):[];
  return <div className="moon-waiting-layout">
   <WaitingRoom language={locale} hideEmptyNotice code={room.code} visibility={room.visibility??'private'} invitePath={'/games/the-last-moon/online/'+room.code} maxSeats={10}
-   players={room.members.map(m=>({...m,self:m.id===room.self,role:m.id===room.host?t('Chủ phòng','Host'):m.bot?t('Bot AI','AI bot'):t('Người chơi','Player'),actions:host&&(m.bot||m.takeover&&!m.connected)?<button type="button" className="bgh-kick-button" disabled={disabled} onClick={()=>request('remove',{id:m.id})}>{m.bot?t('Xóa bot','Remove bot'):t('Xóa ghế','Remove seat')}</button>:undefined}))}>
+   players={room.members.map(m=>({...m,isHost:m.id===room.host,isBot:!!m.bot,self:m.id===room.self,role:m.id===room.host?t('Chủ phòng','Host'):m.bot?'Normal Bot':t('Người chơi','Player'),actions:host&&(m.bot||m.takeover&&!m.connected)?<button type="button" className="bgh-kick-button" disabled={disabled} onClick={()=>request('remove',{id:m.id})}>{m.bot?t('Xóa bot','Remove bot'):t('Xóa ghế','Remove seat')}</button>:undefined}))}>
    <SeatStatus room={room} locale={locale}/>
    {host&&room.canAddBot&&<button type="button" className="moon-secondary" disabled={disabled} onClick={()=>request('bot',{level:'normal'})}>{t('Thêm bot AI','Add AI bot')}</button>}
    <div className="bgh-room-actions moon-ready-actions">
-    <button type="button" className={me?.ready?'moon-secondary':'moon-primary'} disabled={disabled||!me} onClick={()=>request('ready',{ready:!me?.ready})}>{me?.ready?t('Hủy sẵn sàng','Not ready'):t('Sẵn sàng','Ready')}</button>
+    {!host&&<button type="button" className={me?.ready?'moon-secondary':'moon-primary'} disabled={disabled||!me} onClick={()=>request('ready',{ready:!me?.ready})}>{me?.ready?t('Hủy sẵn sàng','Not ready'):t('Sẵn sàng','Ready')}</button>}
     <button type="button" className="moon-danger" disabled={disabled} onClick={()=>request('leave')}>{t('Rời phòng','Leave room')}</button>
    </div>
    {host&&<><button type="button" className="moon-primary moon-start" disabled={!canStart} onClick={()=>request('start')}>{t('Bắt đầu trận đấu','Start match')}</button><p role="status" className="moon-start-hint">{hint}</p></>}

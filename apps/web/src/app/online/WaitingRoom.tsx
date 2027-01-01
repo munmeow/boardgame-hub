@@ -8,6 +8,8 @@ export type WaitingPlayer = {
   self: boolean;
   connected: boolean;
   ready: boolean;
+  isHost?: boolean;
+  isBot?: boolean;
   actions?: ReactNode;
 };
 
@@ -51,11 +53,11 @@ export function WaitingRoom({ language = "en", code, visibility, invitePath, max
       <h3>{vi ? "Người chơi" : "Players"} · {players.length}/{maxSeats}</h3>
       <div className="bgh-room-members">
         {players.map(player => {
-          const status = !player.connected ? "offline" : player.ready ? "ready" : "waiting";
-          const label = status === "offline" ? (vi ? "Mất mạng" : "Offline") : status === "ready" ? (vi ? "Sẵn sàng" : "Ready") : (vi ? "Chưa sẵn sàng" : "Not ready");
+          const status = !player.connected ? "offline" : (player.isHost || player.isBot || player.ready) ? "ready" : "waiting";
+          const label = status === "offline" ? (vi ? "Mất mạng" : "Offline") : player.isHost ? (vi ? "Không cần sẵn sàng" : "Ready not required") : status === "ready" ? (vi ? "Sẵn sàng" : "Ready") : (vi ? "Chưa sẵn sàng" : "Not ready");
           return (
             <div className="bgh-room-member" key={player.id}>
-              <div><strong>{player.name}{player.self ? (vi ? " (bạn)" : " (you)") : ""}</strong><small>{player.role}</small></div>
+              <div><strong>{player.isBot?player.name.replace(/^(easy|normal|hard|expert)(?=\s+bot\b)/i,l=>l[0].toUpperCase()+l.slice(1).toLowerCase()):player.name}{player.self ? (vi ? " (bạn)" : " (you)") : ""}</strong><small>{player.role}</small></div>
               <span className={`bgh-member-status bgh-member-status--${status}`}>{label}</span>
               {player.actions}
             </div>

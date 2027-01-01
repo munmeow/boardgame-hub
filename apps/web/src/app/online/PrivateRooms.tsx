@@ -161,7 +161,7 @@ export default function PrivateRooms() {
   function retryConnection(){const socket=socketRef.current;if(!connected&&!busyRef.current&&socket)socket.disconnect().connect();}
   const me=room?.members.find(m=>m.id===memberId);
   const host=room?.hostId===memberId;
-  const canStart=!!room && room.members.length>=2 && room.members.every(m=>m.connected&&m.ready);
+  const canStart=!!room && room.members.length>=2 && room.members.every(m=>m.connected&&(m.isBot||m.ready||m.id===room.hostId));
   const disabled=busy||!connected;
 
   function gameAction(action: GameAction, duration?: number) {
@@ -173,11 +173,11 @@ export default function PrivateRooms() {
   return <main className="bgh-rooms"><header className="bgh-room-heading"><p className="bgh-eyebrow">ABYSS RELAY · ONLINE</p><h1>Online rooms</h1><ConnectionStatus connected={connected} restoring={!!room||error==='Reconnecting to saved room…'} busy={busy} error={error} onRetry={retryConnection}/></header>
     {error && !isConnectionNotice(error) && <p role="alert" className="bgh-room-error">{error}</p>}
     {!room ? <RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={6} connected={connected} disabled={disabled} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>void send('room:create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>void send('room:join',{code:roomCode,name:name.trim()})}/> : <WaitingRoom code={room.code} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/rooms/"+room.code} maxSeats={6} players={room.members.map(m=>({
-   id:m.id,name:m.name,self:m.id===memberId,connected:m.connected,ready:m.ready,
+   id:m.id,name:m.name,isHost:m.id===room.hostId,isBot:m.isBot,self:m.id===memberId,connected:m.connected,ready:m.ready,
    role:m.isBot?(m.difficulty?BOT_LABELS[m.difficulty]:"Bot"):m.id===room.hostId?"Host":"Player",
    actions:<>{host&&m.isBot&&!room.state&&<button disabled={disabled} onClick={()=>void send("room:bot:remove",{code:room.code,id:m.id})}>Remove</button>}{host&&!m.isBot&&m.id!==memberId&&!room.state&&<button className="bgh-kick-button" disabled={disabled} onClick={()=>{if(window.confirm(`Kick ${m.name} from the room?`))void send("room:kick",{code:room.code,id:m.id});}}>Kick</button>}</>,
  }))}>
-    {<> <div className="bgh-room-actions"><button disabled={disabled||!me} onClick={()=>void send('room:ready',{code:room.code,ready:!me?.ready})}>{me?.ready?'Not ready':'Ready'}</button><button disabled={disabled} onClick={()=>void send('room:leave',{code:room.code})}>Leave room</button></div>{host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)}><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="expert">Expert (assisted dice)</option></select><button disabled={disabled||room.members.length>=6} onClick={()=>void send('room:bot:add',{code:room.code,difficulty})}>Add bot</button></div><button disabled={disabled||!canStart} onClick={()=>void send('room:start',{code:room.code})}>Start match</button></>}</>}
+    {<> <div className="bgh-room-actions">{!host&&<button disabled={disabled||!me} onClick={()=>void send('room:ready',{code:room.code,ready:!me?.ready})}>{me?.ready?'Not ready':'Ready'}</button>}<button disabled={disabled} onClick={()=>void send('room:leave',{code:room.code})}>Leave room</button></div>{host&&<><div className="bgh-room-actions"><select aria-label="Bot difficulty" value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)}><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="expert">Expert (assisted dice)</option></select><button disabled={disabled||room.members.length>=6} onClick={()=>void send('room:bot:add',{code:room.code,difficulty})}>Add bot</button></div><button disabled={disabled||!canStart} onClick={()=>void send('room:start',{code:room.code})}>Start match</button></>}</>}
     </WaitingRoom>}
   </main>;
 }

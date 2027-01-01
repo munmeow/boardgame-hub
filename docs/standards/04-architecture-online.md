@@ -11,3 +11,6 @@ VITE_GAME_SERVER_URL, VITE_GEMSTONE_SERVER_URL (legacy độc lập), WEB_ORIGIN
 
 ### Connection UX
 `ConnectionStatus` chỉ hiển thị trạng thái transport/session thực tế, không phát ping, keep-alive hoặc tự tạo socket. Reuse controller hiện có, retry chỉ handshake (không gửi lại game action). Tích hợp cho 4 game dùng useRoomConnection và 2 transport legacy; cấu hình timeout Socket.IO 30 giây, backoff 1–5 giây. Lỗi luật/phòng vẫn hiện riêng. Không tự thay đổi backend, gói hosting, thời hạn takeover hay persistence. Không coi elapsed là ETA.
+
+### Quy chuẩn Ready và bot trong lobby Online
+Chỉ chủ phòng được Start; không yêu cầu chủ phòng Ready, ẩn nút Ready của chủ phòng và hiển thị trạng thái miễn xác nhận. Các ghế người thật khác phải kết nối và Ready; bot tự Ready. Giữ số người tối thiểu/tối đa và kiểm tra riêng theo engine. Nhãn độ khó bot dùng Easy, Normal, Hard, Expert theo các mức game thực sự hỗ trợ; giữ ID nội bộ lowercase. Tên riêng của bot The Last Moon dùng cho hội thoại vẫn giữ nguyên.
