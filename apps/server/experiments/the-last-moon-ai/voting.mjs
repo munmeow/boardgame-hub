@@ -20,8 +20,9 @@ export function reviewVoteIntents(view,raw,matchId){
  return [...latest.values()].map(m=>({...m,weight:changed.has(m.speaker)?0.35:0.8}));
 }
 
-function weightedChoice(items,score,rng){
- const weights=items.map(i=>Math.max(0.05,score(i))),sum=weights.reduce((a,b)=>a+b,0);
+function weightedChoice(items,score,rng,weights){
+ let sum=0;
+ for(let j=0;j<items.length;j++){weights[j]=Math.max(0.05,score(items[j]));sum+=weights[j]}
  let roll=rng()*sum;
  for(let j=0;j<items.length;j++){roll-=weights[j];if(roll<0)return items[j]}
  return items.at(-1);
@@ -46,12 +47,11 @@ function shiftRisk(risk,tanner,a,b,confidence){
  risk[a]=mix(x,y,confidence);risk[b]=mix(y,x,confidence);
  tanner[a]=mix(tx,ty,confidence);tanner[b]=mix(ty,tx,confidence);
 }
-function hypotheticalPreference({view,original,knowledge,actions,actor,reviewed,intents,social,rng}){
+function hypotheticalPreference({view,original,knowledge,actions,actor,reviewed,intents,social,rng,scratch}){
  // This is a synthetic seat view inside an imagined world, not access to a real opponent's data.
  const n=view.players.length,actorId=view.players[actor].id,role=original[actor],observations=knowledge[actor];
- const prior=view.deck.filter(r=>r==='werewolf').length/view.deck.length;
- const tPrior=view.deck.filter(r=>r==='tanner').length/view.deck.length;
- const risk=Array(n).fill(prior),tanner=Array(n).fill(tPrior),pressure=Array(n).fill(0);
+ const {risk,tanner,pressure,knownAllies,weights,choices,prior,tPrior}=scratch;
+ risk.fill(prior);tanner.fill(tPrior);pressure.fill(0);knownAllies.fill(false);
  const side=currentTeamGuess(role,observations,actor);
  // Initial role claims weakly affect suspicion; specific observations have greater weight.
  for(const c of reviewed.claims){
@@ -80,24 +80,34 @@ function hypotheticalPreference({view,original,knowledge,actions,actor,reviewed,
   const p=seatIndex(view,suggestion.target);
   if(p>=0)pressure[p]+=suggestion.weight;
  }
- const choices=Array.from({length:n},(_,i)=>i).filter(i=>i!==actor);
- const knownAllies=new Set(observations.filter(o=>o.position<n&&o.role==='werewolf').map(o=>o.position));
+ for(const o of observations)if(o.position<n&&o.role==='werewolf')knownAllies[o.position]=true;
  const score=i=>{
   const wolf=clamp(risk[i]),neutral=clamp(tanner[i]);
   let base;
   if(side==='tanner')base=0.65+1/(1+pressure[i]); // do not strengthen a rival target
-  else if(side==='wolf')base=(1.1+2*(1-wolf))*(1-0.65*neutral)*(knownAllies.has(i)&&wolf>=0.45?0.35:1);
+  else if(side==='wolf')base=(1.1+2*(1-wolf))*(1-0.65*neutral)*(knownAllies[i]&&wolf>=0.45?0.35:1);
   else base=0.35+3.2*wolf-0.3*neutral;
   if(social&&side!=='tanner')base*=1+0.65*pressure[i];
   return base;
  };
- return weightedChoice(choices,score,rng);
+ return weightedChoice(choices[actor],score,rng,weights);
 }
 /** Predict several plausible opponent policies per hypothesis; never read actual votes. */
 export function makeVoteModel({claims=[],intents=[]}={}){
  // A review depends only on public claims, deck, seat and original role.
  // Reuse within this forecast, never across different belief calls or matches.
- const reviews=new WeakMap();
+ const reviews=new WeakMap(),workspaces=new WeakMap();
+ function workspace(view){
+  let w=workspaces.get(view);
+  if(!w){
+   const n=view.players.length,positions=view.players.map((_,i)=>i);
+   w={risk:Array(n),tanner:Array(n),pressure:Array(n),knownAllies:Array(n),weights:Array(n-1),
+    choices:positions.map(i=>positions.filter(j=>i!==j)),prior:view.deck.filter(r=>r==='werewolf').length/view.deck.length,
+    tPrior:view.deck.filter(r=>r==='tanner').length/view.deck.length};
+   workspaces.set(view,w);
+  }
+  return w;
+ }
  function reviewedFor(view,actor,role){
   let bySeat=reviews.get(view);if(!bySeat){bySeat=new Map();reviews.set(view,bySeat)}
   const key=actor+':'+role;
@@ -105,8 +115,8 @@ export function makeVoteModel({claims=[],intents=[]}={}){
   return bySeat.get(key);
  }
  return ({view,self,original,knowledge,actions,rng,basic})=>{
-  const n=view.players.length;
-  const forecast=social=>Array.from({length:n},(_,actor)=>actor===self?-1:hypotheticalPreference({view,original,knowledge,actions,actor,reviewed:reviewedFor(view,actor,original[actor]),intents:social?intents:[],social,rng}));
+  const n=view.players.length,scratch=workspace(view);
+  const forecast=social=>Array.from({length:n},(_,actor)=>actor===self?-1:hypotheticalPreference({view,original,knowledge,actions,actor,reviewed:reviewedFor(view,actor,original[actor]),intents:social?intents:[],social,rng,scratch}));
   return intents.length
    ?[{votes:basic(),weight:0.25},{votes:forecast(false),weight:0.45},{votes:forecast(true),weight:0.30}]
    :[{votes:basic(),weight:0.40},{votes:forecast(false),weight:0.60}];

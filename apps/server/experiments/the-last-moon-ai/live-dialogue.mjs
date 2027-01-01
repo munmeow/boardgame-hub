@@ -16,7 +16,8 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
  const profiles=assignPersonalities(matchId,bots.map(s=>({viewer:s.id,personality:s.personality})));
  const rngs=new Map(bots.map(s=>[s.id,rngFor(s.id)]));
  const agents=new Map(bots.map(s=>[s.id,createDiscussionAgent({viewer:s.id,matchId,rng:rngs.get(s.id),samples,profile:profiles.get(s.id),adaptive:true})]));
- const claims=[],history=[],suggestions=[],seenHuman=new Set(),ledger=createDebateLedger(),humanRevision=new Map();
+ const claims=[],history=[],suggestions=[],seenHuman=new Set(),humanRevision=new Map();
+ let ledger=createDebateLedger();
  let serial=0,cursor=0,idle=0,nextAt=0,lastHuman=now(),events=0,planning=false,complete=false;
  const published=new Set();
  // Small FIFO for accepted human questions. Two opportunities per question,
@@ -119,8 +120,24 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   }
   return changed;
  }
+ function wantsTick(humansReady=false){
+  if(complete||!bots.length||now()<nextAt)return false;
+  if(responseWindow&&!humansReady&&now()<responseWindow.expires)return false;
+  // An idle room needs no seat projections until a new human message or readiness.
+  if((idle>=bots.length*2||events>=maxBotEvents)&&(!humansReady||now()-lastHuman<quietMs)){
+   return !humansReady&&events<maxBotEvents&&pendingClarifications.size>0;
+  }
+  return true;
+ }
+ function releaseDiscussion(){
+  // Voting still needs public claims, suggestions and seat RNG/profile; discard
+  // cached posteriors, conversation histories and question dedup after discussion.
+  agents.clear();history.length=0;seenHuman.clear();humanRevision.clear();
+  directQuestions.clear();pendingClarifications.clear();clarified.clear();clarifyCount.clear();
+  published.clear();responseWindow=null;ledger=null;
+ }
  function tick({views,actions,humansReady=false}){
-  if(complete||!bots.length||now()<nextAt)return null;
+  if(!wantsTick(humansReady))return null;
   if(!bots.every(b=>views.get(b.id)?.phase==='discussion'&&views.get(b.id)?.viewer===b.id))return null;
   const active=bots.filter(b=>views.get(b.id)?.canAct);
   if(!active.length)return null;
@@ -144,10 +161,12 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   const priority=!planning&&!humansReady&&!lastPriority&&events<maxBotEvents?nextDirect(active):null;
   lastPriority=!!priority;
   const bot=planning?active.find(b=>!published.has(b.id)):priority??active[cursor++%active.length];
-  if(!bot){complete=true;return {ready:true}}
+  if(!bot){complete=true;releaseDiscussion();return {ready:true}}
   const v=views.get(bot.id),memory=actions.get(bot.id),round=serial++;
-  const opts={claims:structuredClone(claims),suggestions:structuredClone(suggestions),matchId,samples,profile:profiles.get(bot.id)};
-  const e=planning?planPublicVote(v,memory,rngs.get(bot.id),opts):agents.get(bot.id).speak({view:v,memory,claims:opts.claims,history:structuredClone(history),round,matchId});
+  // Trusted synchronous internal readers never mutate these collections.
+  // Clones remain at public getters and emitted event boundaries.
+  const opts={claims,suggestions,matchId,samples,profile:profiles.get(bot.id)};
+  const e=planning?planPublicVote(v,memory,rngs.get(bot.id),opts):agents.get(bot.id).speak({view:v,memory,claims:opts.claims,history,round,matchId});
   nextAt=now()+paceMs;
   if(planning)published.add(bot.id);
   if(!e){idle++;return null}
@@ -165,11 +184,11 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   return {event:structuredClone(e)};
  }
  return Object.freeze({
-  ingestHuman,tick,
+  ingestHuman,tick,wantsTick,
   get complete(){return complete},
   get publicClaims(){return structuredClone(claims)},
   get publicSuggestions(){return structuredClone(suggestions)},
   nightAction(view){return agents.has(view?.viewer)?strategicNightAction(view,rngs.get(view.viewer),profiles.get(view.viewer)):null},
-  vote(view,memory){return agents.has(view?.viewer)?strategicVote(view,memory,rngs.get(view.viewer),{claims,suggestions,matchId,samples,profile:profiles.get(view.viewer)}).action:null}
+  vote(view,memory){return rngs.has(view?.viewer)?strategicVote(view,memory,rngs.get(view.viewer),{claims,suggestions,matchId,samples,profile:profiles.get(view.viewer)}).action:null}
  });
 }

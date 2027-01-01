@@ -46,9 +46,26 @@ export class LastMoonRooms extends PersistentSeatRooms {
   r.deadline=at+r.narration.durationMs;r.remaining=null;this.touch(r);
  }
  gated(r){return !!r.narration&&r.narration.stage!=='action';}
+ humansReady(r,d=engine.decision(r.game)){
+  return r.members.every(m=>m.bot||this.takeover(m)||!d.actors?.includes(m.id));
+ }
+ aiDue(r){
+  if(!r.liveDialogue||this.gated(r)||this.paused(r))return false;
+  if(r.game?.phase==='discussion')return r.liveDialogue.wantsTick(this.humansReady(r));
+  if(r.game?.phase==='vote'){
+   const d=engine.decision(r.game);
+   return r.members.some(m=>m.bot&&d.actors.includes(m.id));
+  }
+  return false;
+ }
+ // No saved match history; preserve the engine result and release private AI state.
+ releaseMatchResources(r){r.liveDialogue=null;r.botMemory=null;if(r.chat?.length)r.chat.length=0;}
+ delete(code){const r=this.rooms.get(code);if(r)this.releaseMatchResources(r);super.delete(code);}
+ close(){for(const r of this.rooms.values())this.releaseMatchResources(r);this.rooms.clear();super.close();}
  pump(r,{allowAi=true}={}){
   let aiUsed=false;
-  if(!r.game||r.game.phase==='finished')return;
+  if(!r.game)return;
+  if(r.game.phase==='finished'){this.releaseMatchResources(r);return;}
   const now=this.now();
   if(this.paused(r)){if(r.deadline!=null){r.remaining=Math.max(0,r.deadline-now);r.deadline=null;}return;}
   if(r.narration&&r.deadline==null){r.deadline=now+(r.remaining??r.narration.durationMs);r.remaining=null;}
@@ -64,10 +81,10 @@ export class LastMoonRooms extends PersistentSeatRooms {
    }else{r.narration=null;r.deadline=null;r.remaining=null;this.touch(r);if(r.game.phase==='discussion')r.phaseStartRevision=r.revision;}
   }
   if(this.gated(r))return;
-  if(allowAi&&r.game.phase==='discussion'&&r.liveDialogue){
+  if(allowAi&&r.game.phase==='discussion'&&r.liveDialogue?.wantsTick(this.humansReady(r))){
    aiUsed=true;
    const d=engine.decision(r.game);
-   const humansReady=r.members.filter(m=>!m.bot&&!this.takeover(m)).every(m=>!d.actors?.includes(m.id));
+   const humansReady=this.humansReady(r,d);
    const views=new Map(r.members.filter(m=>m.bot).map(m=>[m.id,engine.viewFor(r.game,m.id)]));
    const output=r.liveDialogue.tick({views,actions:r.botMemory,humansReady});
    if(output?.event?.text?.vi){
@@ -78,7 +95,7 @@ export class LastMoonRooms extends PersistentSeatRooms {
   for(let i=0;i<50;i++){
    if(r.game.phase==='night'&&!r.narration){this.cue(r,'intro',now);break;}
    const d=engine.decision(r.game);
-   if(d.kind==='finished')break;
+   if(d.kind==='finished'){this.releaseMatchResources(r);break;}
    if(d.kind==='automatic'){if(r.game.phase==='night')break;r.game=engine.advance(r.game,rng);this.touch(r);continue;}
    const advancedVote=m=>m.bot&&r.liveDialogue&&r.game.phase==='vote';
    const member=r.members.find(m=>d.actors.includes(m.id)&&(this.takeover(m)||m.bot&&(r.game.phase!=='discussion'||r.liveDialogue?.complete))&&(!advancedVote(m)||(allowAi&&!aiUsed)));
@@ -96,7 +113,7 @@ export class LastMoonRooms extends PersistentSeatRooms {
  // The timer is the only online path that admits expensive discussion/vote jobs.
  sweep({publish=()=>{},onError=e=>console.error('Last Moon room tick failed',e)}={}){
   return this.aiScheduler.sweep([...this.rooms.values()],
-   r=>!!r.liveDialogue&&['discussion','vote'].includes(r.game?.phase)&&!this.gated(r)&&!this.paused(r),
+   r=>this.aiDue(r),
    (r,allowAi)=>{try{
     const before=r.revision;this.expire(r);this.pump(r,{allowAi});
     if(r.revision!==before)publish(r);

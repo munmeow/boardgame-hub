@@ -32,7 +32,10 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
  const available=[...view.deck];
  for(const role of pinned.values()){const k=available.indexOf(role);if(k<0)return fallback();available.splice(k,1)}
  const blank=Array.from({length:n+3},(_,i)=>i).filter(i=>!pinned.has(i));
- const seatIds=view.players.map(p=>p.id),positions=seatIds.map((_,i)=>i),others=i=>positions.filter(p=>p!==i);
+ const seatIds=view.players.map(p=>p.id),positions=seatIds.map((_,i)=>i);
+ const otherSeats=positions.map(i=>positions.filter(p=>p!==i)),others=i=>otherSeats[i];
+ // Per-call scratch only; no mutable state is shared by different seats or matches.
+ const pool=[...available],cards=Array(n+3),finalRoles=Array(n),voteScratch=Array(n);
  const finalCounts=Object.create(null),initialWolf=Array(n).fill(0),finalWolf=Array(n).fill(0),utility=Array(n).fill(0),selfOut=Array(n).fill(0),wolfOut=Array(n).fill(0);
  const social=advanced?createSocialAccumulator(view,evidence.claims):null;
  let accepted=0,attempts=0,totalWeight=0,weightSquares=0; const choices=others(self);
@@ -41,8 +44,10 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
  while(needsMore()&&attempts++<maxSamples*24){
   const original=Array(n+3);
   for(const [i,r] of pinned)original[i]=r;
-  const pool=shuffle([...available],rng);blank.forEach((p,i)=>original[p]=pool[i]);
-  const cards=[...original],knowledge=positions.map(()=>[]),actions=positions.map(()=>null);
+  for(let i=0;i<available.length;i++)pool[i]=available[i];
+  shuffle(pool,rng);blank.forEach((p,i)=>original[p]=pool[i]);
+  for(let i=0;i<cards.length;i++)cards[i]=original[i];
+  const knowledge=positions.map(()=>[]),actions=positions.map(()=>null);
   const see=(actor,p)=>knowledge[actor].push({position:p,role:cards[p]});
   const swap=(a,b)=>{[cards[a],cards[b]]=[cards[b],cards[a]]};
   for(const i of positions){
@@ -69,7 +74,7 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
   }
   for(const i of positions.filter(i=>original[i]==='troublemaker')){
    if(i===self&&memory?.type!=='troublemakerSwap')continue;
-   const [a,b]=i===self?memory.targets.map(id=>index(view,id)):shuffle(others(i),rng).slice(0,2);
+   const [a,b]=i===self?memory.targets.map(id=>index(view,id)):shuffle([...others(i)],rng).slice(0,2);
    swap(a,b);actions[i]={type:'troublemakerSwap',targets:[seatIds[a],seatIds[b]]};
   }
   for(const i of positions.filter(i=>original[i]==='drunk')){
@@ -90,9 +95,10 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
    const models=Array.isArray(proposed)?proposed.filter(m=>Number.isFinite(m?.weight)&&m.weight>0&&Array.isArray(m.votes)&&m.votes.length===n&&m.votes.every((x,i)=>i===self?x===-1:Number.isInteger(x)&&x>=0&&x<n&&x!==i)):[];
    const ballots=models.length?models:[{votes:basic(),weight:1}];
    const modelWeight=ballots.reduce((sum,m)=>sum+m.weight,0);
+   for(let i=0;i<n;i++)finalRoles[i]=cards[i];
    for(const target of choices)for(const model of ballots){
-    const votes=[...model.votes];votes[self]=target;
-    const result=resolveVotes(cards.slice(0,n),votes),w=weight*model.weight/modelWeight;
+    for(let i=0;i<n;i++)voteScratch[i]=model.votes[i];voteScratch[self]=target;
+    const result=resolveVotes(finalRoles,voteScratch),w=weight*model.weight/modelWeight;
     utility[target]+=w*+result.winners.includes(self);
     selfOut[target]+=w*+result.eliminated.includes(self);
     wolfOut[target]+=w*+result.eliminated.some(i=>cards[i]==='werewolf');

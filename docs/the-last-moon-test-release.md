@@ -119,3 +119,7 @@ Scope: candidate `8fd4adc`, not the live Production version. Functional and in-p
 
 ## Experimental AI 3.1 performance — 2027-01-01
 Local scheduled-room load gate PASS (two 86-room sweeps, zero batches above 250ms); 83/83 regressions and 86/86 language classifications. CPU improved, RSS increased; actual Render headroom, browser/socket and actual human beta remain NOT_RUN. Feature remains off by default and branch unmerged. [Performance report](the-last-moon-ai31-performance.md).
+
+
+## Experimental AI 3.2 memory — 2027-01-01
+Local evidence PASS: 85 regressions, 86 language cases, 624 identical seeded forecasts, 172 completed room simulations with no batches >250ms; final 86-room run verifies finished-match AI memory release. RSS improved in both sweeps; actual Render headroom, socket/browser and real human beta still NOT_RUN. Keep feature disabled by default. [AI 3.2 report](the-last-moon-ai32-memory.md).

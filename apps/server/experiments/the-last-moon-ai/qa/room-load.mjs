@@ -104,7 +104,7 @@ for(const spec of [
  }
  for(let i=0;i<500&&rooms.some(x=>x.r.game.phase!=='finished');i++)batch();
  for(const x of rooms){
-  assert.equal(x.r.game.phase,'finished');completed++;
+  assert.equal(x.r.game.phase,'finished');assert.equal(x.r.liveDialogue,null);assert.equal(x.r.botMemory,null);assert.equal(x.r.chat.length,0);completed++;
   store.rematch(x.r,x.m);assert.equal(x.r.liveDialogue,null);assert.equal(x.r.chat.length,0);
  }
  const cpu=process.cpuUsage(cpuStart);

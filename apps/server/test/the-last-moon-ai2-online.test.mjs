@@ -37,5 +37,38 @@ test('one human plus three bots: full legal room, human controls readiness, chat
  assert.equal(advancedVotes,0);
  for(let i=0;i<10&&r.game.phase!=='finished';i++){time+=250;const before=advancedVotes;store.sweep({onError:e=>{throw e}});assert.ok(advancedVotes-before<=1)}
  assert.equal(r.game.phase,'finished');
+ assert.equal(r.liveDialogue,null);assert.equal(r.botMemory,null);assert.equal(r.chat.length,0);
+ const result=store.view(r,m).game;assert.ok(Array.isArray(result.winners));assert.equal(result.finalRoles.length,7);
  store.rematch(r,m);assert.equal(r.liveDialogue,null);assert.equal(r.members.filter(x=>x.bot&&x.ready).length,3);
+});
+
+test('deleted and closed rooms release active bot data without waiting for garbage collection',()=>{
+ const store=new LastMoonRooms({enableAdvancedBots:true});
+ function start(name,socket){
+  const {r,m}=store.create(name,socket);
+  for(let i=0;i<3;i++)store.addBot(r,m,'normal');
+  store.ready(r,m,true);store.start(r,m);assert.ok(r.liveDialogue);
+  return r;
+ }
+ const deleted=start('Host A','a'),closed=start('Host B','b');
+ store.delete(deleted.code);assert.equal(deleted.liveDialogue,null);assert.equal(deleted.botMemory,null);assert.throws(()=>store.get(deleted.code));
+ store.close();assert.equal(closed.liveDialogue,null);assert.equal(closed.botMemory,null);assert.equal(store.rooms.size,0);
+});
+test('waiting discussion and human-only voting do not consume an AI scheduler slot',()=>{
+ let time=0;const store=new LastMoonRooms({now:()=>time,enableAdvancedBots:true});
+ const {r,m}=store.create('Host','h');
+ for(let i=0;i<3;i++)store.addBot(r,m,'normal');
+ store.ready(r,m,true);store.start(r,m);store.act(r,m,store.revisionFor(r,m),{type:'confirmRole'},r.match);
+ time=360000;store.pump(r);assert.equal(r.game.phase,'discussion');
+ assert.equal(store.aiDue(r),false,'next paced message is not due yet');
+ time+=1000;assert.equal(store.aiDue(r),true);
+ for(let i=0;i<70;i++){time+=1100;store.pump(r)}
+ assert.equal(r.game.phase,'discussion');assert.equal(store.aiDue(r),false,'settled discussion waits for human');
+ store.chat(r,m,'Bot Ethan, bạn thích ăn gì?','question',r.match);assert.equal(store.aiDue(r),true);
+ store.act(r,m,store.revisionFor(r,m),{type:'readyDiscussion'},r.match);
+ for(let i=0;i<100&&r.game.phase==='discussion';i++){time+=1100;store.pump(r)}
+ assert.equal(r.game.phase,'vote');
+ for(let i=0;i<10;i++){time+=250;store.sweep({onError:e=>{throw e}})}
+ assert.equal(r.game.phase,'vote');assert.equal(store.aiDue(r),false,'all native bots have voted; human still controls their ballot');
+ store.close();
 });

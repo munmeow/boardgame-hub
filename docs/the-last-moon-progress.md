@@ -109,3 +109,7 @@ Candidate `8fd4adc`: 80/80 focused AI/room regressions; 86/86 curated chat class
 
 ### Experimental AI 3.1 — performance stabilization — 2027-01-01
 Cached public-claim review within each vote forecast, scaled larger online tables to 64/48/32 samples, and scheduled costly work round-robin (soft 80ms, at most four rooms per 250ms sweep, one costly job per room). 83/83 focused tests, 86/86 language cases and two further 86-room sweeps passed. Comparable CPU 41.22→25.02s, worst 10×10 batch 1851.43→128.41ms, but peak RSS 170→239.6MiB. Local scheduling gate PASS; live server capacity, human beta and larger-table strategy NOT_RUN. Feature remains gated, no Production/Local changes. [Performance report](the-last-moon-ai31-performance.md).
+
+
+### Experimental AI 3.2 — memory and resource lifecycle — 2027-01-01
+Reused forecast scratch buffers, removed redundant internal history clones, admitted only due discussion/vote work, and released private bot state when discussion/game ends or room is deleted/closed. 85/85 tests, 86/86 language cases, 624/624 identical seeded complete forecast results against AI 3.1, two 86-room sweeps passed. Peak RSS 234.67→168.50/176.83MiB; zero batches >250ms. Local resource improvement PASS; actual Render/browser/socket/human beta and large-table strategy NOT_RUN. Feature remains disabled, unmerged, no Local/rule/Production changes. [AI 3.2 report](the-last-moon-ai32-memory.md).
