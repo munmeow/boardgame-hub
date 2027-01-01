@@ -1,5 +1,7 @@
 import {InTableSettings,MatchInfo,TurnNotice,useObservedMatchEvents} from "../../ui/MatchExperience";
 import {useMatchPreferences} from "../../experience/preferences";
+import {ConnectionStatus} from "../../online/ConnectionStatus";
+import {isConnectionNotice} from "../../online/connectionStatusModel";
 import {createConnectionEpoch} from "../../online/connectionEpoch";
 import {WaitingRoom} from "../../online/WaitingRoom";
 import {readNickname} from "../../PlayerProfile";
@@ -43,7 +45,7 @@ export default function OnlineSPL(){
  const epoch=useRef(createConnectionEpoch());
  useEffect(()=>{
    try{session.current=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{session.current=null}
-   const s=io((import.meta.env.VITE_GAME_SERVER_URL||'http://localhost:3001').replace(/\/$/,'')+'/spl',{autoConnect:false});
+   const s=io((import.meta.env.VITE_GAME_SERVER_URL||'http://localhost:3001').replace(/\/$/,'')+'/spl',{autoConnect:false,timeout:30000,reconnection:true,reconnectionDelay:1000,reconnectionDelayMax:5000});
    socket.current=s;
    let alive=true,listing=false,syncing=false,resuming=false;
    const update=(r:Room)=>{
@@ -122,6 +124,7 @@ export default function OnlineSPL(){
      window.clearInterval(listTimer);window.clearInterval(timer);s.disconnect();socket.current=null;
    };
  },[]);
+ function retryConnection(){const s=socket.current;if(!connected&&!pending.current&&s)s.disconnect().connect();}
  const live=room?.game,locked=!!room&&clock<room.availableAt;
  const timeline=room?.timeline;
  const first=timeline?.steps[0];
@@ -198,11 +201,12 @@ export default function OnlineSPL(){
  const challengeMessage=revealStage===0?`${label(challenger)} challenges!`:revealStage===1?`${label(challenger)} challenges the ${reveal?.challenge}!`:'Revealing card…';
  const total=game.players.length*6;const dealtCount=dealing?timeline.steps.filter(s=>s.offset+s.duration<=elapsed).length:total;
  return <main className="spl spl-game spl-v72 spl-v74 spl-v75 spl-online-match" data-dealing={dealing} data-challenge-sequence={showReveal||!!room.choosing||moving}>
- <header className="spl-header"><div><p className="spl-kicker">ONLINE · ROOM {room.code}</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><InTableSettings online/><ExperienceSettings value={settings} onChange={setSettings} online/><MatchInfo limitedLog players={game.players.map(p=>({id:p.id,name:p.name,active:p.id===actor,stats:[{label:"Hand",value:p.handCount},{label:"Captured",value:p.captured},{label:"Trophies",value:p.trophies}]}))} events={matchEvents}/><span role="status">{connected?'Connected':'Disconnected · reconnecting'}</span><button disabled={busy||!connected} onClick={()=>send('spl:leave')}>Leave room</button></div></header>
+ <header className="spl-header"><div><p className="spl-kicker">ONLINE · ROOM {room.code}</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><InTableSettings online/><ExperienceSettings value={settings} onChange={setSettings} online/><MatchInfo limitedLog players={game.players.map(p=>({id:p.id,name:p.name,active:p.id===actor,stats:[{label:"Hand",value:p.handCount},{label:"Captured",value:p.captured},{label:"Trophies",value:p.trophies}]}))} events={matchEvents}/>{connected&&<ConnectionStatus connected error={error}/>}<button disabled={busy||!connected} onClick={()=>send('spl:leave')}>Leave room</button></div></header>
+ {!connected&&<ConnectionStatus connected={connected} restoring busy={busy} error={error} onRetry={retryConnection}/>}
  <TurnNotice turnKey={finished?null:logScope+":"+actor+":"+game.version} eligible={own&&connected&&!locked&&!room.choosing} online name={local.name}/>
  <div className="spl-table-workspace"><SharedBoard players={game.players.map(p=>{const m=room.members.find(x=>x.id===p.id);return {id:p.id,name:p.name,title:m?.bot?`${p.name} · ${(m.level??'normal').replace(/^./,c=>c.toUpperCase())}`:p.name,count:handCount(p.id,p.handCount),captured:p.captured,trophies:p.trophies,connection:m&&!m.bot&&!m.connected?(m.takeover?'Bot takeover':'Disconnected'):undefined}})} localId={id} actor={actor} active={!locked} challenge={challenge} deckCount={dealing?room.deckCount+total-dealtCount:locked?(room.previousDeckCount??room.deckCount):room.deckCount} pileCount={game.pileCount} topClaim={game.topClaim} trophiesLeft={game.trophiesLeft} worldEnd={game.endReason==='world-end'} reveal={showReveal?reveal:undefined} stage={revealStage} revealKey={revealKey} pileKey={game.pileCount?`${game.pileCount}:${game.topClaim?.number}:${game.topClaim?.flavor}`:'empty'}/>
  </div>
-    <SharedStatus title={moving?'Moving cards…':room.choosing?`${label(room.choosing)} challenges!`:showReveal?'Challenge in progress':dealing?'Dealing cards…':finished?'Match finished':actorMember?.bot?`${label(actor??'')} is thinking…`:challenge?`${label(actor??'')}: Challenge or allow`:`${label(actor??'')}'s turn`} message={moving?'Please wait…':room.choosing?'Waiting for challenge type…':showReveal?challengeMessage:dealing?`${dealtCount} / ${total} cards dealt`:game.event.text} window={game.window} challenge={challenge} playerName={label} next={!dealing&&!challenge&&!finished?`Next action: ${label(game.turnId)}${!game.topClaim?' · Open a new pile':''}`:undefined} error={error} timer={!locked&&!finished&&room.deadline>0?<span>Time remaining: {Math.max(0,Math.ceil((room.deadline-clock)/1000))}s</span>:undefined}/>
+    <SharedStatus title={moving?'Moving cards…':room.choosing?`${label(room.choosing)} challenges!`:showReveal?'Challenge in progress':dealing?'Dealing cards…':finished?'Match finished':actorMember?.bot?`${label(actor??'')} is thinking…`:challenge?`${label(actor??'')}: Challenge or allow`:`${label(actor??'')}'s turn`} message={moving?'Please wait…':room.choosing?'Waiting for challenge type…':showReveal?challengeMessage:dealing?`${dealtCount} / ${total} cards dealt`:game.event.text} window={game.window} challenge={challenge} playerName={label} next={!dealing&&!challenge&&!finished?`Next action: ${label(game.turnId)}${!game.topClaim?' · Open a new pile':''}`:undefined} error={isConnectionNotice(error)?"":error} timer={!locked&&!finished&&room.deadline>0?<span>Time remaining: {Math.max(0,Math.ceil((room.deadline-clock)/1000))}s</span>:undefined}/>
  <aside className="spl-control-dock" aria-label="Game controls">{showReveal&&reveal?<section className="spl-challenge-wait"><strong>Challenge in progress</strong></section>:end?<SharedResult end={end} reason={game.endReason} stats={room.stats??undefined} footer={room.host===id?<button className="spl-primary" disabled={busy||!connected} onClick={()=>send('spl:rematch')}>New match / Rematch</button>:<p>Waiting for host to start a rematch.</p>}/>:<SharedHandActions name={local.name} localId={id} hand={game.hand} count={handCount(id,local.handCount)} dealing={dealing} sort={settings.sort} selected={selected} onSelect={setSelected} canAct={canAct} challenge={challenge} claims={claims} claim={claim} onClaim={chooseClaim} onChallenge={()=>send('spl:challenge:begin',{version:game.version,matchId:room.matchId})} onAllow={()=>act({type:'ALLOW'})} onDraw={()=>act({type:'DRAW'})} onPlay={()=>{if(claim)act({type:'PLAY',cardId:selected,claim})}}/>}</aside>
  {choosing&&<SharedChallengeChoice name={local.name} onChoose={aspect=>act({type:'CHALLENGE',aspect})} disabled={disabled} error={error}/>}
  {showReveal&&revealStage<2&&<div className="spl-challenge-announcement" role="status" key={revealStage}>{challengeMessage}</div>}
@@ -214,8 +218,8 @@ export default function OnlineSPL(){
  const me=room?.members.find(m=>m.id===id);
  const canStart=!!room&&room.members.length>=2&&room.members.every(m=>m.bot||(m.connected&&(m.ready||m.id===room.host)));
  return <main className="bgh-rooms spl-online">
-   <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
-   {error&&<p className="bgh-room-error" role="alert">{error}</p>}
+   <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><ConnectionStatus connected={connected} restoring={!!room||error==='Reconnect failed; retrying'} busy={busy} error={error} onRetry={retryConnection}/></header>
+   {error&&!isConnectionNotice(error)&&<p className="bgh-room-error" role="alert">{error}</p>}
    {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!session.current} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>send('spl:create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>send('spl:join',{code:roomCode,name:name.trim()})} extra={<>{session.current&&<button onClick={()=>{epoch.current.rotate();pending.current=false;setBusy(false);session.current=null;try{sessionStorage.removeItem(KEY)}catch{/* unavailable */}socket.current?.disconnect().connect();setError('')}}>Clear saved session</button>}</>}/>:<WaitingRoom code={room.code} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={6} hideEmptyNotice players={room.members.map(m=>({
    id:m.id,name:m.name,self:m.id===id,connected:m.connected,ready:m.ready||m.id===room.host,
    role:m.bot?(m.level??"normal").replace(/^./,c=>c.toUpperCase())+" Bot":m.id===room.host?"Host":"Player",

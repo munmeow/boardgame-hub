@@ -24,7 +24,7 @@ export function MoonLobby({connection,locale='vi',inviteCode='',onLocaleChange}:
  const disabled=!connected||busy;
  const sessionReplaced=error==='Session opened elsewhere';
  return <OnlineLobbyFrame gameName="The Last Moon" themeClass="moon-online" language={locale}
-  status={<div className="moon-lobby-connection"><span className="bgh-status" data-connected={connected} role="status">{connected?t('Đã kết nối','Connected'):t('Chưa kết nối','Disconnected')}</span><RoomStatus connection={connection} locale={locale} showSeats={false}/></div>}
+  status={<RoomStatus connection={connection} locale={locale} showSeats={false}/>}
   actions={<><button type="button" lang="en" aria-label="English" aria-pressed={!vi} onClick={()=>onLocaleChange('en')}>EN</button><button type="button" lang="vi" aria-label="Tiếng Việt" aria-pressed={vi} onClick={()=>onLocaleChange('vi')}>VI</button></>}>
   {sessionReplaced?null:!room?<div className="moon-entry"><RoomEntry privateOnly language={locale} name={name} onName={setName} code={code} onCode={setCode} visibility="private" onVisibility={()=>{}} codeLength={6} maxSeats={10} connected={connected} disabled={disabled} rooms={[]} onCreate={()=>request('create',{name:name.trim(),visibility:'private'})} onJoin={roomCode=>request('join',{name:name.trim(),code:roomCode})} extra={<p className="moon-entry-note">{t('3–10 người chơi · Chia sẻ mã phòng hoặc liên kết mời với bạn bè.','3–10 players · Share a room code or invite link with friends.')}</p>}/></div>:<MoonWaiting key={room.code+':'+room.members.map(m=>m.id).sort().join(',')+':'+(room.deck?.join(',')??'default')} room={room} connection={connection} locale={locale}/>}
  </OnlineLobbyFrame>;

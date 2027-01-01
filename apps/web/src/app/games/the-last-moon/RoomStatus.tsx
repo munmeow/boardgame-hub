@@ -1,3 +1,5 @@
+import {ConnectionStatus} from "../../online/ConnectionStatus";
+import {isConnectionNotice} from "../../online/connectionStatusModel";
 import type {MoonRoom,useMoonConnection} from './Lobby';
 import type {MoonLocale} from './RoleCard';
 
@@ -20,23 +22,12 @@ const errors:Record<string,[string,string]>={
  'Resume failed':['Không thể khôi phục phiên chơi.','Could not restore the session.'],
 };
 export function moonErrorText(error:string,locale:MoonLocale){return errors[error]?.[locale==='vi'?0:1]??(locale==='vi'?'Không thực hiện được yêu cầu. Hãy kiểm tra lại phòng.':'Request failed. Check the room state.');}
-export function RoomStatus({connection,locale,showSeats=true}:{connection:Connection;locale:MoonLocale;showSeats?:boolean}){
+export function RoomStatus({connection,locale,showSeats=true,showConnected=true}:{connection:Connection;locale:MoonLocale;showSeats?:boolean;showConnected?:boolean}){
  const {connected,room,busy,error}=connection;
- const vi=locale==='vi',t=(a:string,b:string)=>vi?a:b;
- if(error==='Session opened elsewhere')return <aside className="tlm-room-note" role="alert">
-  <strong>{t('Ghế đang mở ở thẻ khác','Seat active in another tab')}</strong>
-  <span>{t('Tiếp tục ở thẻ đó. Thẻ này đã ngắt kết nối để tránh gửi lệnh trùng.','Continue there. This tab disconnected to avoid duplicate actions.')}</span>
- </aside>;
- if(!connected){
-  const restoring=busy||!!room||error==='Reconnect failed; retrying';
-  return <aside className="tlm-room-note" role="status">
-   <strong>{restoring?t('Đang khôi phục phiên chơi…','Restoring your session…'):t('Đang kết nối máy chủ…','Connecting to server…')}</strong>
-   <span>{restoring?t('Giữ nguyên thẻ này. Khi kết nối lại, hãy kiểm tra lượt hiện tại trước khi thao tác.','Keep this tab open. Check the current turn when you reconnect.'):t('Nếu máy chủ đang khởi động, kết nối có thể mất một lúc.','The server may take a moment to wake up.')}</span>
-   {!busy&&(room||error)&&<button type="button" onClick={connection.retry}>{t('Thử kết nối lại','Retry connection')}</button>}
-  </aside>;
- }
+ if(!connected||error==='Session opened elsewhere')return <ConnectionStatus language={locale} connected={connected} restoring={busy||!!room} busy={busy} error={error} onRetry={connection.retry}/>;
  return <>
-  {error&&<p className="tlm-room-note" role="alert">{moonErrorText(error,locale)}</p>}
+  {showConnected&&<ConnectionStatus language={locale} connected={connected} error={error}/>}
+  {error&&!isConnectionNotice(error)&&<p className="tlm-room-note" role="alert">{moonErrorText(error,locale)}</p>}
   {showSeats&&room&&<SeatStatus room={room} locale={locale}/>}
  </>;
 }

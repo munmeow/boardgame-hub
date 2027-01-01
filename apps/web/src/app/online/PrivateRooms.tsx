@@ -1,3 +1,5 @@
+import {ConnectionStatus} from "./ConnectionStatus";
+import {isConnectionNotice} from "./connectionStatusModel";
 import {createConnectionEpoch} from "./connectionEpoch";
 import {WaitingRoom} from "./WaitingRoom";
 import {readNickname} from "../PlayerProfile";
@@ -47,7 +49,7 @@ export default function PrivateRooms() {
     let resumeTimer: number | undefined;
     let replaced = false;
     sessionRef.current = readSession();
-    const socket = io(SERVER,{autoConnect:false}); socketRef.current = socket;
+    const socket = io(SERVER,{autoConnect:false,timeout:30000,reconnection:true,reconnectionDelay:1000,reconnectionDelayMax:5000}); socketRef.current = socket;
     const update = (next: Room) => {
       const session=sessionRef.current;
       if(!alive || !session || session.code!==next.code) return;
@@ -156,6 +158,7 @@ export default function PrivateRooms() {
       if(result.room){const next=result.room;if(sessionRef.current && !next.members.some(m=>m.id===sessionRef.current?.memberId)){clearRoom('You are no longer a member of this room.');return;}setRoom(old=>old && old.code===next.code && old.version>next.version?old:next);}
     } finally {if(currentConnection()&&socketRef.current===socket){busyRef.current=false;setBusy(false);}}
   }
+  function retryConnection(){const socket=socketRef.current;if(!connected&&!busyRef.current&&socket)socket.disconnect().connect();}
   const me=room?.members.find(m=>m.id===memberId);
   const host=room?.hostId===memberId;
   const canStart=!!room && room.members.length>=2 && room.members.every(m=>m.connected&&m.ready);
@@ -166,9 +169,9 @@ export default function PrivateRooms() {
     const safeAction=action.type==='ROLL_DICE'?{type:'ROLL_DICE'}:action;
     void send('game:action',{code:room.code,version:room.version,action:safeAction,duration});
   }
-  if(room?.state) return <OnlineGame room={room} memberId={memberId} connected={connected} busy={busy} error={error} onAction={gameAction} onRestart={()=>{if(host && window.confirm('Return everyone to the lobby?'))void send('room:reset',{code:room.code});}} onRematch={()=>{if(host)void send('room:rematch',{code:room.code});}} />;
-  return <main className="bgh-rooms"><header className="bgh-room-heading"><p className="bgh-eyebrow">ABYSS RELAY · ONLINE</p><h1>Online rooms</h1><span className="bgh-status">{connected?'Connected':'Connecting / offline'}</span></header>
-    {error && <p role="alert" className="bgh-room-error">{error}</p>}
+  if(room?.state) return <OnlineGame room={room} memberId={memberId} connected={connected} busy={busy} error={error} onRetry={retryConnection} onAction={gameAction} onRestart={()=>{if(host && window.confirm('Return everyone to the lobby?'))void send('room:reset',{code:room.code});}} onRematch={()=>{if(host)void send('room:rematch',{code:room.code});}} />;
+  return <main className="bgh-rooms"><header className="bgh-room-heading"><p className="bgh-eyebrow">ABYSS RELAY · ONLINE</p><h1>Online rooms</h1><ConnectionStatus connected={connected} restoring={!!room||error==='Reconnecting to saved room…'} busy={busy} error={error} onRetry={retryConnection}/></header>
+    {error && !isConnectionNotice(error) && <p role="alert" className="bgh-room-error">{error}</p>}
     {!room ? <RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={6} connected={connected} disabled={disabled} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>void send('room:create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>void send('room:join',{code:roomCode,name:name.trim()})}/> : <WaitingRoom code={room.code} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/rooms/"+room.code} maxSeats={6} players={room.members.map(m=>({
    id:m.id,name:m.name,self:m.id===memberId,connected:m.connected,ready:m.ready,
    role:m.isBot?(m.difficulty?BOT_LABELS[m.difficulty]:"Bot"):m.id===room.hostId?"Host":"Player",

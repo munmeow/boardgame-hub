@@ -1,0 +1,19 @@
+/* Shared status, scoped to Online UI. Fixed semantic colors contrast on both game themes. */
+.bgh-server-status{--server-accent:#fbbf24;box-sizing:border-box;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;max-width:100%;width:100%;min-width:0;padding:12px 14px;border:1px solid #475569;border-radius:12px;background:#172336;color:#f1f5f9;font-family:var(--bgh-font-sans,inherit);font-size:var(--bgh-type-body,.875rem);line-height:1.45;text-align:left}
+.bgh-server-status[data-tone=ready]{--server-accent:#4ade80}
+.bgh-server-status[data-tone=warning]{--server-accent:#fbbf24;border-color:#a16207}
+.bgh-server-status[data-tone=offline]{--server-accent:#fda4af;border-color:#be123c}
+.bgh-server-status[data-compact]{width:fit-content;align-items:center;padding:5px 10px;gap:8px;border-radius:8px}
+.bgh-server-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.bgh-server-copy strong{display:block;font-size:var(--bgh-type-label,.875rem);font-weight:var(--bgh-weight-bold,700);color:#f8fafc;letter-spacing:normal;text-transform:none}
+.bgh-server-copy p{margin:4px 0 0;color:#cbd5e1;font-size:var(--bgh-type-body,.875rem);line-height:1.45}
+.bgh-server-copy small{display:block;margin-top:6px;color:#cbd5e1;font-size:var(--bgh-type-caption,.75rem);font-variant-numeric:tabular-nums;letter-spacing:normal;text-transform:none}
+.bgh-server-indicator{display:block;flex:0 0 18px;width:18px;height:18px;margin-top:2px;border:2px solid #64748b;border-top-color:var(--server-accent);border-radius:50%;box-sizing:border-box}
+.bgh-server-status[data-tone=waiting] .bgh-server-indicator,.bgh-server-status[data-tone=warning] .bgh-server-indicator{animation:bgh-server-spin 1s linear infinite}
+.bgh-server-status[data-tone=ready] .bgh-server-indicator,.bgh-server-status[data-tone=offline] .bgh-server-indicator{flex-basis:9px;width:9px;height:9px;border:0;background:var(--server-accent);margin-top:0}
+.bgh-server-status .bgh-server-retry{min-height:44px;padding:8px 12px;font:inherit;font-weight:700;background:#26384f;color:#f8fafc;border:1px solid #64748b;border-radius:8px;cursor:pointer;white-space:normal;max-width:100%}
+.bgh-server-status .bgh-server-retry:disabled{opacity:.6;cursor:default}
+.bgh-server-status .bgh-server-retry:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+@keyframes bgh-server-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bgh-server-status .bgh-server-indicator{animation:none!important}}
+@media(max-width:480px){.bgh-server-status:not([data-compact]) .bgh-server-retry{margin-left:30px}}

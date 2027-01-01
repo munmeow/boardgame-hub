@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {OnlineDiscussion} from './OnlineDiscussion';
 import {nightSchedule} from '@boardgame-hub/the-last-moon';
+import {ConnectionStatus} from '../../online/ConnectionStatus';
 import {RoomStatus} from './RoomStatus';
 import {RolePrompt} from './RolePrompt';
 import {MoonResults,MoonRecap} from './MoonResults';
@@ -23,10 +24,10 @@ export function LastMoon({locale:initialLocale='vi',inviteCode=''}:{locale?:Moon
  if(!room?.game)return <MoonLobby connection={connection} locale={locale} inviteCode={inviteCode} onLocaleChange={changeLocale}/>;
  return <main className="tlm-shell tlm-online-match" lang={locale} style={motionStyle}>
  <div className="tlm-toolbar"><span>The Last Moon · {room.code}</span><div className="tlm-toolbar-actions">
- <span className="tlm-connection" data-connected={connection.connected}>{connection.connected?(vi?'Đã kết nối':'Connected'):connection.error==='Session opened elsewhere'?(vi?'Đã ngắt':'Disconnected'):connection.busy||room?(vi?'Đang kết nối lại…':'Reconnecting…'):(vi?'Đang kết nối…':'Connecting…')}</span>
+ {connection.connected&&<ConnectionStatus connected language={locale} error={connection.error}/>}
  <div className="bgh-guide-language" aria-label={vi?'Ngôn ngữ':'Language'}><button type="button" aria-pressed={!vi} onClick={()=>changeLocale('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>changeLocale('vi')}>VI</button></div>
  </div></div>
- <RoomStatus connection={connection} locale={locale}/>
+ <RoomStatus connection={connection} locale={locale} showConnected={false}/>
  {connection.error==='Session opened elsewhere'?null:<><Narrator room={room} locale={locale} connected={connection.connected}/><MoonMatch key={room.code+':'+room.match+':'+room.game.phase} room={room} game={room.game} connection={connection} locale={locale}/></>}
  </main>;
 }
