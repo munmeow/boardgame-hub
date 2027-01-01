@@ -87,7 +87,7 @@ test('profiles stable, distinct where possible, and explicitly configurable',()=
  assert.equal(personalityIds.length,6);
 });
 test('five-round coordinator uses private seat profiles, public history and sealed vote API',()=>{
- const c=createBotDiscussion({matchId:'m',seats:[{viewer:'C',personality:'analyst'}],rngFor:()=>rand(22)});
+ const c=createBotDiscussion({rounds:5,matchId:'m',seats:[{viewer:'C',personality:'analyst'}],rngFor:()=>rand(22)});
  const args={views:new Map([['C',seer]]),actions:new Map([['C',sc.action]])};
  for(let i=0;i<5;i++)c.step(args);
  assert.deepEqual(c.step(args),[]);assert.equal(c.publicClaims.length,1);assert.equal(c.publicSuggestions.length,1);

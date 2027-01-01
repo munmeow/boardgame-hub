@@ -1,3 +1,4 @@
+import {claimSignature,questionSignature} from './convergence.mjs';
 // Structured public debate: questions are not evidence, repeated answers do not increase
 // claim confidence. No free-text parser and no fabricated night-action confirmations.
 const roles={werewolf:['Ma sói','Werewolf'],minion:['Kẻ phản bội','Minion'],mason:['Hội kín','Mason'],seer:['Tiên tri','Seer'],robber:['Kẻ trộm','Robber'],troublemaker:['Kẻ gây rối','Troublemaker'],drunk:['Kẻ say rượu','Drunk'],insomniac:['Kẻ mất ngủ','Insomniac'],hunter:['Thợ săn','Hunter'],tanner:['Thợ thuộc da','Tanner'],villager:['Dân làng','Villager']};
@@ -46,7 +47,7 @@ export function challengeTopic(view,review,target,ownClaim){
  if(active.has(target.role)&&!target.action&&!target.observations?.length)return {type:'missing-action',role:target.role};
  return {type:'evidence'};
 }
-export function renderQuestion(view,speaker,target,topic,matchId,round){
+export function renderQuestion(view,speaker,target,topic,matchId,round,claim=null){
  const who=name(view,target), source=name(view,topic.source);
  let vi,en;
  if(topic.type==='center-capacity'){
@@ -65,7 +66,7 @@ export function renderQuestion(view,speaker,target,topic,matchId,round){
   vi=who+', bạn có thể giải thích căn cứ cho lời khai không?';
   en=who+', could you explain the evidence behind your claim?';
  }
- return {type:'question',speaker,target,matchId,round,id:'q:'+round+':'+speaker,topic:topic.type,text:{vi,en}};
+ return {type:'question',speaker,target,matchId,round,id:'q:'+round+':'+speaker,topic:topic.type,topicKey:questionSignature(target,topic,claim),text:{vi,en}};
 }
 export function unansweredQuestion(view,history,answered,matchId,round){
  const ids=new Set(view.players.map(p=>p.id));
@@ -80,5 +81,5 @@ export function answerQuestion(view,q,claim,renderClaim){
   :who+', '+(claim?'tôi giữ nguyên lời khai ban đầu, nhưng chưa có thêm bằng chứng công khai để xác nhận.':'tôi muốn nghe thêm dữ kiện trước khi xác nhận vai trò.');
  const en=response?who+', to restate: '+response.en+' This was my observation at that time, not necessarily the final role.'
   :who+', '+(claim?'I stand by my original claim, but have no additional public evidence to confirm it.':'I want to hear more evidence before confirming a role.');
- return {type:'answer',speaker:view.viewer,target:q.speaker,matchId:q.matchId,replyTo:q.id,text:{vi,en}};
+ return {type:'answer',speaker:view.viewer,target:q.speaker,matchId:q.matchId,replyTo:q.id,answerKey:claimSignature(claim),text:{vi,en}};
 }

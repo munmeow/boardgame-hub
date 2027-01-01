@@ -17,7 +17,7 @@ const perPreset=Number(process.argv[2]??100);
 if(!Number.isSafeInteger(perPreset)||perPreset<1||perPreset>10000)throw Error('Invalid matches per preset');
 const fresh=()=>({matches:0,finished:0,initialNoWolf:0,noWolf:0,noElimination:0,multiElimination:0,wolfEliminated:0,
  villageWins:0,wolfWins:0,tannerWins:0,noWinner:0,coWins:0,
- claims:0,falseClaims:0,questions:0,answers:0,holds:0,supports:0,suggestions:0,changedFromSuggestion:0,
+ debateRounds:0,converged:0,safetyLimit:0,repeatsSuppressed:0,claims:0,falseClaims:0,questions:0,answers:0,holds:0,supports:0,suggestions:0,changedFromSuggestion:0,
  nightActions:0,votes:0,illegal:0,privateChecks:0,fallback:0,roleSwapped:0,
  ownRoleCorrect:0,ownTeamCorrect:0,wolfBrier:0,wolfPredictions:0,
  effectiveSamples:0,accepted:0,byRole:{},byTeam:{},bySeat:[0,0,0,0],
@@ -58,7 +58,8 @@ for(const [poolIndex,[name,deck]] of pools.entries()){
   }
   assert.equal(state.phase,'discussion');
   const discussionViews=new Map(players.map(p=>[p.id,view(p.id)]));
-  for(let round=0;round<5;round++)discussion.step({views:discussionViews,actions:memory});
+  const settled=discussion.runUntilSettled({views:discussionViews,actions:memory});
+  assert.ok(settled.complete);
   const claims=discussion.publicClaims,suggestions=discussion.publicSuggestions,messages=discussion.messages;
   assert.ok(claims.length<=4);
   assert.equal(suggestions.length,4);
@@ -78,7 +79,7 @@ for(const [poolIndex,[name,deck]] of pools.entries()){
   const final=state.positions.slice(0,4).map(i=>state.cards[i].role),winnerTeams=new Set(state.winners.map(i=>team(final[i])));
   const won=state.winners.length>0;
   for(const r of [row,aggregate]){
-   r.matches++;r.finished++;r.initialNoWolf+=+!initial.includes('werewolf');r.noWolf+=+!final.includes('werewolf');
+   r.matches++;r.finished++;r.debateRounds+=settled.debateRounds;r.converged+=+(settled.reason==='no-new-content');r.safetyLimit+=+(settled.reason==='safety-limit');r.repeatsSuppressed+=settled.repeatsSuppressed;r.initialNoWolf+=+!initial.includes('werewolf');r.noWolf+=+!final.includes('werewolf');
    r.noElimination+=+(state.eliminated.length===0);r.multiElimination+=+(state.eliminated.length>1);
    r.wolfEliminated+=+state.eliminated.some(i=>final[i]==='werewolf');
    r.villageWins+=+winnerTeams.has('village');r.wolfWins+=+winnerTeams.has('wolf');r.tannerWins+=+winnerTeams.has('tanner');r.noWinner+=+!won;r.coWins+=+(winnerTeams.size>1);
@@ -98,10 +99,10 @@ for(const [poolIndex,[name,deck]] of pools.entries()){
     for(let k=0;k<4;k++)if(k!==i){r.wolfBrier+=(d.afterWolf[k]-(final[k]==='werewolf'?1:0))**2;r.wolfPredictions++}
    }
   }
-  if(j===0)row.example={initial,final,claims:claims.map(c=>({speaker:c.speaker,role:c.role})),messages:messages.map(m=>m.text.vi),suggestions:suggestions.map(s=>({speaker:s.speaker,target:s.target})),votes:state.votes,eliminated:state.eliminated,winners:state.winners};
+  if(j===0)row.example={initial,final,discussionStatus:settled.reason,debateRounds:settled.debateRounds,claims:claims.map(c=>({speaker:c.speaker,role:c.role})),messages:messages.map(m=>m.text.vi),suggestions:suggestions.map(s=>({speaker:s.speaker,target:s.target})),votes:state.votes,eliminated:state.eliminated,winners:state.winners};
   if((j+1)%25===0)console.error(name+': '+(j+1)+'/'+perPreset);
  }
  row.ms=Math.round(performance.now()-begin);rows.push({pool:name,...row});console.error(name+' complete');
 }
 aggregate.ms=Math.round(performance.now()-started);
-console.log(JSON.stringify({policy:'AI 1.9',matchesPerPreset:perPreset,rows,aggregate},null,2));
+console.log(JSON.stringify({policy:'AI 1.9.1',matchesPerPreset:perPreset,rows,aggregate},null,2));

@@ -3,6 +3,7 @@ import {reviewClaims} from './claims.mjs';
 import {choosePlausibleCover,publiclyCompatibleClaim} from './cover.mjs';
 import {personality} from './personalities.mjs';
 import {challengeTopic,renderQuestion,unansweredQuestion,answerQuestion,publicContradictions} from './dialogue.mjs';
+import {questionSignature,compatibleSupplement} from './convergence.mjs';
 
 const label={
  werewolf:['Ma sói','Werewolf'],minion:['Kẻ phản bội','Minion'],mason:['Hội kín','Mason'],
@@ -66,10 +67,14 @@ function bluff(view,review,intent,rng,memory,profile){
  // Preserve a consistent story after it is made; if no cover fits, defer.
  return role?{speaker:view.viewer,role}:null;
 }
-function targetFor(view,beliefs,review,intent,asked,rng,profile,ownClaim){
+function targetFor(view,beliefs,review,intent,asked,rng,profile,ownClaim,history){
  const allies=suspectedWolves(view,beliefs),wolfSide=intent==='wolf-cover'||intent==='shield-wolves';
  const contested=new Set([...review.conflicts.flatMap(c=>c.speakers),...publicContradictions(view,[...review.claims,...(ownClaim?[ownClaim]:[])]).map(c=>c.target)]);
- const candidates=review.claims.filter(c=>!asked.has(c.speaker)&&(!wolfSide||!allies.has(c.speaker)));
+ const previous=new Set(history.filter(e=>e.type==='question').map(e=>e.topicKey));
+ const candidates=review.claims.filter(c=>!wolfSide||!allies.has(c.speaker)).map(c=>{
+  const topic=challengeTopic(view,review,c,ownClaim),topicKey=questionSignature(c.speaker,topic,c);
+  return {...c,topic,topicKey};
+ }).filter(c=>!asked.has(c.topicKey)&&!previous.has(c.topicKey));
  if(!candidates.length)return null;
  const scores=candidates.map(c=>{
   const p=beliefs?.afterWolf?.[c.seat]??0.2;
@@ -92,10 +97,10 @@ export function renderClaim(view,claim){
  return {vi:out[0].join(' '),en:out[1].join(' ')};
 }
 /** One instance per authenticated seat and match; no access to actual hidden board. */
-export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestions,profile=personality()}){
+export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestions,profile=personality(),adaptive=false}){
  if(typeof rng!=='function'||typeof viewer!=='string'||matchId==null)throw new Error('Invalid agent identity');
  const asked=new Set(),answered=new Set();let lastRound=-1,claimSent=false,publishedClaim=null,supported=false;
- const questions=Math.min(3,Math.max(0,Math.trunc(maxQuestions??profile.questions)||0));
+ const questions=Math.min(adaptive?16:3,Math.max(0,Math.trunc(maxQuestions??(adaptive?profile.questions*3:profile.questions))||0));
  return Object.freeze({
   speak({view,memory=null,claims=[],history=[],round,matchId:currentMatch}){
    if(currentMatch!==matchId||view?.viewer!==viewer||view.phase!=='discussion'||!view.canAct)return null;
@@ -103,12 +108,27 @@ export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestion
    lastRound=round;
    // Caller must supply only authenticated voluntary public claims scoped to this match.
    if(!claimSent&&Array.isArray(claims)&&claims.some(c=>c?.speaker===viewer))claimSent=true;
-   if(claimSent&&answered.size<2){
-    const q=unansweredQuestion(view,Array.isArray(history)?history:[],answered,matchId,round);
-    if(q){answered.add(q.id);return answerQuestion(view,q,publishedClaim,renderClaim);}
-   }
    const review=reviewClaims(view,claims),beliefs=estimateBeliefs(view,memory,rng,{samples,claims,advanced:true});
    const intent=discussionIntent(view,beliefs,profile);
+   if(claimSent&&answered.size<(adaptive?16:2)){
+    const q=unansweredQuestion(view,Array.isArray(history)?history:[],answered,matchId,round);
+    if(q){
+     answered.add(q.id);
+     let supplement=null;
+     // Only reveal genuinely remembered night evidence, never fabricate new details
+     // for an existing cover. Starting-role commitment stays unchanged.
+     if(adaptive&&publishedClaim?.role===view.originalRole&&
+        (intent==='share-evidence'||intent==='cautious'&&teamBeliefs(view,beliefs).village>=0.5)){
+      const expanded=truth(view,memory,true);
+      if(compatibleSupplement(publishedClaim,expanded)){publishedClaim=structuredClone(expanded);supplement=expanded;}
+     }
+     const reply=answerQuestion(view,q,publishedClaim,renderClaim);
+     if(supplement)reply.supplement=supplement;
+     // If this exact reply was already made, consider the issue addressed;
+     // continue looking for a different useful contribution this turn.
+     if(supplement||!adaptive||!history.some(e=>e.type==='answer'&&e.speaker===viewer&&e.answerKey===reply.answerKey))return reply;
+    }
+   }
    if(!claimSent){
     const claim=intent==='share-evidence'?truth(view,memory,true):intent==='cautious'?truth(view,memory,false):bluff(view,review,intent,rng,memory,profile);
     if(!claim)return {type:'hold',speaker:viewer,text:{vi:'Tôi muốn nghe thêm thông tin trước khi đưa ra lời khai.',en:'I would like to hear more information before making a claim.'}};
@@ -128,15 +148,19 @@ export function createDiscussionAgent({viewer,matchId,rng,samples=96,maxQuestion
     }
    }
    if(asked.size>=questions)return null;
-   const changed=review.conflicts.find(c=>c.type==='changed-claim'&&c.speakers.some(id=>!asked.has(id)&&!(['wolf-cover','shield-wolves'].includes(intent)&&suspectedWolves(view,beliefs).has(id))));
+   const previous=new Set(history.filter(e=>e.type==='question').map(e=>e.topicKey));
+   const changed=review.conflicts.filter(c=>c.type==='changed-claim').flatMap(c=>c.speakers).find(id=>{
+    const qkey=questionSignature(id,{type:'changed-claim'},null);
+    return !asked.has(qkey)&&!previous.has(qkey)&&!(['wolf-cover','shield-wolves'].includes(intent)&&suspectedWolves(view,beliefs).has(id));
+   });
    if(changed){
-    const who=changed.speakers.find(id=>!asked.has(id)&&!(['wolf-cover','shield-wolves'].includes(intent)&&suspectedWolves(view,beliefs).has(id)));
-    asked.add(who);return renderQuestion(view,viewer,who,{type:'changed-claim'},matchId,round);
+    const topic={type:'changed-claim'},qkey=questionSignature(changed,topic,null);
+    asked.add(qkey);return renderQuestion(view,viewer,changed,topic,matchId,round);
    }
-   const target=targetFor(view,beliefs,review,intent,asked,rng,profile,publishedClaim);
+   const target=targetFor(view,beliefs,review,intent,asked,rng,profile,publishedClaim,history);
    if(!target)return null;
-   asked.add(target.speaker);
-   return renderQuestion(view,viewer,target.speaker,challengeTopic(view,review,target,publishedClaim),matchId,round);
+   asked.add(target.topicKey);
+   return renderQuestion(view,viewer,target.speaker,target.topic,matchId,round,target);
   }
  });
 }
