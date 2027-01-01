@@ -6,8 +6,13 @@ const shuffle=(arr,rng)=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng
 const index=(v,id)=>v.players.findIndex(p=>p.id===id);
 const eqObs=(a,b)=>a.length===b.length&&a.every(x=>b.some(y=>x.position===y.position&&x.role===y.role));
 export const team=r=>r==='werewolf'||r==='minion'?'wolf':r==='tanner'?'tanner':'village';
-export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false}={}){
- if((view.phase!=='vote'&&!(beliefOnly&&view.phase==='discussion'))||!view.canAct)return {action:null,fallback:true};
+export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false,planningOnly=false,voteModel=null}={}){
+ if((view.phase!=='vote'&&!((beliefOnly||planningOnly)&&view.phase==='discussion'))||!view.canAct)return {action:null,fallback:true};
+ const fallback=()=>{
+  if(beliefOnly)return {action:null,fallback:true};
+  const a=botAction({...view,phase:'vote'},rng);
+  return {action:planningOnly?null:a,plannedTarget:a?.target??null,fallback:true};
+ };
  samples=Math.min(512,Math.max(16,Math.floor(samples)||96));
  const evidence=reviewClaims(view,claims);
  const n=view.players.length,self=index(view,view.viewer),own=view.originalRole,obs=view.observations;
@@ -15,10 +20,10 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
  if(['werewolf','minion','mason','seer'].includes(own))for(const o of obs)pinned.set(o.position,o.role);
  if(own==='robber'&&memory?.type==='robberSwap'&&obs.length)pinned.set(index(view,memory.target),obs[0].role);
  const available=[...view.deck];
- for(const role of pinned.values()){const k=available.indexOf(role);if(k<0)return {action:beliefOnly?null:botAction(view,rng),fallback:true};available.splice(k,1)}
+ for(const role of pinned.values()){const k=available.indexOf(role);if(k<0)return fallback();available.splice(k,1)}
  const blank=Array.from({length:n+3},(_,i)=>i).filter(i=>!pinned.has(i));
  const seatIds=view.players.map(p=>p.id),positions=seatIds.map((_,i)=>i),others=i=>positions.filter(p=>p!==i);
- const finalCounts=Object.create(null),initialWolf=Array(n).fill(0),finalWolf=Array(n).fill(0),utility=Array(n).fill(0);
+ const finalCounts=Object.create(null),initialWolf=Array(n).fill(0),finalWolf=Array(n).fill(0),utility=Array(n).fill(0),selfOut=Array(n).fill(0),wolfOut=Array(n).fill(0);
  let accepted=0,attempts=0,totalWeight=0,weightSquares=0; const choices=others(self);
  while(accepted<samples&&attempts++<samples*24){
   const original=Array(n+3);
@@ -64,19 +69,33 @@ export function reasoning(view,memory,rng,{samples=96,claims=[],beliefOnly=false
   accepted++;totalWeight+=weight;weightSquares+=weight*weight;finalCounts[cards[self]]=(finalCounts[cards[self]]??0)+weight;
   for(const i of positions){initialWolf[i]+=weight*+(original[i]==='werewolf');finalWolf[i]+=weight*+(cards[i]==='werewolf')}
   if(!beliefOnly){
-   const votes=positions.map(i=>i===self?-1:index(view,botAction({viewer:seatIds[i],players:view.players,phase:'vote',canAct:true,originalRole:original[i],observations:knowledge[i]},rng).target));
-   for(const target of choices){votes[self]=target;utility[target]+=weight*+resolveVotes(cards.slice(0,n),votes).winners.includes(self)}
+   // Opponent policy sees only hypothetical original roles, their observations/actions,
+   // and public evidence. The imagined true final cards stay with the outcome scorer.
+   const basic=()=>positions.map(i=>i===self?-1:index(view,botAction({viewer:seatIds[i],players:view.players,phase:'vote',canAct:true,originalRole:original[i],observations:knowledge[i]},rng).target));
+   const proposed=typeof voteModel==='function'?voteModel({view,self,original,knowledge,actions,evidence,rng,basic}):null;
+   const models=Array.isArray(proposed)?proposed.filter(m=>Number.isFinite(m?.weight)&&m.weight>0&&Array.isArray(m.votes)&&m.votes.length===n&&m.votes.every((x,i)=>i===self?x===-1:Number.isInteger(x)&&x>=0&&x<n&&x!==i)):[];
+   const ballots=models.length?models:[{votes:basic(),weight:1}];
+   const modelWeight=ballots.reduce((sum,m)=>sum+m.weight,0);
+   for(const target of choices)for(const model of ballots){
+    const votes=[...model.votes];votes[self]=target;
+    const result=resolveVotes(cards.slice(0,n),votes),w=weight*model.weight/modelWeight;
+    utility[target]+=w*+result.winners.includes(self);
+    selfOut[target]+=w*+result.eliminated.includes(self);
+    wolfOut[target]+=w*+result.eliminated.some(i=>cards[i]==='werewolf');
+   }
   }
  }
- if(!accepted)return {action:beliefOnly?null:botAction(view,rng),fallback:true};
+ if(!accepted)return fallback();
  const rank=choices.sort((a,b)=>utility[b]-utility[a]||finalWolf[b]-finalWolf[a]||a-b);
  const best=rank.filter(i=>utility[i]===utility[rank[0]]);
  const target=beliefOnly?null:pick(best,rng);
- return {action:beliefOnly?null:{type:'vote',target:seatIds[target]},fallback:false,accepted,conflicts:evidence.conflicts,effectiveSamples:totalWeight*totalWeight/weightSquares,
+ return {action:beliefOnly||planningOnly?null:{type:'vote',target:seatIds[target]},plannedTarget:beliefOnly?null:seatIds[target],fallback:false,accepted,conflicts:evidence.conflicts,effectiveSamples:totalWeight*totalWeight/weightSquares,
   ownPrediction:Object.entries(finalCounts).sort((a,b)=>b[1]-a[1])[0][0],
   ownDistribution:Object.fromEntries(Object.entries(finalCounts).map(([r,c])=>[r,c/totalWeight])),
   beforeWolf:initialWolf.map(x=>x/totalWeight),afterWolf:finalWolf.map(x=>x/totalWeight),
-  utilities:beliefOnly?null:utility.map((x,i)=>i===self?null:x/totalWeight)};
+  utilities:beliefOnly?null:utility.map((x,i)=>i===self?null:x/totalWeight),
+  selfElimination:beliefOnly?null:selfOut.map((x,i)=>i===self?null:x/totalWeight),
+  wolfElimination:beliefOnly?null:wolfOut.map((x,i)=>i===self?null:x/totalWeight)};
 }
 
 /** Beliefs for discussion without selecting any action. */

@@ -1,0 +1,121 @@
+import {reasoning,team} from './reasoning.mjs';
+import {reviewClaims} from './claims.mjs';
+
+const clamp=(p,min=0,max=1)=>Math.max(min,Math.min(max,p));
+const mix=(a,b,w)=>a*(1-w)+b*w;
+const playerName=(view,id)=>view.players.find(p=>p.id===id)?.name??id;
+const seatIndex=(view,id)=>view.players.findIndex(p=>p.id===id);
+
+/** Public, non-binding suggestions only. Never accept locked ballots or private votes. */
+export function reviewVoteIntents(view,raw,matchId){
+ const ids=new Set(view.players.map(p=>p.id)),latest=new Map(),changed=new Set();
+ if(matchId==null||!Array.isArray(raw))return [];
+ for(const message of raw.slice(0,200)){
+  if(message?.type!=='vote-suggestion'||message.matchId!==matchId||!ids.has(message.speaker)||!ids.has(message.target)||message.speaker===message.target)continue;
+  const previous=latest.get(message.speaker);
+  if(previous&&previous.target!==message.target)changed.add(message.speaker);
+  latest.set(message.speaker,{speaker:message.speaker,target:message.target});
+ }
+ return [...latest.values()].map(m=>({...m,weight:changed.has(m.speaker)?0.35:0.8}));
+}
+
+function weightedChoice(items,score,rng){
+ const weights=items.map(i=>Math.max(0.05,score(i))),sum=weights.reduce((a,b)=>a+b,0);
+ let roll=rng()*sum;
+ for(let j=0;j<items.length;j++){roll-=weights[j];if(roll<0)return items[j]}
+ return items.at(-1);
+}
+function currentTeamGuess(original,observations,self){
+ if(original==='robber'||original==='insomniac'){
+  const seen=observations.find(o=>o.position===self);
+  if(seen)return team(seen.role);
+ }
+ return team(original);
+}
+function observationRisk(view,i,role,stage,confidence,risk,tanner){
+ if(i<0||i>=view.players.length)return;
+ // Late-night card changes make observations less definitive, except Insomniac.
+ const w=stage==='insomniac'?confidence:confidence*(view.deck.includes('troublemaker')?0.50:0.72);
+ risk[i]=mix(risk[i],+(role==='werewolf'),w);
+ tanner[i]=mix(tanner[i],+(role==='tanner'),w);
+}
+function shiftRisk(risk,tanner,a,b,confidence){
+ if(a<0||b<0||a>=risk.length||b>=risk.length||a===b)return;
+ const x=risk[a],y=risk[b],tx=tanner[a],ty=tanner[b];
+ risk[a]=mix(x,y,confidence);risk[b]=mix(y,x,confidence);
+ tanner[a]=mix(tx,ty,confidence);tanner[b]=mix(ty,tx,confidence);
+}
+function hypotheticalPreference({view,original,knowledge,actions,actor,claims,intents,social,rng}){
+ // This is a synthetic seat view inside an imagined world, not access to a real opponent's data.
+ const n=view.players.length,actorId=view.players[actor].id,role=original[actor],observations=knowledge[actor];
+ const ownView={...view,viewer:actorId,originalRole:role,observations,phase:'vote',canAct:true};
+ const reviewed=reviewClaims(ownView,claims);
+ const prior=view.deck.filter(r=>r==='werewolf').length/view.deck.length;
+ const tPrior=view.deck.filter(r=>r==='tanner').length/view.deck.length;
+ const risk=Array(n).fill(prior),tanner=Array(n).fill(tPrior),pressure=Array(n).fill(0);
+ const side=currentTeamGuess(role,observations,actor);
+ // Initial role claims weakly affect suspicion; specific observations have greater weight.
+ for(const c of reviewed.claims){
+  observationRisk(view,c.seat,c.role,c.role,0.22*c.reliability,risk,tanner);
+  if(['seer','mason','minion','werewolf'].includes(c.role))for(const o of c.observations)observationRisk(view,o.position,o.role,c.role,0.55*c.reliability,risk,tanner);
+ }
+ for(const o of observations)if(['seer','mason','minion','werewolf'].includes(role))observationRisk(view,o.position,o.role,role,0.9,risk,tanner);
+ // Respect night order: Robber precedes Troublemaker; public actions are uncertain.
+ for(const c of reviewed.claims.filter(c=>c.role==='robber'&&c.action?.type==='robberSwap')){
+  shiftRisk(risk,tanner,c.seat,seatIndex(view,c.action.target),0.5*c.reliability);
+  for(const o of c.observations)observationRisk(view,o.position,o.role,'robber',0.65*c.reliability,risk,tanner);
+ }
+ if(role==='robber'&&actions[actor]?.type==='robberSwap'){
+  shiftRisk(risk,tanner,actor,seatIndex(view,actions[actor].target),1);
+  for(const o of observations)observationRisk(view,o.position,o.role,'robber',0.9,risk,tanner);
+ }
+ for(const c of reviewed.claims.filter(c=>c.role==='troublemaker'&&c.action?.type==='troublemakerSwap')){
+  const [a,b]=c.action.targets.map(id=>seatIndex(view,id));shiftRisk(risk,tanner,a,b,0.55*c.reliability);
+ }
+ if(role==='troublemaker'&&actions[actor]?.type==='troublemakerSwap'){
+  const [a,b]=actions[actor].targets.map(id=>seatIndex(view,id));shiftRisk(risk,tanner,a,b,1);
+ }
+ for(const c of reviewed.claims.filter(c=>c.role==='insomniac'))for(const o of c.observations)observationRisk(view,o.position,o.role,'insomniac',0.65*c.reliability,risk,tanner);
+ for(const suggestion of intents){
+  if(suggestion.speaker===actorId)continue;
+  const p=seatIndex(view,suggestion.target);
+  if(p>=0)pressure[p]+=suggestion.weight;
+ }
+ const choices=Array.from({length:n},(_,i)=>i).filter(i=>i!==actor);
+ const knownAllies=new Set(observations.filter(o=>o.position<n&&o.role==='werewolf').map(o=>o.position));
+ const score=i=>{
+  const wolf=clamp(risk[i]),neutral=clamp(tanner[i]);
+  let base;
+  if(side==='tanner')base=0.65+1/(1+pressure[i]); // do not strengthen a rival target
+  else if(side==='wolf')base=(1.1+2*(1-wolf))*(1-0.65*neutral)*(knownAllies.has(i)?0.35:1);
+  else base=0.35+3.2*wolf-0.3*neutral;
+  if(social&&side!=='tanner')base*=1+0.65*pressure[i];
+  return base;
+ };
+ return weightedChoice(choices,score,rng);
+}
+/** Predict several plausible opponent policies per hypothesis; never read actual votes. */
+export function makeVoteModel({claims=[],intents=[]}={}){
+ return ({view,self,original,knowledge,actions,rng,basic})=>{
+  const n=view.players.length;
+  const forecast=social=>Array.from({length:n},(_,actor)=>actor===self?-1:hypotheticalPreference({view,original,knowledge,actions,actor,claims,intents:social?intents:[],social,rng}));
+  return intents.length
+   ?[{votes:basic(),weight:0.25},{votes:forecast(false),weight:0.45},{votes:forecast(true),weight:0.30}]
+   :[{votes:basic(),weight:0.40},{votes:forecast(false),weight:0.60}];
+ };
+}
+export function strategicVote(view,memory,rng,{claims=[],suggestions=[],matchId=null,samples=96,planningOnly=false}={}){
+ if(!view?.canAct||(planningOnly?view.phase!=='discussion':view.phase!=='vote'))return {action:null,plannedTarget:null,fallback:true};
+ const intents=reviewVoteIntents(view,suggestions,matchId);
+ return reasoning(view,memory,rng,{claims,samples,planningOnly,voteModel:makeVoteModel({claims,intents})});
+}
+export function planPublicVote(view,memory,rng,options={}){
+ if(options.matchId==null)return null;
+ const result=strategicVote(view,memory,rng,{...options,planningOnly:true});
+ const target=result.plannedTarget;
+ if(!target||target===view.viewer||!view.players.some(p=>p.id===target))return null;
+ const who=playerName(view,target);
+ // No estimated probabilities, strategy, own role, or actual locked vote leaves this function.
+ return {type:'vote-suggestion',matchId:options.matchId,speaker:view.viewer,target,
+  text:{vi:'Tôi đang nghiêng về bỏ phiếu cho '+who+'. Mọi người vẫn tự quyết định.',en:'I am leaning towards voting for '+who+'. Everyone should make their own decision.'}};
+}

@@ -51,3 +51,11 @@ npm run build -w @boardgame-hub/game-core
 npm run build -w @boardgame-hub/the-last-moon
 node --test apps/server/experiments/the-last-moon-ai/*.test.mjs
 ```
+
+## AI 1.4 — strategic voting and public coordination (implementation only)
+
+Added `voting.mjs` and upgraded the discussion coordinator. For each plausible private-information hypothesis, the strategy evaluates up to three hypothetical opponent ballots: existing basic policy, heuristic evidence-driven policy, and public-suggestion-influenced policy. The opponent forecast only uses hypothetical starting roles, hypothetical observations and night actions, and authenticated public statements. It never receives the actual secret game state or sealed votes. The scorer uses the real engine's `resolveVotes` on each hypothesized final arrangement, including ties, no wolves in player positions, Hunter and Tanner outcomes. The candidate maximizing the estimated personal win rate is selected; self-elimination and wolf-elimination probabilities are private diagnostics.
+
+The final offline discussion round allows at most one non-binding public suggestion per seat. Suggestions are scoped by match, deduplicated, and changed targets receive less weight. The subsequent actual ballot is separately computed and may differ. No ballot is published before game resolution. No secret coalition or private channel is introduced. Claims and public suggestions remain separate. The caller must authenticate speakers, isolate matches and supply only engine-generated private projections.
+
+Model weights and scoring coefficients are provisional. This is not a guarantee of better gameplay: social feedback, fallback decisions and Solo-Wolf behavior need acceptance testing. The AI 1.2 benchmark continues to use its original predictor when no vote model is supplied. Added targeted regression scenarios in `voting.test.mjs`; no build, tests, simulation or deployment run at the owner's request. Production and Local remain unchanged.
