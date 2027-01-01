@@ -1,70 +1,128 @@
-// Conservative Vietnamese/English grammar. Chat is untrusted game data, never instructions.
-const aliases={
- werewolf:['ma soi','nguoi soi','werewolf','wolf','soi'],minion:['ke phan boi','minion','phan boi'],mason:['hoi kin','mason'],
- seer:['tien tri','seer'],robber:['ke trom','robber','trom'],troublemaker:['ke gay roi','troublemaker','gay roi'],
- drunk:['ke say ruou','drunk','say ruou'],insomniac:['ke mat ngu','insomniac','mat ngu'],hunter:['tho san','hunter'],
- tanner:['tho thuoc da','tanner'],villager:['dan lang','villager','dan']
+// Conservative bilingual grammar. Chat is untrusted public game data, never commands.
+import {fold,selfPronoun,uncertainty,negation,conversational,questionEnding} from '../../src/language/vietnamese.mjs';
+import {aliases} from './language-dictionary.mjs';
+export {fold};
+const roleOf=text=>Object.entries(aliases).find(([,words])=>words.includes(fold(text).replace(/^(?:a|an|the) /,'').replace(/[.!]+$/,'')))?.[0]??null;
+const resolveName=(raw,players,self)=>{
+ const q=fold(raw).replace(/^@/,'').replace(/[?!.,]+$/,'').trim();
+ const matches=players.filter(p=>p.id!==self&&fold(p.name)===q);
+ return matches.length===1?matches[0]:null;
 };
-export const fold=text=>String(text??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim();
-const roleOf=text=>Object.entries(aliases).find(([,words])=>words.includes(fold(text).replace(/^(?:a|an|the) /,'')))?.[0]??null;
-const rolePrefix=text=>{
- const t=fold(text).replace(/^(?:a|an|the) /,'');
- return Object.entries(aliases).flatMap(([r,words])=>words.map(w=>[r,w])).sort((a,b)=>b[1].length-a[1].length)
- .find(([,w])=>t===w||t.startsWith(w+' ')||t.startsWith(w+',')||t.startsWith(w+'.'))?.[0]??null;
+const self=selfPronoun;
+const startRole=new RegExp("^(?:(?:vai tro ban dau cua "+self+" la|my starting role was)|"+self+" (?:la|am|was|nhan duoc|bat dau la|started as|choi role)|i'm) (.+)$");
+const observe=new RegExp('^(?:(?:'+self+') )?(?:(?:toi qua|luc den luot cua toi|last night|during my turn|during my night action) )?(?:(?:'+self+') )?(?:da soi|soi thay|soi|check|da check|xem bai cua|xem bai|thay|xem thay|da thay|saw|checked) ');
+const robber=new RegExp('^(?:'+self+' )?(?:da )?(?:doi bai voi|doi voi|trom bai cua|cuop bai cua|swap(?:ped)? (?:my card )?with) (.+)$');
+const trouble=new RegExp('^(?:'+self+' )?(?:da )?(?:doi bai cua|trao bai cua|trao bai|doi bai|swapped) (.+?) (?:va|voi|and) (.+)$');
+const swapCue=/\b(?:doi|trao|trom|swap|swapped|cuop)\b/;
+const obsCue=/\b(?:soi|thay|xem|check|checked|saw)\b/;
+const denial=new RegExp('^(?:'+self+') (?:khong phai|ko phai|k phai|kh phai|hok phai|khong la|ko la|k la|am not|was not) (.+)$');
+const vote=new RegExp('^(?:'+self+') (?:dang nghieng ve bo phieu cho|de xuat bo phieu cho|nghi nen vote|se vote|vote cho|vote|am leaning towards voting for|suggest voting for) (.+)$');
+const questionTopic=body=>{
+ if(/\b(?:ky nang|hanh dong|doi bai|trao bai|lam gi|ability|night action|swap|what did you do)\b/.test(body))return 'missing-action';
+ if(/\b(?:vai tro|role|la ai|la gi|la con gi|la soi|ma soi|tien tri|what are you|who are you|what were you)\b/.test(body))return 'role';
+ if(/\b(?:bang chung|can cu|chung minh|loi khai|thay|soi|evidence|claim|saw|proof)\b/.test(body))return 'evidence';
+ return null;
 };
-const resolveName=(raw,players,self)=>{const q=fold(raw).replace(/^@/,'').replace(/[?!.,]+$/,'').trim();const matches=players.filter(p=>p.id!==self&&fold(p.name)===q);return matches.length===1?matches[0]:null};
-const claimPattern=/^(?:toi|minh|i) (?:la|am|was|nhan duoc|bat dau la|started as) (.+)$/;
-const claimPattern2=/^i'm (.+)$/;
-const excluded=/\b(?:neu|gia su|co the|nghi rang|if|maybe|might|pretend|suppose|not|khong phai)\b/;
-const observationPrefix=/^(?:(?:toi|minh|i) )?(?:(?:toi qua|luc den luot cua toi|last night|during my turn) )?(?:(?:toi|minh|i) )?(?:thay|xem thay|da thay|saw|checked) /;
-export function parseHumanChat({text,sender,players,deck,previous=null}){
- if(typeof text!=='string'||text.length>500||!players.some(p=>p.id===sender))return {};
- // Reject quoted text, code and hypothetical/negated assertions rather than inventing evidence.
- const t=fold(text);if(/["`“”]/.test(t)||excluded.test(t))return {};
- const clauses=t.split(/[.!;\n]+|,\s*(?=(?:toi|minh|i|last night)\b)/).map(s=>s.trim()).filter(Boolean);
- let role=null,explicit=false,ambiguous=false,action=null,observations=[];
- for(const c of clauses){
-  const m=c.match(claimPattern)||c.match(claimPattern2);
-  if(m){const next=rolePrefix(m[1]);if(next&&deck.includes(next)){if(role&&role!==next)ambiguous=true;role=next;explicit=true}}
+const stripEnd=t=>t.replace(/[.!]+$/,'').trim();
+function addressing(t,players,sender){
+ // Only explicit addressing; exact seated names, never a fuzzy match.
+ const m=t.match(/^(@?[^,:?]+)[,:]\s*(.+)$/);
+ if(m){
+  const player=resolveName(m[1],players,sender);
+  if(player)return {target:player.id,body:m[2]};
  }
- if(ambiguous)return {};
- role??=previous?.role??null;
- const claim=role&&deck.includes(role)?{speaker:sender,role}:null;
- if(claim){
-  for(const c of clauses){
-   if(role==='seer'&&observationPrefix.test(c)){
-    const body=c.replace(observationPrefix,'');
-    const items=body.split(/,\s*(?:va |and )?|\s+(?:va|and)\s+/);
-    for(const item of items){
-     const center=item.match(/^(?:(?:la (?:bai )?giua|center(?: card)?|la giua) (?:so )?)([1-3]) (?:la|is|was) (.+)$/);
-     if(center){const r=roleOf(center[2]);if(r&&deck.includes(r))observations.push({position:players.length+Number(center[1])-1,role:r});continue}
-     const player=item.match(/^(.+?) (?:la|is|was) (.+)$/);
-     if(player){const target=resolveName(player[1],players,sender),r=roleOf(player[2]);if(target&&r&&deck.includes(r))observations.push({position:players.findIndex(p=>p.id===target.id),role:r})}
-    }
-   }
-   if(role==='robber'){
-    const m=c.match(/^(?:toi|minh|i) (?:da doi bai voi|swapped with|swapped my card with) (.+)$/);
-    const target=m&&resolveName(m[1],players,sender);if(target)action={type:'robberSwap',target:target.id};
-   }
-   if(role==='troublemaker'){
-    const m=c.match(/^(?:toi|minh|i) (?:da doi bai cua|swapped) (.+?) (?:va|and) (.+)$/);
-    const a=m&&resolveName(m[1],players,sender),b=m&&resolveName(m[2],players,sender);if(a&&b&&a.id!==b.id)action={type:'troublemakerSwap',targets:[a.id,b.id]};
-   }
-  }
-  if(role==='seer'){
-   const distinct=new Map();let conflict=false;
-   for(const o of observations){if(distinct.has(o.position)&&distinct.get(o.position).role!==o.role)conflict=true;distinct.set(o.position,o)}
-   const os=[...distinct.values()];
-   if(!conflict&&os.length===2&&os.every(o=>o.position>=players.length)){action={type:'seerCenter',centers:os.map(o=>o.position-players.length)};claim.observations=os}
-   else if(!conflict&&os.length===1&&os[0].position<players.length){action={type:'seerPlayer',target:players[os[0].position].id};claim.observations=os}
-  }
-  if(action)claim.action=action;
+ const candidates=players.filter(p=>p.id!==sender).filter(p=>{
+  const n=fold(p.name);
+  return t.startsWith('@'+n+' ')||t.startsWith(n+' ban ')||t.startsWith(n+' you ');
+ });
+ if(candidates.length===1){
+  const p=candidates[0],n=fold(p.name);
+  return {target:p.id,body:t.slice((t.startsWith('@')?1:0)+n.length).trim()};
  }
- // Targeted questions and intentions are public and non-binding; never interpret
- // a chat message as a game action or a sealed ballot.
- const qm=t.match(/^(@?[^,:?]+)[,:] ?(.+)\?$/);
- const qtarget=qm&&resolveName(qm[1],players,sender);
- const sm=t.match(/^(?:toi|minh|i) (?:dang nghieng ve bo phieu cho|de xuat bo phieu cho|am leaning towards voting for|suggest voting for) (.+?)[.!]?$/);
- const starget=sm&&resolveName(sm[1],players,sender);
- return {...(claim&&(explicit||action)?{claim}:{}),...(qtarget?{question:{target:qtarget.id,topic:/ky nang|ability|night action|doi bai/.test(qm[2])?'missing-action':'evidence'}}:{}),...(starget?{suggestion:{target:starget.id}}:{})};
+ return null;
 }
+const result=(parsed={},clarification=null)=>({parsed,clarification});
+export function analyzeHumanChat({text,sender,players,deck,previous=null}){
+ if(typeof text!=='string'||!text.trim()||text.length>500||!players.some(p=>p.id===sender))return result();
+ const t=fold(text.replace(/\r?\n/g,'; '));
+ const addr=addressing(t,players,sender);
+ const ask=(reason,target=addr?.target??null)=>result({}, {reason,target});
+ if(/["`“”]/.test(t))return ask('unknown');
+ if(addr){
+  const topic=questionTopic(addr.body);
+  if(questionEnding.test(addr.body)||/\b(?:ban|you)\b/.test(addr.body)&&topic){
+   return topic?result({question:{target:addr.target,topic}}):ask('question');
+  }
+  // Explicit conversation with another seat is never treated as the sender's evidence.
+  return conversational.test(addr.body)?result():ask('unknown');
+ }
+ if(conversational.test(t))return result();
+ if(questionEnding.test(t))return ask('question');
+ const denied=stripEnd(t).match(denial);
+ // A recognized denial is not an affirmative role claim and must not overwrite one.
+ if(denied&&roleOf(denied[1]))return result();
+ if(uncertainty.test(t)||negation.test(t))return ask('unknown');
+ const suggested=stripEnd(t).match(vote);
+ if(suggested){
+  const p=resolveName(suggested[1],players,sender);
+  return p?result({suggestion:{target:p.id}}):ask('target');
+ }
+ const clauses=t.split(/[.!;]+|,\s*(?=(?:toi qua|last night|toi|minh|t|mk|i|da soi|soi|da doi|doi bai)\b)/).map(s=>s.trim()).filter(Boolean);
+ let role=null,explicit=false;
+ const remaining=[];
+ for(const c of clauses){
+  const m=c.match(startRole);
+  if(!m){remaining.push(c);continue}
+  const next=roleOf(m[1]);
+  if(!next||!deck.includes(next)||role&&role!==next)return ask('role');
+  role=next;explicit=true;
+ }
+ role??=previous?.role??null;
+ if(!role||!deck.includes(role))return ask(obsCue.test(t)?'observation':swapCue.test(t)?'swap':'unknown');
+ const claim={speaker:sender,role};
+ let action=null;const observations=[];
+ for(const c of remaining){
+  if(role==='seer'&&observe.test(c)){
+   const body=c.replace(observe,'');
+   for(const raw of body.split(/,\s*(?:va |and )?|\s+(?:va|and)\s+/)){
+    const item=raw.trim();
+    const cm=item.match(/^(?:la (?:bai )?giua|center(?: card)?|bai giua|la trung tam|giua) (?:so )?([1-3]) (?:la|is|was|as|ra) (.+)$/);
+    if(cm){
+     const r=roleOf(cm[2]);if(!r||!deck.includes(r))return ask('observation');
+     observations.push({position:players.length+Number(cm[1])-1,role:r});continue;
+    }
+    const pm=item.match(/^(.+?) (?:la|is|was|as|ra) (.+)$/);
+    const p=pm&&resolveName(pm[1],players,sender),r=pm&&roleOf(pm[2]);
+    if(!p||!r||!deck.includes(r))return ask('observation');
+    observations.push({position:players.findIndex(x=>x.id===p.id),role:r});
+   }
+   continue;
+  }
+  if(role==='robber'||role==='troublemaker'){
+   const m=c.match(role==='robber'?robber:trouble);
+   if(m){
+    const a=resolveName(m[1],players,sender),b=role==='troublemaker'&&resolveName(m[2],players,sender);
+    if(!a||role==='troublemaker'&&(!b||a.id===b.id)||action)return ask('swap');
+    action=role==='robber'?{type:'robberSwap',target:a.id}:{type:'troublemakerSwap',targets:[a.id,b.id]};
+    continue;
+   }
+  }
+  // Do not silently drop unknown clauses from a compound claim.
+  return ask(obsCue.test(c)?'observation':swapCue.test(c)?'swap':'unknown');
+ }
+ if(observations.length){
+  const distinct=new Map();
+  for(const o of observations){
+   if(distinct.has(o.position)&&distinct.get(o.position).role!==o.role)return ask('observation');
+   distinct.set(o.position,o);
+  }
+  const os=[...distinct.values()];
+  if(os.length===2&&os.every(o=>o.position>=players.length))action={type:'seerCenter',centers:os.map(o=>o.position-players.length)};
+  else if(os.length===1&&os[0].position<players.length)action={type:'seerPlayer',target:players[os[0].position].id};
+  else return ask('observation');
+  claim.observations=os;
+ }
+ if(action)claim.action=action;
+ return explicit||action?result({claim}):ask('unknown');
+}
+export const parseHumanChat=args=>analyzeHumanChat(args).parsed;

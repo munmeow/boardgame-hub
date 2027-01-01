@@ -81,3 +81,7 @@ Production browser acceptance found simultaneous recognition and discussion conf
 
 ### Phase 9.2 — Restricted Online deck setup — 2027-01-01
 Owner supplied one fixed three-player deck and three permitted four-player pools (Classic default, More Bluffing, Solo-Wolf). Reused current +/- controls and existing Apply validation, no new UI layout. Four-player draft buttons permit only transitions toward one of the approved pools; the server rejects all other configurations. Five to ten players keep the existing customization rules. Local and core engine untouched. Acceptance simulation now samples only eligible server configurations while retaining the exhaustive shared-engine matrix.
+
+
+### Experimental AI 2.4 — Vietnamese dictionary and clarification — 2027-01-01
+Owner approved a lightweight, rule-based language layer instead of external models. Shared normalization + game dictionary, exact-name resolution, concise Vietnamese claims and directed questions, and bounded bilingual clarification integrated with existing experimental online bot dialogue. Unknown/ambiguous messages do not become evidence. Feature remains gated; no engine, Local, other game or Production changes. See the AI experiment README for scope and limitations. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED.

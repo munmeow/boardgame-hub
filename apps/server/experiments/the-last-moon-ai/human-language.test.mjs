@@ -36,3 +36,34 @@ test('match, sender and dedup checks reject untrusted human events',()=>{
  assert.equal(c.ingestHuman({matchId:'m',sender:'a',text:'Tôi là Robber.',id:'4'}),true);
  assert.deepEqual(c.publicClaims.map(x=>x.role),['seer','robber']);
 });
+
+test('short Vietnamese, no accents, exact names, no inferred role from uncertainty',()=>{
+ const a=parse('t la tien tri, toi qua soi Binh ra soi.');
+ assert.deepEqual(a.claim,{speaker:'a',role:'seer',observations:[{position:2,role:'werewolf'}],action:{type:'seerPlayer',target:'c'}});
+ assert.equal(parse('t ko phai soi').claim,undefined);
+ assert.equal(parse('t la seer hay robber').claim,undefined);
+ assert.equal(parse('toi la seer dung khong?').claim,undefined);
+ assert.equal(parse('t la dan. Binh la soi.').claim,undefined);
+ assert.equal(parse('t la robber, doi bai voi Binh').claim.action.target,'c');
+});
+test('human asks a bot about role in Vietnamese, not a binding action',()=>{
+ assert.deepEqual(parse('Bot Luna, ban la gi?').question,{target:'b',topic:'role'});
+ assert.deepEqual(parse('t vote Binh').suggestion,{target:'c'});
+ assert.equal(parse('t nghi Binh la soi').claim,undefined);
+ assert.equal(parse('Bot Luna, bạn thích ăn gì?').question,undefined);
+});
+test('unknown human messages ask one targeted bot, do not enter evidence, and deduplicate',()=>{
+ let t=0;
+ const c=createLiveBotDialogue({matchId:'m',seats:players.map(p=>({...p,bot:p.id==='b'||p.id==='d'})),deck,rngFor:()=>rand(2),now:()=>t});
+ const views=new Map(['b','d'].map(id=>[id,{viewer:id,phase:'discussion',canAct:true}]));
+ const send=(text,id)=>c.ingestHuman({sender:'a',text,id,matchId:'m'});
+ assert.equal(send('Bot Ethan, bạn thích ăn gì?','q1'),true);
+ const event=c.tick({views,actions:new Map()}).event;
+ assert.equal(event.type,'clarification');assert.equal(event.speaker,'d');assert.equal(event.target,'a');
+ assert.match(event.text.vi,/chưa hiểu/);
+ assert.equal(c.publicClaims.length,0);
+ assert.equal(send('Bot Ethan, bạn thích ăn gì?','q2'),false);
+ assert.equal(send('Bình, bạn thích ăn gì?','q3'),false);
+ assert.equal(send('t la tien tri, soi Binh ra soi','q4'),true);
+ assert.equal(c.publicClaims[0].action.target,'c');
+});

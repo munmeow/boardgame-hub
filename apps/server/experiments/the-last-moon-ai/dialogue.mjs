@@ -74,6 +74,13 @@ export function unansweredQuestion(view,history,answered,matchId,round){
 }
 export function answerQuestion(view,q,claim,renderClaim){
  const who=name(view,q.speaker);
+ if(q.topic==='role'&&claim){
+  // A role question may only restate the bot's already published role.
+  return {type:'answer',speaker:view.viewer,target:q.speaker,matchId:q.matchId,replyTo:q.id,
+   answerKey:'role:'+claimSignature(claim),text:{
+    vi:who+', vai trò ban đầu tôi đã khai là '+label(claim.role,0)+'.',
+    en:who+', my publicly claimed starting role is '+label(claim.role,1)+'.'}};
+ }
  const evidence=claim&&(claim.action||claim.observations?.length);
  const response=evidence?renderClaim(view,claim):null;
  // A bluff without evidence stays a claim, never invents extra observations in a reply.

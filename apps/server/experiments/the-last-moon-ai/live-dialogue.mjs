@@ -1,4 +1,5 @@
-import {parseHumanChat} from './human-language.mjs';
+import {analyzeHumanChat,fold} from './human-language.mjs';
+import {clarifyMessages} from './language-dictionary.mjs';
 import {createDiscussionAgent} from './discussion.mjs';
 import {assignPersonalities} from './personalities.mjs';
 import {planPublicVote,strategicVote} from './voting.mjs';
@@ -17,6 +18,32 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
  const claims=[],history=[],suggestions=[],seenHuman=new Set(),ledger=createDebateLedger(),humanRevision=new Map();
  let serial=0,cursor=0,idle=0,nextAt=0,lastHuman=now(),events=0,planning=false,complete=false;
  const published=new Set();
+ // One pending clarification per human; no bot chorus or open-ended conversation loop.
+ const pendingClarifications=new Map(),clarified=new Map(),clarifyCount=new Map();
+ function queueClarification(sender,text,{reason,target}){
+  if(!bots.length||target&&!bots.some(b=>b.id===target))return false;
+  const key=fold(text).replace(/[.!?]+$/,'');
+  if(clarified.get(sender)?.has(key)||(clarifyCount.get(sender)??0)>=3)return false;
+  pendingClarifications.set(sender,{reason,target,key});
+  return true;
+ }
+ function clarificationEvent(active){
+  for(const [sender,request] of pendingClarifications){
+   const bot=request.target?active.find(b=>b.id===request.target):active[cursor++%active.length];
+   pendingClarifications.delete(sender);
+   if(!bot)continue;
+   const count=clarifyCount.get(sender)??0;
+   if(count>=3)continue;
+   const seen=clarified.get(sender)??new Set();if(seen.has(request.key))continue;
+   seen.add(request.key);clarified.set(sender,seen);clarifyCount.set(sender,count+1);
+   const m=clarifyMessages[request.reason]??clarifyMessages.unknown;
+   const who=players.find(p=>p.id===sender)?.name??'';
+   const round=serial++;
+   return {type:'clarification',speaker:bot.id,target:sender,matchId,round,
+    text:{vi:who+', '+m.vi[count%m.vi.length],en:who+', '+m.en[count%m.en.length]}};
+  }
+  return null;
+ }
  function remember(e){
   history.push(structuredClone(e));if(history.length>200)history.shift();
  }
@@ -36,8 +63,10 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   if(seenHuman.size>=1000)return false;seenHuman.add(id);
   lastHuman=now();idle=0;planning=false;published.clear();
   const previous=claims.filter(c=>c.speaker===sender);
-  const parsed=parseHumanChat({text,sender,players,deck,previous:previous.length===1?previous[0]:null});
-  let changed=false;
+  const {parsed,clarification}=analyzeHumanChat({text,sender,players,deck,previous:previous.length===1?previous[0]:null});
+  // A newer intelligible message supersedes an unanswered prompt.
+  if(!clarification&&(parsed.claim||parsed.question||parsed.suggestion))pendingClarifications.delete(sender);
+  let changed=clarification?queueClarification(sender,text,clarification):false;
   if(parsed.claim&&updateClaim(parsed.claim)){
    const version=(humanRevision.get(sender)??0)+1;humanRevision.set(sender,version);
    remember({type:'claim',claim:parsed.claim,speaker:sender,matchId,round:serial++,revision:version});changed=true;
@@ -59,6 +88,12 @@ export function createLiveBotDialogue({matchId,seats,deck,rngFor,now=()=>Date.no
   if(!bots.every(b=>views.get(b.id)?.phase==='discussion'&&views.get(b.id)?.viewer===b.id))return null;
   const active=bots.filter(b=>views.get(b.id)?.canAct);
   if(!active.length)return null;
+  // Clarify before the convergence idle gate, even after agents have gone quiet.
+  // Readiness is a human decision; no prompt may delay a ready room indefinitely.
+  if(!humansReady&&events<maxBotEvents){
+   const clarification=clarificationEvent(active);
+   if(clarification){nextAt=now()+paceMs;events++;remember(clarification);return {event:structuredClone(clarification)}}
+  }
   if(idle>=active.length*2||events>=maxBotEvents){
    // Human readiness is required, so bots can never force an end to discussion.
    if(!humansReady||now()-lastHuman<quietMs)return null;
