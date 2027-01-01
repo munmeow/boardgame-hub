@@ -56,7 +56,7 @@ export function OnlineDiscussion({room,game,connection,locale,onReady}:{room:Moo
    <h3>{t('Tin nhắn trong phòng','Room chat')}</h3>
    <div className="tlm-chat moon-chat-log" ref={log} role="log" aria-label={t('Tin nhắn trong phòng','Room chat')} aria-live="polite" onScroll={()=>{const el=log.current;if(el){nearBottom.current=el.scrollHeight-el.clientHeight-el.scrollTop<40;if(nearBottom.current)setNewMessages(false);}}}>
     {!messages.length&&<p className="moon-chat-empty">{t('Chưa có tin nhắn. Hãy chia sẻ thông tin với mọi người.','No messages yet. Share what you know with the village.')}</p>}
-    {messages.map(m=><article className="moon-chat-message" data-self={m.sender===room.self} key={m.id}><strong>{m.sender===room.self?t('Bạn','You'):game.players.find(p=>p.id===m.sender)?.name??t('Người chơi','Player')}</strong><p>{m.text}</p></article>)}
+    {messages.map(m=><article className="moon-chat-message" data-self={m.sender===room.self} key={m.id}><strong>{m.sender===room.self?t('Bạn','You'):game.players.find(p=>p.id===m.sender)?.name??t('Người chơi','Player')}</strong><p>{m.bot?m.translations?.[locale]??m.text:m.text}</p></article>)}
    </div>
    {newMessages&&<button type="button" className="moon-chat-latest" onClick={scrollToLatest}>{t('Tin nhắn mới ↓','New messages ↓')}</button>}
    <form onSubmit={submit}>
@@ -68,3 +68,4 @@ export function OnlineDiscussion({room,game,connection,locale,onReady}:{room:Moo
   <button type="button" className="moon-discussion-ready" data-choice="primary" disabled={disabled||!game.canAct||dawn} onClick={onReady}>{ready?t('Đã sẵn sàng','Ready'):t('Sẵn sàng bỏ phiếu','Ready to vote')}</button>
  </section>;
 }
+
