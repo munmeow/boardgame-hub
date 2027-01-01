@@ -50,7 +50,7 @@ export class GemstoneRooms extends PersistentSeatRooms {
   const rows=game?.phase==='finished'?results(game):[];
   // Remaining players keep the game's normal scoring rules; anyone who forfeits ranks last.
   const ranked=forfeited.length ? [...results({...game,players:game.players.filter(p=>!forfeited.includes(p.id))}),...game.players.filter(p=>forfeited.includes(p.id)).map(p=>({playerId:p.id,score:score(p),rank:game.players.length-forfeited.length+1,details:{structures:p.built.length,guardians:p.guardians.length}}))] : rows;
-  return {...this.clockView(r),code:r.code,visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,seat:r.members.indexOf(m),
+  return {...this.clockView(r),code:r.code,roomName:r.roomName||'',visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,seat:r.members.indexOf(m),
    members:r.members.map(x=>({id:x.id,name:x.name,ready:x.ready,connected:!!x.bot||!!x.socket,bot:!!x.bot,level:x.level,left:!!x.left,takeover:this.takeover(x),disconnectedAt:x.disconnectedAt??null})),
    game:game?astralEngine.viewFor(game,m.id):null,
    actions:game&&game.players[game.turn].id===m.id&&m.socket&&!m.left&&!m.bot&&!this.timedOut(r,m)?available(game):[],

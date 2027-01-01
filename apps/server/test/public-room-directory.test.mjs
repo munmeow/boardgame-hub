@@ -55,3 +55,30 @@ test('HTTP directory has no-store and only allowed CORS origins',async()=>{
   assert.equal(denied.headers.get('access-control-allow-origin'),null);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+
+test('room settings are host-only, atomic, and reflected in public list across games',()=>{
+ const abyss=new Rooms();
+ const stores=[new SplRooms(),new RailRooms(),new MosaicRooms(),new GemstoneRooms(),new LastMoonRooms()];
+ try{
+  const {room}=abyss.create('h','Host','private');
+  abyss.join('g',room.code,'Guest');
+  assert.throws(()=>abyss.settings('g',room.code,{name:'Guest room',visibility:'public'}),/Host/);
+  abyss.settings('h',room.code,{name:'Open table',visibility:'public'});
+  assert.equal(abyss.publicRooms()[0].name,'Open table');
+  assert.throws(()=>abyss.settings('h',room.code,{name:'x'.repeat(41),visibility:'private'}));
+  assert.equal(room.visibility,'public');
+  abyss.settings('h',room.code,{name:'',visibility:'private'});
+  assert.equal(abyss.publicRooms().length,0);
+  for(const store of stores){
+   const {r,m}=store.create('Host','h','private');
+   const guest=store instanceof SplRooms?store.add(r,'Guest','g'):store.join(r,'Guest','g');
+   assert.throws(()=>store.settings(r,guest,{name:'Guest room',visibility:'public'}),/Host/);
+   store.settings(r,m,{name:'Open table',visibility:'public'});
+   assert.equal(store.listPublic()[0].name,'Open table');
+   assert.throws(()=>store.settings(r,m,{name:'x'.repeat(41),visibility:'private'}));
+   assert.equal(r.visibility,'public');
+   store.settings(r,m,{name:'',visibility:'private'});
+   assert.equal(store.listPublic().length,0);
+  }
+ }finally{for(const store of stores)store.close();}
+});

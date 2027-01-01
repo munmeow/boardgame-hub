@@ -1,3 +1,4 @@
+import {applyRoomSettings} from './room-settings.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
@@ -66,7 +67,7 @@ export class PersistentSeatRooms {
   listPublic() {
     return [...this.rooms.values()]
       .filter(room=>room.visibility==='public'&&!room.game&&room.members.length<this.capacity&&room.members.some(member=>!member.bot&&member.socket))
-      .map(room=>({code:room.code,seats:room.members.length}));
+      .map(room=>({code:room.code,seats:room.members.length,...(room.roomName?{name:room.roomName}:{})}));
   }
   get(code) {
     const room=this.rooms.get(normalizeRoomCode(code));
@@ -106,6 +107,7 @@ export class PersistentSeatRooms {
     room.touched=this.now();
     if(this.rooms.has(room.code)) this.save(room);
   }
+  settings(room,member,data) { this.host(room,member);if(room.game)throw Error('Match started');applyRoomSettings(room,data);this.touch(room); }
   host(room,member) { if(room.host!==member.id) throw Error('Host only'); }
   create(name,socket,visibility='private',turnSeconds) {
     validateRoomVisibility(visibility);

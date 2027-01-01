@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {clearPublicRoomJoin,takePublicRoomJoin} from './publicRoomJoinIntent';
 import './rooms.css';
 
-export type PublicRoom = { code:string; seats:number };
+export type PublicRoom = { code:string; seats:number; name?:string };
 export type Visibility = 'private'|'public';
 type EntryProps = {
   language?:"en"|"vi";
@@ -36,7 +36,7 @@ export function RoomEntry({language='en',name,onName,code,onCode,visibility,onVi
     {!privateOnly&&<aside className="bgh-room-card bgh-public-rooms" aria-label={vi?"Phòng công khai":"Public rooms"}>
       <div className="bgh-public-heading"><h2>{vi?"Phòng công khai":"Public rooms"}</h2><span className="bgh-status">{rooms.length} {vi?"phòng":"open"}</span></div>
       <p className="bgh-public-hint">{vi?"Tham gia phòng mở hoặc tạo phòng mới.":"Join an open room or create your own."}</p>
-      {!connected?<p>{vi?"Đang kết nối…":"Connecting…"}</p>:!rooms.length?<p className="bgh-public-empty">{vi?"Chưa có phòng công khai.":"No open public rooms."}</p>:<div className="bgh-room-members">{rooms.map(r=><div className="bgh-room-member" key={r.code}><div><strong>{r.code}</strong><small>{r.seats} / {maxSeats} {vi?"người chơi":"seats filled"}</small></div><button disabled={!canJoin} onClick={()=>{clearPublicRoomJoin();saveNickname(name);onJoin(r.code)}}>{vi?"Vào":"Join"}</button></div>)}</div>}
+      {!connected?<p>{vi?"Đang kết nối…":"Connecting…"}</p>:!rooms.length?<p className="bgh-public-empty">{vi?"Chưa có phòng công khai.":"No open public rooms."}</p>:<div className="bgh-room-members">{rooms.map(r=><div className="bgh-room-member" key={r.code}><div><strong>{r.name||r.code}</strong>{r.name&&<small>{r.code}</small>}<small>{r.seats} / {maxSeats} {vi?"người chơi":"seats filled"}</small></div><button disabled={!canJoin} onClick={()=>{clearPublicRoomJoin();saveNickname(name);onJoin(r.code)}}>{vi?"Vào":"Join"}</button></div>)}</div>}
     </aside>}
   </div>;
 }

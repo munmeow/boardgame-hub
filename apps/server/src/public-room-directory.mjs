@@ -10,7 +10,7 @@ export function publicRoomDirectory(providers){
   for(const summary of providers[game.id]()){
    const {code,seats}=summary;
    if(typeof code!=='string'||!/^(?:[A-F0-9]{6}|[A-F0-9]{8})$/.test(code)||seen.has(code)||!Number.isInteger(seats)||seats<1||seats>=game.maxPlayers)continue;
-   seen.add(code);rooms.push({code,seats,maxSeats:game.maxPlayers});
+   seen.add(code);rooms.push({code,seats,maxSeats:game.maxPlayers,...(typeof summary.name==='string'&&summary.name.length<=40&&!/[\x00-\x1f\x7f]/.test(summary.name)&&summary.name.trim()?{name:summary.name.trim()}:{})});
   }
   games.push({gameId:game.id,rooms});
  }

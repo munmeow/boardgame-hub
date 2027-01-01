@@ -12,7 +12,7 @@ import type { GameAction } from '@boardgame-hub/abyss-relay/engine/actions';
 
 type Difficulty = 'easy' | 'normal' | 'hard' | 'expert';
 type Member = { id: string; name: string; ready: boolean; connected: boolean; isBot: boolean; difficulty?: Difficulty; playerId: string | null };
-type Room = Omit<OnlineRoom, 'members'> & { members: Member[] };
+type Room = Omit<OnlineRoom, 'members'> & { members: Member[]; roomName?:string };
 type Session = { code: string; token: string; memberId: string };
 type Reply = { ok: boolean; error?: string; room?: Room; rooms?: PublicRoom[]; token?: string; memberId?: string };
 const BOT_LABELS: Record<Difficulty, string> = {easy:'Easy Bot',normal:'Normal Bot',hard:'Hard Bot',expert:'Expert Bot'};
@@ -172,7 +172,7 @@ export default function PrivateRooms() {
   if(room?.state) return <OnlineGame room={room} memberId={memberId} connected={connected} busy={busy} error={error} onRetry={retryConnection} onAction={gameAction} onRestart={()=>{if(host && window.confirm('Return everyone to the lobby?'))void send('room:reset',{code:room.code});}} onRematch={()=>{if(host)void send('room:rematch',{code:room.code});}} />;
   return <main className="bgh-rooms"><header className="bgh-room-heading"><p className="bgh-eyebrow">ABYSS RELAY · ONLINE</p><h1>Online rooms</h1><ConnectionStatus connected={connected} restoring={!!room||error==='Reconnecting to saved room…'} busy={busy} error={error} onRetry={retryConnection}/></header>
     {error && !isConnectionNotice(error) && <p role="alert" className="bgh-room-error">{error}</p>}
-    {!room ? <RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={6} connected={connected} disabled={disabled} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>void send('room:create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>void send('room:join',{code:roomCode,name:name.trim()})}/> : <WaitingRoom code={room.code} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/rooms/"+room.code} maxSeats={6} players={room.members.map(m=>({
+    {!room ? <RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={6} connected={connected} disabled={disabled} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>void send('room:create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>void send('room:join',{code:roomCode,name:name.trim()})}/> : <WaitingRoom code={room.code} roomName={room.roomName} settingsDisabled={disabled} onSettings={host?settings=>void send('room:settings',{code:room.code,...settings}):undefined} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/rooms/"+room.code} maxSeats={6} players={room.members.map(m=>({
    id:m.id,name:m.name,isHost:m.id===room.hostId,isBot:m.isBot,self:m.id===memberId,connected:m.connected,ready:m.ready,
    role:m.isBot?(m.difficulty?BOT_LABELS[m.difficulty]:"Bot"):m.id===room.hostId?"Host":"Player",
    actions:<>{host&&m.isBot&&!room.state&&<button disabled={disabled} onClick={()=>void send("room:bot:remove",{code:room.code,id:m.id})}>Remove</button>}{host&&!m.isBot&&m.id!==memberId&&!room.state&&<button className="bgh-kick-button" disabled={disabled} onClick={()=>{if(window.confirm(`Kick ${m.name} from the room?`))void send("room:kick",{code:room.code,id:m.id});}}>Kick</button>}</>,

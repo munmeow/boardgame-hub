@@ -1,5 +1,5 @@
 import {GAMES,type GameId} from '@boardgame-hub/game-core';
-export type DirectoryRoom={gameId:GameId;code:string;seats:number;maxSeats:number};
+export type DirectoryRoom={gameId:GameId;code:string;name?:string;seats:number;maxSeats:number};
 export type DirectorySource={base:string;gameIds:GameId[]};
 export type DirectoryGame={gameId:GameId;rooms:DirectoryRoom[]};
 export const DIRECTORY_POLL_MS=15_000, DIRECTORY_IDLE_MS=120_000, DIRECTORY_TIMEOUT_MS=90_000;
@@ -23,7 +23,7 @@ export function parseDirectory(raw:unknown,allowed:readonly GameId[]):DirectoryG
   const seen=new Set<string>(),rooms:DirectoryRoom[]=[];
   for(const row of group.rooms){
    if(!row||typeof row!=='object'||typeof row.code!=='string'||!(/^(?:[A-F0-9]{6}|[A-F0-9]{8})$/.test(row.code))||seen.has(row.code)||!Number.isInteger(row.seats)||row.seats<1||row.seats>=game.maxPlayers||row.maxSeats!==game.maxPlayers)continue;
-   seen.add(row.code);rooms.push({gameId:game.id,code:row.code,seats:row.seats,maxSeats:game.maxPlayers});
+   seen.add(row.code);rooms.push({gameId:game.id,code:row.code,seats:row.seats,maxSeats:game.maxPlayers,...(typeof row.name==='string'&&row.name.length<=40&&row.name.trim()?{name:row.name.trim()}:{})});
   }
   games.push({gameId:game.id,rooms});
  }

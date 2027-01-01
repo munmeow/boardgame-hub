@@ -16,6 +16,7 @@ import {LibraryQuickStart} from "./LibraryGameGuides";
 import PrivateRooms from "./online/PrivateRooms";
 import FullscreenButton from "./FullscreenButton";
 import {PlayerProfile} from "./PlayerProfile";
+import {ResumeRooms} from "./online/ResumeRooms";
 import {PublicRoomDirectory} from "./online/PublicRoomDirectory";
 import {usePublicRoomDirectory} from "./online/usePublicRoomDirectory";
 import GameSoundButton from "./GameSoundButton";
@@ -272,6 +273,7 @@ export default function App() {
             <h1>Find your next adventure.</h1>
             <p>Play at your own pace, challenge a bot, or share a screen with friends.</p>
           </section>
+          <ResumeRooms/>
           <PublicRoomDirectory directory={directory}/>
           <section aria-labelledby="bgh-games-title">
             <h2 id="bgh-games-title">Available games</h2>

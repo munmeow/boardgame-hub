@@ -22,3 +22,12 @@ export function takePublicRoomJoin(route:string,code:string){
   return intent.route===route&&intent.code===code&&Number.isFinite(intent.expires)&&intent.expires>=Date.now();
  }catch{clearPublicRoomJoin();return false;}
 }
+
+export function savedRoomCode(gameId:GameId):string|null{
+ try{
+  const session=JSON.parse(sessionStorage.getItem(SESSION[gameId])||'null');
+  const code=session?.code;
+  const length=gameId==='abyss-relay'||gameId==='the-last-moon'?6:8;
+  return typeof code==='string'&&code.length===length&&/^[A-F0-9]+$/.test(code)&&typeof session.token==='string'&&session.token.length>0&&(typeof session.id==='string'||typeof session.memberId==='string')?code:null;
+ }catch{return null}
+}

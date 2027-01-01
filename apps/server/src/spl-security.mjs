@@ -9,6 +9,7 @@ export function validRequest(event, d) {
     case 'spl:create': return name(d.name) && (d.visibility===undefined || ['private','public'].includes(d.visibility)) && (d.turnSeconds===undefined||[0,30,45,60,90,120].includes(d.turnSeconds));
     case 'spl:join': return name(d.name) && hex(d.code, 8);
     case 'spl:resume': return hex(d.code, 8) && hex(d.token, 64);
+    case 'spl:settings': return ['public','private'].includes(d.visibility)&&typeof d.name==='string'&&d.name.length<=40&&!/[\x00-\x1f\x7f]/.test(d.name);
     case 'spl:ready': return typeof d.ready === 'boolean';
     case 'spl:bot': return ['easy','normal','hard','expert'].includes(d.level);
     case 'spl:remove': return hex(d.id, 24);
@@ -37,7 +38,7 @@ export class RequestLimits {
   }
   sweep(now = Date.now()) { for (const [key,b] of this.buckets) if (now >= b.until) this.buckets.delete(key); }
 }
-const expected = new Set(['Room limit reached','Room not found','Room is full or started','Enter a name (1–24 characters)','Not a room member','Match started','Unknown player','Match not finished','Not your challenge','Invalid session','Session ended','Host only','Cannot add bot','Waiting for ready players','Wait for current state','Invalid action','Choose challenge type first','Already in room','Old match','Turn expired or old match','Not your action.','Card not in your hand.','Play or draw during your turn.','No challenge pending.','Choose a challenge or allow.']);
+const expected = new Set(['Room limit reached','Room not found','Room is full or started','Enter a name (1–24 characters)','Not a room member','Match started','Unknown player','Match not finished','Not your challenge','Invalid session','Session ended','Host only','Invalid visibility','Invalid room name','Cannot add bot','Waiting for ready players','Wait for current state','Invalid action','Choose challenge type first','Already in room','Old match','Turn expired or old match','Not your action.','Card not in your hand.','Play or draw during your turn.','No challenge pending.','Choose a challenge or allow.']);
 export function publicError(error) { return error instanceof Error && expected.has(error.message) ? error.message : 'Request failed'; }
 
 

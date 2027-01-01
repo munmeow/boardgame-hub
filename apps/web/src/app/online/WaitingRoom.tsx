@@ -17,6 +17,9 @@ type WaitingRoomProps = {
   language?: "en" | "vi";
   code: string;
   visibility?: Visibility;
+  roomName?: string;
+  onSettings?: (settings:{name:string;visibility:Visibility})=>void;
+  settingsDisabled?: boolean;
   invitePath: string;
   maxSeats: number;
   turnSeconds?: number;
@@ -25,7 +28,7 @@ type WaitingRoomProps = {
   children: ReactNode;
 };
 
-export function WaitingRoom({ language = "en", code, visibility, invitePath, maxSeats, players, hideEmptyNotice, turnSeconds, children }: WaitingRoomProps) {
+export function WaitingRoom({ language = "en", code, visibility, roomName, onSettings, settingsDisabled, invitePath, maxSeats, players, hideEmptyNotice, turnSeconds, children }: WaitingRoomProps) {
   const vi = language === "vi";
   // Scope feedback to this room, including when joining another room without remounting the page.
   const [feedback, setFeedback] = useState<{ path: string; text: string }>();
@@ -45,9 +48,10 @@ export function WaitingRoom({ language = "en", code, visibility, invitePath, max
   return (
     <section className="bgh-room-card bgh-room-waiting">
       <div className="bgh-room-top">
-        <div><small>{visibility === "public" ? (vi ? "PHÒNG CÔNG KHAI" : "PUBLIC ROOM") : (vi ? "PHÒNG RIÊNG" : "PRIVATE ROOM")}</small><h2>{code}</h2></div>
+        <div><small>{visibility === "public" ? (vi ? "PHÒNG CÔNG KHAI" : "PUBLIC ROOM") : (vi ? "PHÒNG RIÊNG" : "PRIVATE ROOM")}</small><h2>{roomName||code}</h2>{roomName&&<small>{code}</small>}</div>
         <button onClick={() => void copyInvite()}>{vi ? "Sao chép lời mời" : "Copy invite"}</button>
       </div>
+      {onSettings&&<RoomSettings key={code+':'+(roomName||'')+':'+visibility} name={roomName||''} visibility={visibility||'private'} disabled={!!settingsDisabled} vi={vi} onSave={onSettings}/>}
       {(!hideEmptyNotice || notice) && <p role="status">{notice}</p>}
       {turnSeconds!==undefined&&<small>{vi?"Giới hạn lượt: ":"Turn time: "}{turnSeconds===0?(vi?"Không giới hạn":"Unlimited"):(vi?turnSeconds+" giây":turnSeconds+" seconds")}</small>}
       <h3>{vi ? "Người chơi" : "Players"} · {players.length}/{maxSeats}</h3>
@@ -69,3 +73,12 @@ export function WaitingRoom({ language = "en", code, visibility, invitePath, max
   );
 }
 
+
+function RoomSettings({name,visibility,disabled,vi,onSave}:{name:string;visibility:Visibility;disabled:boolean;vi:boolean;onSave:(settings:{name:string;visibility:Visibility})=>void}){
+ const [draft,setDraft]=useState(name),[kind,setKind]=useState(visibility);
+ return <form className="bgh-room-actions" onSubmit={e=>{e.preventDefault();onSave({name:draft.trim(),visibility:kind});}}>
+  <label>{vi?'Tên phòng':'Room name'}<input maxLength={40} value={draft} disabled={disabled} onChange={e=>setDraft(e.target.value)} placeholder={vi?'Không bắt buộc':'Optional'}/></label>
+  <label>{vi?'Loại phòng':'Visibility'}<select value={kind} disabled={disabled} onChange={e=>setKind(e.target.value==='public'?'public':'private')}><option value="private">{vi?'Riêng tư':'Private'}</option><option value="public">{vi?'Công khai':'Public'}</option></select></label>
+  <button disabled={disabled||(draft.trim()===name&&kind===visibility)}>{vi?'Lưu':'Save'}</button>
+ </form>;
+}

@@ -144,6 +144,7 @@ io.on('connection',socket=>{
     }
     return enter(resumed);
   });
+  handle('room:settings',d=>{const room=save(d,()=>rooms.settings(socket.id,d.code,d));publish(room);return {room:rooms.view(room)};});
   handle('room:ready',d=>{const room=save(d, () => rooms.ready(socket.id,d.code,d.ready));publish(room);return {room:rooms.view(room)};});
   handle('room:bot:add',d=>{const room=save(d, () => rooms.addBot(socket.id,d.code,d.difficulty));publish(room);return {room:rooms.view(room)};});
   handle('room:bot:remove',d=>{const room=save(d, () => rooms.removeBot(socket.id,d.code,d.id));publish(room);return {room:rooms.view(room)};});

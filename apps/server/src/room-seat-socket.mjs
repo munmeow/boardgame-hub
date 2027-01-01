@@ -44,7 +44,7 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
       return {room:store.view(r,m)};
     });
     const handlers={
-      ready:(r,m,d)=>store.ready(r,m,d.ready),bot:(r,m,d)=>store.addBot(r,m,d.level),
+      settings:(r,m,d)=>store.settings(r,m,d),ready:(r,m,d)=>store.ready(r,m,d.ready),bot:(r,m,d)=>store.addBot(r,m,d.level),
       remove:(r,m,d)=>store.remove(r,m,d.id),start:(r,m)=>store.start(r,m),
       rematch:(r,m)=>store.rematch(r,m),action:(r,m,d)=>{if(store.timedOut(r,m))throw Error('Turn expired. A bot will finish this turn');store.act(r,m,d.revision,d.action,d.match);},
     };
