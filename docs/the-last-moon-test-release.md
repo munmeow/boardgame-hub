@@ -111,3 +111,15 @@ Khi bổ sung bằng chứng, ghi ngày, SHA, thiết bị, thao tác, kết qu�
 Phòng nằm trong bộ nhớ tiến trình Render. Khởi động lại sẽ làm mất phòng. Không có lịch sử trận hoặc khôi phục xuyên lần restart. Không có migration trong Phase 8.0. Không khởi động lại server để khắc phục lỗi giao diện.
 
 Nếu có lỗi web chặn chơi, đối chiếu bản [8150f54](https://github.com/munmeow/boardgame-hub/commit/8150f549cb1a09efd589431c576692861999b6e9) · `dpl_4f9P7JFYmhfe7HfqW8f8uJuUi3pV` trước khi phục hồi alias. Xác minh lại Hub, route Local, lời mời Online và kết quả phòng thử sau khi phục hồi. Với lỗi server, ghi nhận ảnh hưởng tới phòng đang hoạt động và kiểm tra tương thích giao thức trước khi thay phiên bản.
+
+
+## Experimental AI 3.0 acceptance — 2027-01-01
+Scope: candidate `8fd4adc`, not the live Production version. Functional and in-process simulation evidence PASS: 80 regressions, 86 language samples, 900 bot games, 86 scripted-human rooms per sweep (two sweeps). High-concurrency performance FAIL against 250ms timer target; live Render/browser/socket/full build and actual human acceptance NOT_RUN. Keep feature gate disabled until scheduling and actual server resource acceptance. Full figures and reproducible scripts: [AI 3.0 acceptance](the-last-moon-ai30-acceptance.md).
+
+
+## Experimental AI 3.1 performance — 2027-01-01
+Local scheduled-room load gate PASS (two 86-room sweeps, zero batches above 250ms); 83/83 regressions and 86/86 language classifications. CPU improved, RSS increased; actual Render headroom, browser/socket and actual human beta remain NOT_RUN. Feature remains off by default and branch unmerged. [Performance report](the-last-moon-ai31-performance.md).
+
+
+## Experimental AI 3.2 memory — 2027-01-01
+Local evidence PASS: 85 regressions, 86 language cases, 624 identical seeded forecasts, 172 completed room simulations with no batches >250ms; final 86-room run verifies finished-match AI memory release. RSS improved in both sweeps; actual Render headroom, socket/browser and real human beta still NOT_RUN. Keep feature disabled by default. [AI 3.2 report](the-last-moon-ai32-memory.md).

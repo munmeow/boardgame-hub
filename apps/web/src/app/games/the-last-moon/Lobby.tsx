@@ -9,7 +9,7 @@ import {WaitingRoom} from '../../online/WaitingRoom';
 import {useRoomConnection} from '../../online/useRoomConnection';
 import {RoleCard,roleNames,type Role,type MoonLocale} from './RoleCard';
 export type MoonView={viewer:string;phase:string;players:{id:string;name:string}[];deck:Role[];originalRole:Role;observations:{position:number;role:Role}[];canAct:boolean;visiblePeers:number[];canPeekCenter:boolean;ownVote:number|null;discussionReady?:number;originalRoles?:Role[];finalRoles?:Role[];votes?:(number|null)[];eliminated?:number[];winners?:number[];swaps?:number[][]};
-export type MoonRoom={night?:{slot:number;total:number;remainingMs:number;running?:boolean;timeline?:{elapsedMs:number;totalMs:number;stageRemainingMs:number}}|null;narration?:{stage:"intro"|"wake"|"action"|"sleep"|"dawn";clip:string|null;durationMs:number;remainingMs:number}|null;code:string;match:number;revision:number;host:string;self:string;deck:Role[]|null;paused:boolean;members:{id:string;name:string;ready:boolean;connected:boolean;takeover:boolean}[];chat?:{id:string;sender:string;text:string;clientId?:string}[];game:null|MoonView};
+export type MoonRoom={night?:{slot:number;total:number;remainingMs:number;running?:boolean;timeline?:{elapsedMs:number;totalMs:number;stageRemainingMs:number}}|null;narration?:{stage:"intro"|"wake"|"action"|"sleep"|"dawn";clip:string|null;durationMs:number;remainingMs:number}|null;code:string;match:number;revision:number;host:string;self:string;deck:Role[]|null;paused:boolean;canAddBot?:boolean;members:{id:string;name:string;ready:boolean;connected:boolean;takeover:boolean;bot?:boolean;personality?:string|null}[];chat?:{id:string;sender:string;text:string;clientId?:string;bot?:boolean;translations?:{vi:string;en:string}}[];game:null|MoonView};
 type Connection=ReturnType<typeof useMoonConnection>;
 export function useMoonConnection(){return useRoomConnection<MoonRoom>('the-last-moon',true);}
 const roles=Object.keys(inventory) as Role[];
@@ -65,8 +65,9 @@ function MoonWaiting({room,connection,locale}:{room:MoonRoom;connection:Connecti
  ].filter(Boolean):[];
  return <div className="moon-waiting-layout">
   <WaitingRoom language={locale} hideEmptyNotice code={room.code} visibility="private" invitePath={'/games/the-last-moon/online/'+room.code} maxSeats={10}
-   players={room.members.map(m=>({...m,self:m.id===room.self,role:m.id===room.host?t('Chủ phòng','Host'):t('Người chơi','Player'),actions:host&&m.takeover&&!m.connected?<button type="button" className="bgh-kick-button" disabled={disabled} onClick={()=>request('remove',{id:m.id})}>{t('Xóa ghế','Remove seat')}</button>:undefined}))}>
+   players={room.members.map(m=>({...m,self:m.id===room.self,role:m.id===room.host?t('Chủ phòng','Host'):m.bot?t('Bot AI','AI bot'):t('Người chơi','Player'),actions:host&&(m.bot||m.takeover&&!m.connected)?<button type="button" className="bgh-kick-button" disabled={disabled} onClick={()=>request('remove',{id:m.id})}>{m.bot?t('Xóa bot','Remove bot'):t('Xóa ghế','Remove seat')}</button>:undefined}))}>
    <SeatStatus room={room} locale={locale}/>
+   {host&&room.canAddBot&&<button type="button" className="moon-secondary" disabled={disabled} onClick={()=>request('bot',{level:'normal'})}>{t('Thêm bot AI','Add AI bot')}</button>}
    <div className="bgh-room-actions moon-ready-actions">
     <button type="button" className={me?.ready?'moon-secondary':'moon-primary'} disabled={disabled||!me} onClick={()=>request('ready',{ready:!me?.ready})}>{me?.ready?t('Hủy sẵn sàng','Not ready'):t('Sẵn sàng','Ready')}</button>
     <button type="button" className="moon-danger" disabled={disabled} onClick={()=>request('leave')}>{t('Rời phòng','Leave room')}</button>
@@ -91,3 +92,4 @@ function MoonWaiting({room,connection,locale}:{room:MoonRoom;connection:Connecti
   </section>
  </div>;
 }
+

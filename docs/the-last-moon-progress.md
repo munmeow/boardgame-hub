@@ -81,3 +81,41 @@ Production browser acceptance found simultaneous recognition and discussion conf
 
 ### Phase 9.2 — Restricted Online deck setup — 2027-01-01
 Owner supplied one fixed three-player deck and three permitted four-player pools (Classic default, More Bluffing, Solo-Wolf). Reused current +/- controls and existing Apply validation, no new UI layout. Four-player draft buttons permit only transitions toward one of the approved pools; the server rejects all other configurations. Five to ten players keep the existing customization rules. Local and core engine untouched. Acceptance simulation now samples only eligible server configurations while retaining the exhaustive shared-engine matrix.
+
+
+### Experimental AI 2.4 — Vietnamese dictionary and clarification — 2027-01-01
+Owner approved a lightweight, rule-based language layer instead of external models. Shared normalization + game dictionary, exact-name resolution, concise Vietnamese claims and directed questions, and bounded bilingual clarification integrated with existing experimental online bot dialogue. Unknown/ambiguous messages do not become evidence. Feature remains gated; no engine, Local, other game or Production changes. See the AI experiment README for scope and limitations. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED.
+
+
+### Experimental AI 2.5 — bounded conversation context — 2027-01-01
+Added typed clarification/reply slots for starting role, Seer observations and two center cards, Robber and Troublemaker targets. Context starts only after a public bot prompt, is single-use and invalidated by any subsequent human message or the default 12-second expiry. Human readiness is never gated by context. Full explicit statements override contextual interpretation; unknown or ambiguous replies do not enter the belief model. Existing pacing, deduplication, gated Online integration and engine rules unchanged. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED. No Local or Production changes.
+
+
+### Experimental AI 2.6–2.7 — social reasoning and probes — 2027-01-01
+Separated sampled claim fit from final faction and joint partnership estimates. Downweighted role claims conflicting with legitimate private initial observations without treating lying as proof of an opposing faction. Added private descriptive pressure indicators and neutral timing clarification for public accusations; probe suspicion never enters the role posterior or reveals hidden roles. Partner support and bounded vote coordination now consider conditional final alliance, allowing ordinary public challenge if an initial partner may have changed sides. Existing engine, discussion limits, Online gate and Local unchanged. Added unrun regression fixtures. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED. Thresholds and inference quality require gameplay validation.
+
+
+### Experimental AI 2.8–2.9 — coordinated public covers and alliance reassessment — 2027-01-01
+Adaptive bots cache posterior per unique voluntary evidence revision, excluding own public cover and repeated/reordered statements, and track initial partners with aligned/watch/possible-change hysteresis. Support and complementary cover preference depend on current conditional partnership; potentially relevant public swap claims trigger neutral clarifications. Contradicted covers are not endorsed, duplicate group support is suppressed, and an exposed bot without a defensible cover can ask about timing before claiming a role. No private alliance disclosure, fabricated night evidence, or forced vote; final ballots use fresh existing outcome calculation. Added unrun regression fixtures. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED. Online gate, engine, Local, other games and Production unchanged.
+
+
+### Experimental AI 3.0 — integrated human interaction — 2027-01-01
+Completed the first integrated code increment: explicit Vietnamese/English role grammar for all eleven role declarations and the supported night actions/observations, stage-aware Robber/Insomniac facts, typed center/recognition/final-role replies, and bounded priority for direct human questions. Combined with previous private faction inference, alliance strategy, evidence cache, convergence and legal online action handling. Existing Online feature gate remains off by default; no Local, engine or other-game changes. Code IMPLEMENTED; QA NOT_RUN; deployment NOT_DEPLOYED. Added regression fixtures without execution; human playtest and resource acceptance pending.
+
+
+### AI 3.0 acceptance — 2027-01-01
+Candidate `8fd4adc`: 80/80 focused AI/room regressions; 86/86 curated chat classifications; 600 paired 1.9.1 vs 3.0 matches and 300 3.0 self-play games finished with natural convergence, zero illegal actions and zero fallbacks; two 86-room in-process sweeps from 3–10 seats passed, including fresh directed replies and typed context. Performance gate NOT PASS for large concurrency (10×10 room discussion/vote p95 733ms, max 1851ms, second run local peak RSS 170MiB). Functional scope PASS; real-player/browser/socket/Render acceptance NOT_RUN; Production NOT_READY and feature flag remains off. See [AI 3.0 detailed acceptance](the-last-moon-ai30-acceptance.md). No gameplay or release changes.
+
+
+### Experimental AI 3.1 — performance stabilization — 2027-01-01
+Cached public-claim review within each vote forecast, scaled larger online tables to 64/48/32 samples, and scheduled costly work round-robin (soft 80ms, at most four rooms per 250ms sweep, one costly job per room). 83/83 focused tests, 86/86 language cases and two further 86-room sweeps passed. Comparable CPU 41.22→25.02s, worst 10×10 batch 1851.43→128.41ms, but peak RSS 170→239.6MiB. Local scheduling gate PASS; live server capacity, human beta and larger-table strategy NOT_RUN. Feature remains gated, no Production/Local changes. [Performance report](the-last-moon-ai31-performance.md).
+
+
+### Experimental AI 3.2 — memory and resource lifecycle — 2027-01-01
+Reused forecast scratch buffers, removed redundant internal history clones, admitted only due discussion/vote work, and released private bot state when discussion/game ends or room is deleted/closed. 85/85 tests, 86/86 language cases, 624/624 identical seeded complete forecast results against AI 3.1, two 86-room sweeps passed. Peak RSS 234.67→168.50/176.83MiB; zero batches >250ms. Local resource improvement PASS; actual Render/browser/socket/human beta and large-table strategy NOT_RUN. Feature remains disabled, unmerged, no Local/rule/Production changes. [AI 3.2 report](the-last-moon-ai32-memory.md).
+
+
+### AI 3.2 production rollout (2027-01-01)
+- Merge the reviewed AI 3.2 experiment into `main`, preserving the shared online connection status UI.
+- Enable advanced online bots on the existing Render service with `LAST_MOON_AI2=1`; retain the feature flag as a rollback switch (`0`). Local/default environments remain opt-in.
+- Prior deterministic and simulated room QA is not a substitute for live human/socket testing or Render capacity measurement. Verify production deployments independently.
