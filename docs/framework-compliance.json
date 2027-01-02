@@ -42,7 +42,7 @@
     "match": "apps/web/src/app/games/astral-dominion/AstralDominion.tsx",
     "backendContract": "room-lifecycle-v5",
     "lobbyComposition": "seat-lobby-content",
-    "matchInfoMode": "activity"
+    "matchInfoMode": "combined"
   },
   "the-last-moon": {
     "lobby": "apps/web/src/app/games/the-last-moon/Lobby.tsx",

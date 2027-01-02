@@ -81,7 +81,7 @@ Mọi game dùng `/<protocol>`, `<protocol>:<event>`, `code` cho yêu cầu có 
 
 
 ### V5.3.1 — shared experience
-`GameQuickStart` là entry point của nội dung hướng dẫn hiện có; dùng `GuideTrigger` cho nút How to play (library) hoặc Rules (toolbar). Không tạo bản luật thứ hai trong trận. Game có bàn fixed che header dùng `InTableSettings` như SPL, không mở thêm thanh công cụ. `TurnNotice` sở hữu nhắc lượt; `pageTitle` sở hữu title và chỉ đánh dấu tab ẩn khi người chơi Online tới lượt, dùng preference hiện có, không hiện tên/vai trò bí mật. `sharedRoomErrorText` và `RoomNotice` mở rộng phản hồi action, không đổi error code, không thêm popup cạnh tranh. Kết quả vẫn dùng MatchResults và dữ liệu engine.
+`GameQuickStart` là entry point của nội dung hướng dẫn hiện có; dùng `GuideTrigger` cho nút How to play (library) hoặc Rules (toolbar). Không tạo bản luật thứ hai trong trận. Game có bàn fixed che header cung cấp dock ref cho `MatchToolbar` do App sở hữu (như SPL), không mở thêm thanh công cụ. `TurnNotice` sở hữu nhắc lượt; `pageTitle` sở hữu title và chỉ đánh dấu tab ẩn khi người chơi Online tới lượt, dùng preference hiện có, không hiện tên/vai trò bí mật. `sharedRoomErrorText` và `RoomNotice` mở rộng phản hồi action, không đổi error code, không thêm popup cạnh tranh. Kết quả vẫn dùng MatchResults và dữ liệu engine.
 
 
 ### V5.3.2 — Shared match toolbar
@@ -98,3 +98,8 @@ Mọi game dùng `/<protocol>`, `<protocol>:<event>`, `code` cho yêu cầu có 
 - `PublicMatchEvent`, `recentMatchEvents`, `appendMatchEvent` and `MATCH_EVENT_LIMIT` define the existing newest-first, 50-entry presentation/observation limit. Abyss local and observed SPL/Mosaic events share append/deduplication; authoritative game logs keep their existing producers and storage policies. No match archive is added.
 - SPL local and online project only public counts through `splPublicPlayers` (hand count, captured count, trophies). Hidden card faces and claims are excluded. The Last Moon is explicitly `private-phase`: preserve the seat-specific private role/observations and discussion; never pass hidden roles, votes, chat or night actions to a public log or introduce a duplicate generic inspector.
 - Compliance manifest records the mode for all six games; regression covers both shared modes, count-only SPL projection, capped/deduplicated events and one dialog at each online match viewport. V5.3.2 follow-up commit `fc33e8c1` passed the three CI workflows; V5.3.3 requires its own CI result.
+
+
+### V5.3.3 follow-up — Gemstone Combined
+
+Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both local and online games. Five score-based games use combined mode; The Last Moon retains its private-phase UI. The shared activity-only mode remains an optional presentation for a future reviewed game, not another dialog or an active Gemstone path. `gemstonePublicPlayers` exposes public VP, total gems, purchased/reserved/noble counts, gemstone counts and permanent discounts; online reserved counts come from `sealedCount` rather than the redacted `sealed` array. Never render reserved card identities or faces. Existing collection inspection, inventory, log, engine and board layout remain unchanged.

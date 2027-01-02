@@ -81,22 +81,22 @@ with sync_playwright() as p:
                 else:
                     expect(trigger).to_have_count(1)
                     expect(trigger).to_be_visible(timeout=15000)
-                    mode = "activity" if game == "gemstone" else "combined"
+                    mode = "combined"
                     expect(trigger).to_have_attribute("data-match-info-mode", mode)
                     trigger.click()
                     dialog = host.locator("dialog.bgh-match-info[open]")
                     expect(dialog).to_be_visible()
                     expect(dialog).to_have_attribute("data-match-info-mode", mode)
-                    if mode == "combined":
-                        choices = dialog.locator(".bgh-player-choices button")
-                        expect(choices).to_have_count(seats)
-                        choices.nth(1).click()
-                        expect(choices.nth(1)).to_have_attribute("aria-pressed", "true")
-                        expect(dialog.locator(".bgh-player-inspection")).to_be_visible()
-                        dialog.get_by_role("button", name="Action log").click()
-                        expect(dialog.locator(".bgh-player-inspection")).to_have_count(0)
-                    else:
-                        expect(dialog.locator("nav")).to_have_count(0)
+                    choices = dialog.locator(".bgh-player-choices button")
+                    expect(choices).to_have_count(seats)
+                    choices.nth(1).click()
+                    expect(choices.nth(1)).to_have_attribute("aria-pressed", "true")
+                    expect(dialog.locator(".bgh-player-inspection")).to_be_visible()
+                    if game == "gemstone":
+                        expect(dialog.get_by_text("Victory points", exact=True)).to_be_visible()
+                        expect(dialog.get_by_text("Reserved", exact=True)).to_be_visible()
+                    dialog.get_by_role("button", name="Action log").click()
+                    expect(dialog.locator(".bgh-player-inspection")).to_have_count(0)
                     if game == "spl":
                         expect(dialog.locator(".bgh-log-note")).to_be_visible()
                     if game == "rail":

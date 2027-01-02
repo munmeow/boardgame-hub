@@ -339,7 +339,7 @@ Use `createRoomBotJobs` and its `timers` owner for turn-based scheduling, `cance
 
 
 ### V5.3.1 — in-match experience
-Register a guide with `GameQuickStart` and reuse the same content from library and toolbar. Keep native rule dialog inside the existing tool placement (fixed table may use InTableSettings). Integrate `TurnNotice` with authoritative own-seat eligibility; hidden-tab attention follows the same notification preference and does not expose secret role/player names. Extend `sharedRoomErrorText` and existing notice/status instead of adding a duplicate alert system. MatchResults/engine remain authoritative for recap; preserve each game's board layout and breakpoints.
+Register a guide with `GameQuickStart` and reuse the same content from library and toolbar. Keep native rule dialog inside the existing tool placement (fixed table provides a dock ref to App's single MatchToolbar). Integrate `TurnNotice` with authoritative own-seat eligibility; hidden-tab attention follows the same notification preference and does not expose secret role/player names. Extend `sharedRoomErrorText` and existing notice/status instead of adding a duplicate alert system. MatchResults/engine remain authoritative for recap; preserve each game's board layout and breakpoints.
 
 
 ### V5.3.2 — Shared match toolbar
@@ -356,3 +356,8 @@ Register a guide with `GameQuickStart` and reuse the same content from library a
 - `PublicMatchEvent`, `recentMatchEvents`, `appendMatchEvent` and `MATCH_EVENT_LIMIT` define the existing newest-first, 50-entry presentation/observation limit. Abyss local and observed SPL/Mosaic events share append/deduplication; authoritative game logs keep their existing producers and storage policies. No match archive is added.
 - SPL local and online project only public counts through `splPublicPlayers` (hand count, captured count, trophies). Hidden card faces and claims are excluded. The Last Moon is explicitly `private-phase`: preserve the seat-specific private role/observations and discussion; never pass hidden roles, votes, chat or night actions to a public log or introduce a duplicate generic inspector.
 - Compliance manifest records the mode for all six games; regression covers both shared modes, count-only SPL projection, capped/deduplicated events and one dialog at each online match viewport. V5.3.2 follow-up commit `fc33e8c1` passed the three CI workflows; V5.3.3 requires its own CI result.
+
+
+### V5.3.3 follow-up — Gemstone Combined
+
+Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both local and online games. Five score-based games use combined mode; The Last Moon retains its private-phase UI. The shared activity-only mode remains an optional presentation for a future reviewed game, not another dialog or an active Gemstone path. `gemstonePublicPlayers` exposes public VP, total gems, purchased/reserved/noble counts, gemstone counts and permanent discounts; online reserved counts come from `sealedCount` rather than the redacted `sealed` array. Never render reserved card identities or faces. Existing collection inspection, inventory, log, engine and board layout remain unchanged.

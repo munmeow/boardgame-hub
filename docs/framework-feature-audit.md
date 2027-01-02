@@ -98,3 +98,24 @@ New experience capability: `GameQuickStart` moves and reuses existing library gu
 - `PublicMatchEvent`, `recentMatchEvents`, `appendMatchEvent` and `MATCH_EVENT_LIMIT` define the existing newest-first, 50-entry presentation/observation limit. Abyss local and observed SPL/Mosaic events share append/deduplication; authoritative game logs keep their existing producers and storage policies. No match archive is added.
 - SPL local and online project only public counts through `splPublicPlayers` (hand count, captured count, trophies). Hidden card faces and claims are excluded. The Last Moon is explicitly `private-phase`: preserve the seat-specific private role/observations and discussion; never pass hidden roles, votes, chat or night actions to a public log or introduce a duplicate generic inspector.
 - Compliance manifest records the mode for all six games; regression covers both shared modes, count-only SPL projection, capped/deduplicated events and one dialog at each online match viewport. V5.3.2 follow-up commit `fc33e8c1` passed the three CI workflows; V5.3.3 requires its own CI result.
+
+
+### V5.3.3 follow-up — Gemstone Combined
+
+Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both local and online games. Five score-based games use combined mode; The Last Moon retains its private-phase UI. The shared activity-only mode remains an optional presentation for a future reviewed game, not another dialog or an active Gemstone path. `gemstonePublicPlayers` exposes public VP, total gems, purchased/reserved/noble counts, gemstone counts and permanent discounts; online reserved counts come from `sealedCount` rather than the redacted `sealed` array. Never render reserved card identities or faces. Existing collection inspection, inventory, log, engine and board layout remain unchanged.
+
+
+### V5.3.4 result-system review — no broad replacement
+
+Reviewed actual Local/Online result call sites and existing shared owners after V5.3.3 (all three CI workflows passed before the follow-up). All six games already render through `ui/MatchResults.tsx`. The game-specific result payload/UX must not be flattened to a generic score table.
+
+| Game | Shared result usage | Distinct content/flow to preserve |
+| --- | --- | --- |
+| Abyss Relay | Local/Online both call ScoreBoard; MatchResults, RankMark, host policy | Per-dive reveal followed by final trophy/confetti, recovered treasure tiles, compareScores tie policy, Next Dive and Rematch |
+| Salt, Pepper, Lime | Local/Online both call SharedResult; MatchResults, ResultHeading, RankMark; online RematchControl | Inline result with board still visible, trophy/victory conditions, captured/hand/statistics columns |
+| Rail & Ticket | MatchResults, ResultHeading, RankMark, ResultsActions, host policy | Route/ticket penalties and bonuses, clickable longest-trail inspection, waits for sequence before showing results |
+| Mosaic | MatchResults, ResultHeading, RankMark, ResultsActions, host policy | Wall score and row/column/color bonuses, score animation, final board |
+| Gemstone Dynasty | MatchResults, ResultHeading, Standings, ResultsActions, ScoreBreakdown, ScoreComposition, host policy | VP sources, tie note/forfeit/stalemate, delayed final presentation after motion |
+| The Last Moon | MoonResults uses MatchResults and ResultsActions; shared host policy; MoonRecap | Team winners/no winner (not a ranked tie), revealed roles, votes, swap recap; native modal reopens from board |
+
+**Decision:** no new result component, generalized result adapter, mandatory standings table, common victory animation or rewritten result flow. Each result UI uses the common shell and the relevant shared primitives. A second entry point that reopens an existing result or initiates the same host-guarded action after View Board is intentional, not parallel game logic. SPL derives displayed ranks from engine winners and totals; Abyss uses the existing compareScores comparator. These are game-owned presentation mappings, not new winner rules. If needed later, move the rank projection into those existing engines without changing outcome rules. A consistent host-waiting message for disabled replay controls is optional UX polish; do not change authorization or auto-start another match. Do not force Moon winners into ResultHeading's multiple-winner tie wording, or force score-based games' interactive breakdowns into Standings. No result-system implementation was changed by this review, and existing final-round/animation guards stay as they are. A full end-of-match browser regression is separate from the lobby/match-start smoke and was not run manually.
