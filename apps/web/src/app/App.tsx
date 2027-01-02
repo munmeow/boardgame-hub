@@ -120,7 +120,7 @@ export default function App() {
                   <h3>{game.name}</h3>
                   <p>{game.description}</p>
                   <div className="bgh-tags"><span>{game.minPlayers}–{game.maxPlayers} players</span><span>{game.id==="the-last-moon"?"Pass & Play · Bots":game.localRoute?"Local & bots":"Online only"}</span></div>
-                  {directory.configured.includes(game.id)&&<div className="bgh-directory-card-count" data-open={(directory.counts[game.id]??0)>0}>{directory.paused?"Rooms · updates paused":directory.counts[game.id]===undefined?(directory.loading?"Rooms · checking":"Rooms · unavailable"):directory.counts[game.id]===1?"1 public room":directory.counts[game.id]+" public rooms"}</div>}
+                  {directory.configured.includes(game.id)&&<div className="bgh-directory-card-count" data-open={!directory.paused&&(directory.counts[game.id]??0)>0}>{directory.paused?"Rooms · updates paused":directory.counts[game.id]===undefined?(directory.loading?"Rooms · checking…":"Rooms · unavailable"):directory.counts[game.id]===1?"1 public room":directory.counts[game.id]+" public rooms"}</div>}
                   {game.localRoute&&<a className="bgh-primary" href={game.localRoute}>Play local</a>}
                   {"onlineRoute" in game && game.onlineRoute && (game.id!=="astral-dominion"||!!gemstoneServerUrl) && <a className="bgh-primary" href={game.onlineRoute}>Create / Join Room</a>}
                   <GameQuickStart gameId={game.id}/>
@@ -128,7 +128,7 @@ export default function App() {
               </article>)}
             </div>
           </section>
-          <footer className="bgh-footer">Development preview · Online multiplayer.</footer>
+          <footer className="bgh-footer">Boardgame Hub · Online multiplayer.</footer>
         </main>
       )}
     </div>

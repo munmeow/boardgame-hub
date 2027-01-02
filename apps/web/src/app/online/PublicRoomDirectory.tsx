@@ -17,19 +17,21 @@ export function PublicRoomDirectory({directory}:{directory:Directory}){
  const shown=expanded?matching:matching.slice(0,6);
  const hasData=directory.games.length>0;
  const selectedUnavailable=filter!=='all'&&counts[filter]===undefined;
+ const complete=hasData&&missing.length===0;
+ const countLabel=hasData?rooms.length+(rooms.length===1?(complete?' room open':' known open room'):(complete?' rooms open':' known open rooms')):'Room directory';
  return <section className="bgh-public-directory" aria-labelledby="bgh-directory-title">
   <div className="bgh-directory-header">
-   <div><h2 id="bgh-directory-title">Public Rooms</h2><span className="bgh-directory-count" data-live={hasData&&!paused}>{hasData?rooms.length+(rooms.length===1?' room open':' rooms open'):'Room directory'}</span></div>
+   <div><h2 id="bgh-directory-title">Public Rooms</h2><span className="bgh-directory-count" data-live={complete&&!paused}>{countLabel}</span></div>
    <div className="bgh-directory-controls">
-    <label><span className="bgh-directory-sr-only">Filter by game</span><select value={filter} onChange={e=>{setFilter(e.target.value as 'all'|GameId);setExpanded(false);}}>
+    <label><span className="bgh-directory-sr-only">Filter by game</span><select value={filter} onChange={e=>{setFilter(e.target.value as 'all'|GameId);setExpanded(false);setJoinNotice('');}}>
       <option value="all">All games</option>{GAMES.filter(game=>configured.includes(game.id)).map(game=><option key={game.id} value={game.id}>{game.name}</option>)}
     </select></label>
-    <button type="button" onClick={directory.refresh} disabled={refreshing} aria-label="Refresh public rooms">Refresh</button>
+    <button type="button" onClick={()=>{setJoinNotice('');directory.refresh();}} disabled={refreshing||!configured.length} aria-label="Refresh public rooms">{refreshing?'Refreshing…':'Refresh'}</button>
    </div>
   </div>
-  {!configured.length?<ConnectionStatus connected={false} available={false}/>:paused?<p className="bgh-directory-note" role="status">Updates paused. Refresh to check the latest rooms.</p>:!hasData&&(loading||refreshing)?<ConnectionStatus connected={false} busy={refreshing}/>:!hasData?<p className="bgh-directory-note" role="status">Room directory unavailable. Try refreshing; local games are still available.</p>:missing.length>0?<p className="bgh-directory-note" role="status">Some games are not responding. Their room counts are unavailable.</p>:null}
+  {!configured.length?<ConnectionStatus connected={false} available={false}/>:paused?<p className="bgh-directory-note" role="status">Updates paused. Refresh to check the latest rooms.</p>:!hasData&&(loading||refreshing)?<ConnectionStatus connected={false} busy={refreshing}/>:!hasData?<p className="bgh-directory-note" role="status">Room directory unavailable. Try refreshing; local games are still available.</p>:missing.length>0?<p className="bgh-directory-note" role="status">{loading?'Checking remaining games…':'Some games are not responding. Their room counts are unavailable.'}</p>:null}
   {joinNotice&&<p role="status" className="bgh-directory-note">{joinNotice}</p>}
-  {hasData&&<>{matching.length===0?<p className="bgh-directory-empty">{selectedUnavailable?'Room list unavailable for this game.':paused?'No rooms in the last update.':filter==='all'?'No open public rooms. Create one from a game below.':'No open rooms for this game.'}</p>:
+  {hasData&&<>{matching.length===0?<p className="bgh-directory-empty">{selectedUnavailable?(loading&&!paused?'Room list not yet available for this game.':'Room list unavailable for this game.'):paused?'No rooms in the last update.':filter==='all'?(complete?'No open public rooms. Create one from a game below.':'No open rooms in the responding games.'):'No open rooms for this game.'}</p>:
    <div className="bgh-directory-list">{shown.map(room=>{
     const game=GAMES.find(g=>g.id===room.gameId)!;
     const route=directoryRoomRoute(room);
@@ -41,7 +43,7 @@ export function PublicRoomDirectory({directory}:{directory:Directory}){
      <a className="bgh-directory-join" href={route} onClick={event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){const saved=savedRoomCode(room.gameId);if(saved&&saved!==room.code){event.preventDefault();setJoinNotice('You have a saved room in '+game.name+'. Reconnect and leave that room before joining another.');return;}rememberPublicRoomJoin(room.gameId,route,room.code);}}}>Join room</a>
     </article>;
    })}</div>}
-   {matching.length>6&&<button type="button" className="bgh-directory-more" onClick={()=>setExpanded(v=>!v)}>{expanded?'Show fewer rooms':'Show all '+matching.length+' rooms'}</button>}
+   {matching.length>6&&<button type="button" className="bgh-directory-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Show fewer rooms':'Show all '+matching.length+' rooms'}</button>}
   </>}
  </section>;
 }

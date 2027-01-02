@@ -79,3 +79,7 @@ Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both 
 ### V5.3.4 review outcome
 
 All six result surfaces already compose MatchResults and applicable shared primitives. Keep game-owned result layouts and timing, including multi-stage Abyss, inline SPL, ranked score breakdowns and Moon team recap. No broad result refactor is required; see the result-system review in framework-feature-audit.md.
+
+
+## V5.4.1 — Shared entry UX audit and first corrections (2027-01-02)
+See [UX audit and follow-up plan](framework-v54-ux-audit.md). Baseline `a717e547`: all three GitHub Actions workflows passed and Vercel status was success. Improve public-directory completeness/loading messages, nickname prerequisite guidance and Hub room status without changing the polling logic, join intent, registry, shared lobby API or game rules. No new shared owner. No manual/browser QA started. This is a source-based first audit; remaining V5.4 phases and new CI/deploy evidence are tracked independently.
