@@ -25,19 +25,7 @@ export function validRequest(event, d) {
     default: return false;
   }
 }
-export class RequestLimits {
-  buckets = new Map();
-  allow(key, limit, windowMs, now = Date.now()) {
-    let bucket = this.buckets.get(key);
-    if (!bucket || now >= bucket.until) {
-      if (!bucket && this.buckets.size >= 10000) { this.sweep(now); if (this.buckets.size >= 10000) return false; }
-      bucket = {count:0, until:now+windowMs}; this.buckets.set(key,bucket);
-    }
-    if (bucket.count >= limit) return false;
-    bucket.count++; return true;
-  }
-  sweep(now = Date.now()) { for (const [key,b] of this.buckets) if (now >= b.until) this.buckets.delete(key); }
-}
+export {RequestLimits} from './request-limits.mjs';
 const expected = new Set(['Room limit reached','Room not found','Room is full or started','Enter a name (1–24 characters)','Not a room member','Match started','Unknown player','Match not finished','Not your challenge','Invalid session','Session ended','Host only','Invalid visibility','Invalid room name','Cannot add bot','Waiting for ready players','Wait for current state','Invalid action','Choose challenge type first','Already in room','Old match','Turn expired or old match','Not your action.','Card not in your hand.','Play or draw during your turn.','No challenge pending.','Choose a challenge or allow.']);
 export function publicError(error) { return error instanceof Error && expected.has(error.message) ? error.message : 'Request failed'; }
 

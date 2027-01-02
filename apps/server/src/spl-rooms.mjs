@@ -1,5 +1,6 @@
-import {splFields, roomMember, assertRoomHost, nextConnectedHost, publicLobbyRooms} from './room-lifecycle-policy.mjs';
-import {lobbyReadiness} from '../../../packages/game-core/dist/index.js';
+import {createRoomRequestBinder} from './room-request-binder.mjs';
+import {splFields} from './room-lifecycle-policy.mjs';
+import {RoomLifecycle} from './room-lifecycle-core.mjs';
 import {applyRoomSettings} from './room-settings.mjs';
 import {systemClock, normalizeRoomCode, validatePlayerName, validateRoomVisibility, validateTurnSeconds, RoomSnapshots} from './room-lifecycle.mjs';
 import {validRequest, RequestLimits, publicError} from './spl-security.mjs';
@@ -11,9 +12,10 @@ import {setupGame, applyAction, viewFor, activePlayerId, chooseBotAction, result
 // Client receives only the current public view; bot history stays on the server.
 function clientView(state,id){const v=viewFor(state,id);delete v.publicReveals;return v;}
 export const TURN_MS=30000, CHALLENGE_MS=15000, GRACE_MS=30000, EMPTY_MS=300000;
-export class SplRooms {
+export class SplRooms extends RoomLifecycle {
   rooms=new Map();
   constructor({now=systemClock,path}={}) {
+    super(splFields);
     this.now=now;
     if(!path)return;
     this.snapshots=new RoomSnapshots(path,'spl_rooms',{busyTimeout:true,synchronousFull:true});
@@ -34,12 +36,11 @@ export class SplRooms {
   delete(code){this.snapshots?.delete(code);this.rooms.delete(code);}
   close(){this.snapshots?.close();}
   create(name,socket,visibility='private',turnSeconds){validateRoomVisibility(visibility);const limit=validateTurnSeconds(turnSeconds);if(this.rooms.size>=500)throw Error('Room limit reached');let code;do{code=randomBytes(4).toString('hex').toUpperCase()}while(this.rooms.has(code));const r={code,visibility,turnSeconds:limit,members:[],state:null,revision:0,touched:this.now(),availableAt:0,choosing:null,deadline:0,matchId:0,emptySince:null};const m=this.add(r,name,socket);r.host=m.id;this.rooms.set(code,r);this.save(r);return {r,m};}
-  listPublic(){return publicLobbyRooms(this.rooms.values(),6,splFields);}
+  listPublic(){return this.publicLobby(6);}
   get(code){const r=this.rooms.get(normalizeRoomCode(code));if(!r)throw Error('Room not found');return r;}
   add(r,name,socket){if(r.state||r.members.length>=6)throw Error('Room is full or started');const playerName=validatePlayerName(name,'Enter a name (1–24 characters)');const m={id:randomBytes(12).toString('hex'),token:randomBytes(32).toString('hex'),name:playerName,socket,ready:false,bot:false};r.members.push(m);this.touch(r);return m;}
-  member(r,socket){return roomMember(r,socket,splFields);}
   touch(r){r.revision++;r.touched=this.now();r.emptySince=r.members.some(x=>!x.bot&&x.socket)?null:r.emptySince??r.touched;if(this.rooms.has(r.code))this.save(r);}
-  transfer(r){if(r.members.some(x=>x.id===r.host&&!x.bot&&x.socket))return;const next=nextConnectedHost(r,splFields);if(next)r.host=next.id;}
+  transfer(r){if(r.members.some(x=>x.id===r.host&&!x.bot&&x.socket))return;const next=this.connectedHost(r);if(next)r.host=next.id;}
   disconnect(r,m,leave=false,now=this.now()){m.socket=null;m.disconnectedAt=now;if(leave){m.left=true;m.token=null;if(!r.state)r.members=r.members.filter(x=>x!==m);}this.transfer(r);this.touch(r);}
   remove(r,m,id){this.hostOnly(r,m);if(r.state)throw Error('Match started');const target=r.members.find(x=>x.id===id&&x.id!==m.id);if(!target)throw Error('Unknown player');r.members=r.members.filter(x=>x!==target);target.token=null;this.touch(r);return target;}
   rematch(r,m,now=this.now()){this.hostOnly(r,m);if(r.state?.phase!=='finished'||now<r.availableAt)throw Error('Match not finished');r.members=r.members.filter(x=>x.bot||!x.left);for(const x of r.members)x.ready=x.bot;r.state=null;r.stats={};r.previous=null;r.timeline=null;r.choosing=null;r.availableAt=0;r.deadline=0;this.touch(r);}
@@ -66,11 +67,11 @@ export class SplRooms {
     return true;
   }
 
-  resume(r,token,socket){const m=typeof token==='string'&&r.members.find(m=>!m.bot&&m.token===token);if(!m)throw Error('Invalid session');if(m.left)throw Error('Session ended');m.socket=socket;m.disconnectedAt=null;this.transfer(r);this.touch(r);return m;}
+  resume(r,token,socket){const m=this.findSession(r,token);if(!m)throw Error('Invalid session');if(m.left)throw Error('Session ended');m.socket=socket;m.disconnectedAt=null;this.transfer(r);this.touch(r);return m;}
   settings(r,m,data){this.hostOnly(r,m);if(r.state)throw Error('Match started');applyRoomSettings(r,data);this.touch(r);}
-  hostOnly(r,m){assertRoomHost(r,m,splFields);}
+  hostOnly(r,m){this.authorizeHost(r,m);}
   bot(r,m,level){this.hostOnly(r,m);if(r.state||r.members.length>=6||!BOT_LEVELS.includes(level))throw Error('Cannot add bot');r.members.push({id:randomBytes(12).toString('hex'),name:`${level[0].toUpperCase()+level.slice(1)} Bot ${r.members.length}`,bot:true,level,ready:true});this.touch(r);}
-  start(r,m){this.hostOnly(r,m);if(r.state||!lobbyReadiness(r.members.map(m=>({id:m.id,bot:m.bot,connected:!!m.socket,ready:m.ready})),r.host,2,6).canStart)throw Error('Waiting for ready players');r.matchId++;r.state=setupGame(r.members.map(({id,name})=>({id,name})),()=>randomInt(0,2**32)/2**32);r.stats={};r.previous=null;r.timeline=buildTimeline(null,r.state,null,null,this.now());r.availableAt=r.timeline.endAt;this.resetDeadline(r);this.touch(r);}
+  start(r,m){this.hostOnly(r,m);if(r.state||!this.readiness(r,2,6).canStart)throw Error('Waiting for ready players');r.matchId++;r.state=setupGame(r.members.map(({id,name})=>({id,name})),()=>randomInt(0,2**32)/2**32);r.stats={};r.previous=null;r.timeline=buildTimeline(null,r.state,null,null,this.now());r.availableAt=r.timeline.endAt;this.resetDeadline(r);this.touch(r);}
   act(r,id,version,action,now=this.now()){if(!r.state||version!==r.state.version||now<r.availableAt)throw Error('Wait for current state');if(!action||typeof action!=='object')throw Error('Invalid action');let a;switch(action.type){case 'PLAY':a={type:'PLAY',cardId:action.cardId,claim:{number:action.claim?.number,flavor:action.claim?.flavor}};break;case 'CHALLENGE':a={type:'CHALLENGE',aspect:action.aspect};break;case 'DRAW':case 'ALLOW':a={type:action.type};break;default:throw Error('Invalid action');}if(r.choosing&& (r.choosing!==id||a.type!=='CHALLENGE'))throw Error('Choose challenge type first');const before=r.state;const next=applyAction(before,id,a);const stats=recordStats(r.stats,before,id,a,next);const timeline=buildTimeline(before,next,a,id,now);r.state=next;r.stats=stats;r.previous=before;r.timeline=timeline;r.choosing=null;r.availableAt=r.timeline.endAt;this.resetDeadline(r);this.touch(r);}
   view(r,m){const actor=r.state&&r.members.find(x=>x.id===activePlayerId(r.state));const deadline=actor?this.autoAt(r,actor):0;return {stats:r.state?.phase==='finished'?structuredClone(r.stats):null,previousDeckCount:r.previous?Math.max(0,r.previous.deck.length-1):undefined,code:r.code,roomName:r.roomName||'',visibility:r.visibility,turnSeconds:r.turnSeconds??TURN_MS/1000,host:r.host,matchId:r.matchId,deadline:Number.isFinite(deadline)?deadline:0,revision:r.revision,deckCount:r.state?Math.max(0,r.state.deck.length-1):0,timeline:r.timeline??null,previous:r.previous&&this.now()<r.availableAt?clientView(r.previous,m.id):null,availableAt:r.availableAt,serverNow:this.now(),choosing:r.choosing,members:r.members.map(({id,name,bot,level,ready,socket,left,disconnectedAt})=>({id,name,bot,level,ready,connected:bot||!!socket,takeover:!bot&&!socket&&(left||this.now()-disconnectedAt>=GRACE_MS)})),game:r.state?clientView(r.state,m.id):null,result:r.state?.phase==='finished'?results(r.state):null};}
 }
@@ -110,7 +111,7 @@ export function registerSpl(io,path){
   },Math.max(minDelay,store.autoAt(r,m)-store.now()));
   jobs.set(r.code,timer);
  }
- ns.on('connection',socket=>{let code=null, count=0, since=Date.now();const bind=(event,fn)=>socket.on(event,(d,ack)=>{if(typeof ack!=='function')return;const now=Date.now();if(now-since>10000){count=0;since=now}const address=socket.handshake.address||'unknown';if(++count>50||!limits.allow('ip:'+address,600,10000,now))return ack({ok:false,error:'Too many requests'});if(!validRequest(event,d))return ack({ok:false,error:'Invalid request'});if(['spl:create','spl:join','spl:resume'].includes(event)&&!limits.allow('entry:'+address,60,60000,now))return ack({ok:false,error:'Too many room requests'});if(event==='spl:create'&&!limits.allow('create:'+address,12,60000,now))return ack({ok:false,error:'Too many room requests'});try{ack({ok:true,...fn(d)});}catch(e){const error=publicError(e);if(error==='Request failed')console.error('SPL request failed',event,e?.name);ack({ok:false,error});}});const current=()=>{const r=store.get(code);return [r,store.member(r,socket.id)]};const enter=(r,m)=>{const host=r.host;store.transfer(r);if(host!==r.host)store.touch(r);code=r.code;publish(r);return {room:store.view(r,m),id:m.id,token:m.token};};const fresh=()=>{if(code)throw Error('Already in room');};
+ ns.on('connection',socket=>{let code=null;const bind=createRoomRequestBinder(socket,{limits,socketLimit:50,validate:validRequest,formatError:(error,event)=>{const message=publicError(error);if(message==='Request failed')console.error('SPL request failed',event,error?.name);return message;}});const current=()=>{const r=store.get(code);return [r,store.member(r,socket.id)]};const enter=(r,m)=>{const host=r.host;store.transfer(r);if(host!==r.host)store.touch(r);code=r.code;publish(r);return {room:store.view(r,m),id:m.id,token:m.token};};const fresh=()=>{if(code)throw Error('Already in room');};
  bind('spl:list',()=>({rooms:store.listPublic()}));
  bind('spl:create',d=>{fresh();const {r,m}=store.create(d.name,socket.id,d.visibility??'private',d.turnSeconds);return enter(r,m)});
  bind('spl:join',d=>{fresh();const r=store.get(d.code);return enter(r,store.add(r,d.name,socket.id))});

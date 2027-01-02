@@ -1,5 +1,5 @@
-import {seatFields, roomMember, assertRoomHost, nextConnectedHost, publicLobbyRooms} from './room-lifecycle-policy.mjs';
-import {lobbyReadiness} from '../../../packages/game-core/dist/index.js';
+import {seatFields} from './room-lifecycle-policy.mjs';
+import {RoomLifecycle} from './room-lifecycle-core.mjs';
 import {applyRoomSettings} from './room-settings.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
@@ -45,9 +45,10 @@ export class RoomSnapshots {
 
 const seatToken = () => randomBytes(32).toString('hex');
 
-export class PersistentSeatRooms {
+export class PersistentSeatRooms extends RoomLifecycle {
   rooms = new Map();
   constructor(path, {table, capacity, difficulties, graceMs, now}) {
+    super(seatFields);
     Object.assign(this, {capacity, difficulties, graceMs, now: now ?? systemClock});
     if (!path) return;
     this.snapshots = new RoomSnapshots(path, table, {busyTimeout:true,synchronousFull:true});
@@ -67,15 +68,12 @@ export class PersistentSeatRooms {
   delete(code) { this.rooms.delete(code); this.snapshots?.delete(code); }
   close() { this.snapshots?.close(); }
   listPublic() {
-    return publicLobbyRooms(this.rooms.values(),this.capacity,seatFields);
+    return this.publicLobby(this.capacity);
   }
   get(code) {
     const room=this.rooms.get(normalizeRoomCode(code));
     if(!room) throw Error('Room not found');
     return room;
-  }
-  member(room,socket) {
-    return roomMember(room,socket,seatFields);
   }
   // A decision clock differs from the disconnected-seat grace period.
   // Keep the same deadline throughout an active seat's multi-step turn.
@@ -106,7 +104,7 @@ export class PersistentSeatRooms {
     if(this.rooms.has(room.code)) this.save(room);
   }
   settings(room,member,data) { this.host(room,member);if(room.game)throw Error('Match started');applyRoomSettings(room,data);this.touch(room); }
-  host(room,member) { assertRoomHost(room,member,seatFields); }
+  host(room,member) { this.authorizeHost(room,member); }
   create(name,socket,visibility='private',turnSeconds) {
     validateRoomVisibility(visibility);
     const limit=validateTurnSeconds(turnSeconds);
@@ -133,7 +131,7 @@ export class PersistentSeatRooms {
   transfer(room,now=this.now()) {
     const host=room.members.find(m=>m.id===room.host);
     if(host&&!this.takeover(host,now)) return false;
-    const next=nextConnectedHost(room,seatFields);
+    const next=this.connectedHost(room);
     if(!next||next.id===room.host) return false;
     room.host=next.id;
     return true;
@@ -148,7 +146,8 @@ export class PersistentSeatRooms {
     return changed;
   }
   resume(room,token,socket) {
-    const m=typeof token==='string'&&room.members.find(m=>!m.bot&&!m.left&&m.token===token);
+    const m=this.findSession(room,token);
+    if(m?.left)throw Error('Invalid session');
     if(!m) throw Error('Invalid session');
     this.expire(room);
     const previous=m.socket;
@@ -177,7 +176,7 @@ export class PersistentSeatRooms {
   }
   assertStartable(room,member) {
     this.host(room,member);
-    if(room.game||!lobbyReadiness(room.members.map(m=>({id:m.id,bot:m.bot,connected:!!m.socket,ready:m.ready})),room.host,2,this.capacity).canStart) throw Error('Waiting for players');
+    if(room.game||!this.readiness(room,2,this.capacity).canStart) throw Error('Waiting for players');
   }
   graceDeadlines(room) {
     return room.members.filter(m=>!m.bot&&!m.left&&!m.socket&&!m.takeover&&m.disconnectedAt!=null).map(m=>m.disconnectedAt+this.graceMs);

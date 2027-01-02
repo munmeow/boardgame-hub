@@ -1,3 +1,4 @@
+import {createRoomRequestBinder} from './room-request-binder.mjs';
 import {registerLastMoon} from './the-last-moon-rooms.mjs';
 import {registerGemstone} from './gemstone-rooms.mjs';
 import {registerMosaic} from './mosaic-rooms.mjs';
@@ -124,13 +125,7 @@ const publish = room => {
   schedule(room);
 };
 io.on('connection',socket=>{
-  let count=0, windowStart=Date.now();
-  const handle=(event,fn)=>socket.on(event,(data,ack)=>{
-    if(typeof ack!=='function') return;
-    if(Date.now()-windowStart>10_000){count=0;windowStart=Date.now();}
-    if(++count>60){ack({ok:false,error:'Too many requests'});return;}
-    try{if(!data||typeof data!=='object') throw new Error('Invalid request'); const result=fn(data); ack({ok:true,...result});}catch(error){ack({ok:false,error:error instanceof Error?error.message:'Request failed'});}
-  });
+  const handle=createRoomRequestBinder(socket);
   const save = (d, operation) => rooms.persist(d.code, operation);
   const enter=({room,member})=>{socket.join(room.code);publish(room);return {memberId:member.id,token:member.token,room:rooms.view(room)};};
   handle('room:create',d=>enter(rooms.persist(null, () => rooms.create(socket.id,d.name,d.visibility,d.turnSeconds))));

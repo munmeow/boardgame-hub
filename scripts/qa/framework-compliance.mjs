@@ -24,14 +24,18 @@ for(const id of ids){
  assert.ok(!/window\.(confirm|alert)\s*\(/.test(source),id+': native dialog in online lobby');
  assert.ok(read(item.transport).includes('useRoomConnection'),id+': shared transport required');
  assert.ok(!source.includes('socket.io-client'),id+': direct socket in game lobby');
- if(item.backendAdapter){
-  assert.ok(item.reason,id+': compatibility adapter requires a reason');
-  assert.ok(backend.includes('lobbyReadiness'),id+': adapter must share readiness policy');
-  assert.ok(backend.includes('room-lifecycle-policy.mjs'),id+': adapter must share lifecycle policies');
+ assert.equal(item.backendContract,'room-lifecycle-v5',id+': shared lifecycle contract required');
+ assert.ok(!item.backendAdapter,id+': backend exemption is no longer allowed');
+ if(item.wireCompatibility){
+  assert.ok(['abyss-relay','salt-pepper-lime'].includes(id),id+': new legacy wire adapter not permitted');
+  assert.ok(backend.includes('extends RoomLifecycle')&&backend.includes('this.readiness(')&&backend.includes('this.publicLobby('),id+': compatibility wire must use common lifecycle');
+  const binding=id==='abyss-relay'?read('apps/server/src/index.mjs'):backend;
+  assert.ok(binding.includes('createRoomRequestBinder(socket'),id+': shared request binder required');
  }else{
   assert.ok(backend.includes('extends PersistentSeatRooms')&&backend.includes('registerSeatSocket'),id+': shared backend required');
  }
 }
-assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('lobbyReadiness'),'Shared backend must use core readiness policy');
-assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('room-lifecycle-policy.mjs'),'Shared backend must use lifecycle policy');
-console.log('Framework compliance: '+ids.length+' online games; shared transport, registry metadata, backend lifecycle and match-action policy; compatibility adapters explicitly tracked');
+assert.ok(read('apps/server/src/room-lifecycle-core.mjs').includes('lobbyReadiness'),'Shared lifecycle must use core readiness policy');
+assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('extends RoomLifecycle'),'Persistent seats must inherit lifecycle');
+assert.ok(read('apps/server/src/room-seat-socket.mjs').includes('createRoomRequestBinder(socket'),'Seat sockets must use shared request binder');
+console.log('Framework compliance: '+ids.length+' online games; shared lifecycle, request binder, transport, registry and match-action policy; no legacy backend exemptions');

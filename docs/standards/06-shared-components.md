@@ -1,0 +1,55 @@
+# 06 · Đặc tả components và framework dùng chung — V5
+Cập nhật 2027-01-02. Đọc cùng 01–05 và [quy trình game mới](07-new-game-workflow.md). Đây là hợp đồng tích hợp, không phải chỉ dẫn sao chép giao diện game khác.
+
+## Phân lớp
+| Lớp | Trách nhiệm |
+|---|---|
+| game-core | Registry, GameEngine, readiness, kiểu dữ liệu và policy chuẩn; không phụ thuộc React/Socket.IO |
+| Engine game | Setup, decision, action, RNG, viewFor, results; không phụ thuộc UI, mạng |
+| Room lifecycle | Session, membership, host, readiness, danh sách public |
+| Connection controller | ACK, reconnect, sync, revision, session, replaced/kicked |
+| UI chung | Hiển thị và yêu cầu thao tác; không tự cấp quyền hoặc tính kết quả |
+| UI game | Bàn, thẻ, quân, tương tác đặc thù, theme riêng |
+
+## Danh mục components
+Tra cứu exported TypeScript props trước khi tích hợp. Adapter của game phải chuyển dữ liệu engine/room về shape công bố; không tự đặt props giả định.
+
+| Component / hook | Hợp đồng và điều kiện nghiệm thu |
+|---|---|
+| RoomEntry | Tên, code, public/private, tạo/join; pending/error; không tạo hai phòng vì double-click |
+| WaitingRoom | Thành viên, host, bot, visibility, readiness; thiết lập luật riêng qua extension; không lộ token |
+| LobbyReadyLeave | Khách Ready/Cancel Ready, Leave có xác nhận; host không cần Ready |
+| LobbyStartButton | Host được Start khi policy và điều kiện game đúng; disable pending |
+| LobbyBotControls | Độ khó Easy / Normal / Hard / Expert; sức chứa, quyền host |
+| InviteDialog | Code, link và copy; không đưa token vào URL |
+| lobbyPolicyFor | Dự báo quyền Ready/Start/Leave; backend quyết định cuối |
+| ConnectionStatus / RoomNotice | Connecting/cold start, reconnect, error, retry; không giả lập % mở server |
+| CommonDialog | Confirm/cancel, notification, keyboard/focus; không dùng window.alert/confirm |
+| MatchSettings / MatchInfo | Thiết lập và thông tin ván; giữ layout chung |
+| TurnNotice | Người đang hành động, pha, chờ, timer nếu có; không có timer giả khi unlimited |
+| MatchResults / ResultsActions | Rank, score/tie theo engine; điều hướng kết thúc nhất quán |
+| RematchControl / canUseHostMatchAction | Host hợp lệ, phase, pending, animation; server kiểm tra lại |
+| MatchInspector | Chi tiết công khai; không nhận hidden state |
+| ResourceReturnProgress | Số lượng tài nguyên cần hoàn trả và tiến độ; engine quyết định |
+| useCompactBoardFit / BoardMotion | Vừa viewport, responsive; animation không thay thế action server |
+| Typography / design tokens | Inter; bgh-type-*; --bgh-type-*, --bgh-text-*, --bgh-weight-*; theme cục bộ |
+
+Vị trí: apps/web/src/app/online/ cho lobby/transport/invite; apps/web/src/app/ui/ cho UI/dialog/match presentation. Xem [Shared Match Presentation](../shared-match-presentation.md) và source exports. Nếu thiếu khả năng, mở rộng component chung bằng props tương thích, thêm test; không fork vào thư mục game.
+
+## Online contract
+- Registry onlineConfig (protocol, sessionKey, codeLength, server, directoryIcon, directoryTone) trong packages/game-core/src/registry.ts; đăng ký provider public directory. Không trùng protocol hoặc storage key.
+- useRoomConnection<R>(protocol, enabled, serverUrl?) nhận room có code/revision/match, trả state cùng request(event,data), retry(), forgetSavedSession(). Hook quản lý socket; không import socket.io-client trong game lobby.
+- roomProtocol.ts chuẩn hóa ACK, revision/match, session id và wire. roomConnection.ts sở hữu reconnect, refresh, session, loại snapshot lỗi thời. Không tự gửi lại action khi ACK mất.
+- Public room chỉ hiển thị lobby chưa bắt đầu, còn chỗ và có người thật kết nối. Join intent vào game đúng route; không tự tạo phòng thay phòng biến mất.
+- Host miễn Ready. Người thật còn lại phải connected và Ready, đủ min/max, bot sẵn sàng. Kiểm tra lại sau disconnect/transfer/rematch. Timer pha bắt buộc khác timer lượt và reconnect grace.
+- Server authoritative; kiểm tra membership/host/revision/match/actor/legal action trước ghi dữ liệu. Mỗi người chỉ nhận projection an toàn.
+
+## Server contract V5
+- RoomLifecycle (room-lifecycle-core.mjs) cung cấp member, authorizeHost, connectedHost, publicLobby, readiness, findSession qua field mapping; room-lifecycle-policy.mjs và game-core/lobbyReadiness là nguồn chung.
+- Game mới phải dùng PersistentSeatRooms + registerSeatSocket. Game-specific store sở hữu create/setup, view, action, rematch, expiry, transition, bot; không sao chép snapshot của game khác.
+- room-request-binder.mjs thống nhất ACK, envelope, rate limit và error formatting. Giữ schema event/action; SPL có allowlist và IP limit riêng. Không log token, stack trace hoặc hidden state trả client.
+- Abyss Relay và SPL đã dùng lifecycle/binder chung; giữ wire, persisted shape và reconnect timing cũ vì tương thích. Không dùng làm mẫu game mới. Compliance yêu cầu backendContract room-lifecycle-v5; không có backend exemption mới.
+- Snapshot phục hồi không phải lịch sử trận. Không thay đổi schema khi chưa có migration và phương án rollback.
+
+## UI, localization và asset
+Hub/Lobby/Match/Results cùng font, semantics, dialog, EN/VI; theme riêng ở board/artwork. Desktop/mobile: hạn chế cuộn ngang, tap target, keyboard focus, không che action; đầy đủ loading/empty/disabled/error. Asset nguyên bản hoặc có quyền sử dụng; lưu nguồn/giấy phép/locale; âm thanh có mute và fallback, không khóa engine nếu thiếu bản ghi. Thay đổi shared component cần test regression tất cả game chịu ảnh hưởng. Import chung không tự chứng minh UX đã đồng bộ.

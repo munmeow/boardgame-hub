@@ -1,6 +1,6 @@
 # Boardgame Hub
 
-A browser hub for **Abyss Relay**, **Rail and Ticket**, **Mosaic**, **Salt, Pepper, Lime**, **Gemstone Dynasty**, and **The Last Moon**. Per-game themes, rules and local play remain separate; Framework V2 shares infrastructure for adding and maintaining games.
+A browser hub for **Abyss Relay**, **Rail and Ticket**, **Mosaic**, **Salt, Pepper, Lime**, **Gemstone Dynasty**, and **The Last Moon**. Per-game themes, rules and local play remain separate; Framework V5 shares infrastructure for adding and maintaining games.
 
 ## Run locally
 
@@ -30,13 +30,16 @@ The development web and server use ports 5173 and 3001 by default. For an isolat
 
 - **[The Last Moon — Phase 8.0 · Production](docs/the-last-moon-progress.md)** — Local Pass & Play, bot và Online. [Hồ sơ nghiệm thu](docs/the-last-moon-test-release.md) gồm kết quả CI, các kiểm tra còn mở và phương án phục hồi.
 
-## Framework V2
+## Framework V5
 
+- [V5 migration](docs/framework-v5.md)
+- [Shared component contract](docs/standards/06-shared-components.md)
+- [Standard new-game workflow](docs/standards/07-new-game-workflow.md)
 - [Roadmap](docs/framework-roadmap.md)
 - [Shared room lifecycle](docs/framework-phase4.md)
 - [Match connection and dispatch](docs/framework-phase5.md)
 - [Experience integration](docs/framework-phase7.md)
-- **[Cẩm nang v2.0 — xây dựng game mới từ đầu đến Production](docs/new-game-playbook.md)**
+- **[Cẩm nang v3.0 — xây dựng game mới từ đầu đến Production](docs/new-game-playbook.md)**
 - [Add a game and run contract checks](docs/framework-developer.md)
 
 ```sh

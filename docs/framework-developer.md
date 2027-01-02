@@ -1,4 +1,4 @@
-# Add a game to Boardgame Hub Framework V2
+# Add a game to Boardgame Hub Framework V5
 
 For the end-to-end Vietnamese project playbook, including product design, Local, Online, QA, Preview and Production, see [Cẩm nang phát triển game mới](new-game-playbook.md).
 
@@ -10,7 +10,7 @@ npm install
 npm run build -w @boardgame-hub/game-core
 ```
 
-The scaffold creates one private workspace inside `packages/<game-id>`. It validates the ID and display name and refuses to overwrite an existing directory, file, or symlink. It does not change the registry, frontend, online routes, or deployment. Review and commit the generated directory and updated lockfile if keeping the game. Create the GDD, progress, How to Play and Test & Release documents using the [Playbook templates](new-game-playbook.md). For an approved Online-only game, omit the local UI/route; still build a pure headless engine. Run `npm test -w @boardgame-hub/<game-id>` and `node --test scripts/scaffold-game.test.mjs` when QA is requested.
+The scaffold creates one private workspace inside `packages/<game-id>`. It validates the ID and display name and refuses to overwrite an existing directory, file, or symlink. It does not change the registry, frontend, online routes, or deployment. Review and commit the generated directory and updated lockfile if keeping the game. Complete the generated GDD, progress, How to Play, Test & Release and asset manifest, plus framework-integration.json, using the [standard workflow](standards/07-new-game-workflow.md) and [component specification](standards/06-shared-components.md). For an approved Online-only game, omit the local UI/route; still build a pure headless engine. Run `npm test -w @boardgame-hub/<game-id>` and `node --test scripts/scaffold-game.test.mjs` when QA is requested.
 
 ## Replace the sample rules
 
@@ -41,5 +41,5 @@ See the [Framework V2 roadmap](framework-roadmap.md) for the release gates.
 
 - Online registration: `onlineConfig` in `packages/game-core/src/registry.ts` is the source of truth for protocol, storage key, room-code length, server selection and directory decoration. Keep existing keys/routes stable; register the public directory provider explicitly. Hub tool visibility is not equivalent to online availability.
 - Shared client: use `RoomEntry`, `WaitingRoom`, `LobbyReadyLeave`, `LobbyStartButton`, `useRoomConnection`, `ConnectionStatus`, `CommonDialog`, and semantic CSS in `ui/design-tokens.css`. Preserve game-specific visual themes through local overrides.
-- Shared server: new games MUST use `PersistentSeatRooms` and `registerSeatSocket`. `room-lifecycle-policy.mjs` centralizes member lookup, host authorization, public lobby filtering and connected host candidates. Abyss/SPL use compatibility adapters; their persisted formats and reconnect/host transfer timing remain unchanged. Do not create new legacy adapters.
+- Shared server: new games MUST use `PersistentSeatRooms` and `registerSeatSocket`. `room-lifecycle-policy.mjs` centralizes member lookup, host authorization, public lobby filtering and connected host candidates. Abyss/SPL now inherit RoomLifecycle and use the common request binder; their existing wire, persisted formats and reconnect/host transfer timing remain unchanged. Do not create new legacy adapters.
 - Scaffold generates `packages/<game-id>/FRAMEWORK-INTEGRATION.md` as an opt-in checklist; it does not publish a game. Every online game must pass `scripts/qa/framework-compliance.mjs`; update the manifest and document any approved exception.

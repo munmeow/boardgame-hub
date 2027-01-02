@@ -122,7 +122,7 @@ function integrationGuide(id) {
     "- [ ] Implement authoritative backend with PersistentSeatRooms and registerSeatSocket; shared room policy; register public directory provider.",
     "- [ ] Use shared typography, design-tokens.css, CommonDialog, RoomNotice and ConnectionStatus; do not duplicate controls.",
     "- [ ] Add the online game to docs/framework-compliance.json; do not add a legacy exception for a new game.",
-    "- [ ] Complete docs/new-game-playbook.md stages and docs/templates/ evidence; run full QA when requested.",
+    "- [ ] Complete generated docs/ and framework-integration.json; follow docs/standards/06-shared-components.md and 07-new-game-workflow.md; run full QA when requested.",
     "- [ ] Only enable launch routes after implementation and release approval.",
     "",
   ].join("\n");
@@ -148,6 +148,7 @@ function generate(id, displayName) {
       typeof core.devDependencies?.typescript !== "string") {
     throw new Error("Boardgame Hub game-core workspace could not be identified");
   }
+  const templates = Object.fromEntries(["game-design-document.md","development-progress.md","how-to-play.md","test-release.md"].map(file => [file,readFileSync(join(root,"docs","templates",file),"utf8")]));
   const target = join(packages, id);
   try {
     // Exclusive directory creation also rejects files, symlinks and duplicate concurrent calls.
@@ -171,11 +172,15 @@ function generate(id, displayName) {
   try {
     mkdirSync(join(target, "src"));
     mkdirSync(join(target, "test"));
+    mkdirSync(join(target, "docs"));
     for (const [path, content] of Object.entries({
       "package.json": JSON.stringify(manifest, null, 2) + "\n",
       "tsconfig.json": JSON.stringify(tsconfig, null, 2) + "\n",
       "src/index.ts": engine(name, id), "test/contract.test.mjs": contractTest,
       "FRAMEWORK-INTEGRATION.md": integrationGuide(id),
+      "framework-integration.json": JSON.stringify({id,framework:"v5",status:"draft",local:false,online:false,ai:false,releaseApproved:false},null,2)+"\n",
+      ...Object.fromEntries(Object.entries(templates).map(([file,content])=>["docs/"+file,content])),
+      "docs/assets.md": "# Asset manifest\n\n| File | Source / author | License / permission | Locale | Usage |\n|---|---|---|---|---|\n\nRecord every asset before release.\n",
     })) writeFileSync(join(target, path), content, { flag: "wx" });
   } catch (err) {
     throw new Error(`Unable to finish packages/${id}: ${err.message}. Inspect the new directory before retrying.`);

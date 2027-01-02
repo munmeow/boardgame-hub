@@ -1,17 +1,9 @@
+import {createRoomRequestBinder} from './room-request-binder.mjs';
 // Shared transport for Rail, Mosaic and Gemstone with the established code/match/revision protocol.
 export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
   ns.on('connection', socket=>{
-    let count=0, windowStart=store.now();
-    const handle=(event,fn)=>socket.on(key+':'+event,(data,ack)=>{
-      if(typeof ack!=='function') return;
-      const now=store.now();
-      if(now-windowStart>10_000){count=0;windowStart=now;}
-      if(++count>60){ack({ok:false,error:'Too many requests'});return;}
-      try {
-        if(!data||typeof data!=='object'||Array.isArray(data)) throw Error('Invalid request');
-        ack({ok:true,...fn(data)});
-      } catch(error) { ack({ok:false,error:error.message}); }
-    });
+    const bind=createRoomRequestBinder(socket,{now:()=>store.now()});
+    const handle=(event,fn)=>bind(key+':'+event,fn);
     const enter=(r,m)=>{
       store.expire(r); onEnter(r);
       publish(r);

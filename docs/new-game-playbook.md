@@ -1,8 +1,8 @@
-# Cẩm nang phát triển game mới trong Boardgame Hub · v2.0
+# Cẩm nang phát triển game mới trong Boardgame Hub · v3.0
 
-Cập nhật: 2026-12-31 · Quy trình áp dụng cho game mới và từng đợt thay đổi lớn. Không tự áp dụng ngược để sửa luật/game đã phát hành.
+Cập nhật: 2027-01-02 · Quy trình áp dụng cho game mới và từng đợt thay đổi lớn. Không tự áp dụng ngược để sửa luật/game đã phát hành.
 
-> Quy trình chuẩn từ ý tưởng → demo → Preview → Production. Dùng cho game nguyên bản hoặc game có thiết kế/tài sản được phép sử dụng, tích hợp vào monorepo hiện tại thay vì tạo một ứng dụng độc lập. Framework V2 là nền tảng mặc định. Ngôn ngữ: TypeScript cho engine/frontend, Node.js + Socket.IO cho online.
+> Quy trình chuẩn từ ý tưởng → demo → Preview → Production. Dùng cho game nguyên bản hoặc game có thiết kế/tài sản được phép sử dụng, tích hợp vào monorepo hiện tại thay vì tạo một ứng dụng độc lập. Framework V5 là nền tảng mặc định. Đọc [đặc tả component](standards/06-shared-components.md) và [quy trình chuẩn](standards/07-new-game-workflow.md). Ngôn ngữ: TypeScript cho engine/frontend, Node.js + Socket.IO cho online.
 
 ## 0. Nguyên tắc mặc định
 
@@ -314,7 +314,7 @@ Tham khảo [hồ sơ Phase 8.0](the-last-moon-test-release.md) khi game có vai
 
 - Online registration: `onlineConfig` in `packages/game-core/src/registry.ts` is the source of truth for protocol, storage key, room-code length, server selection and directory decoration. Keep existing keys/routes stable; register the public directory provider explicitly. Hub tool visibility is not equivalent to online availability.
 - Shared client: use `RoomEntry`, `WaitingRoom`, `LobbyReadyLeave`, `LobbyStartButton`, `useRoomConnection`, `ConnectionStatus`, `CommonDialog`, and semantic CSS in `ui/design-tokens.css`. Preserve game-specific visual themes through local overrides.
-- Shared server: new games MUST use `PersistentSeatRooms` and `registerSeatSocket`. `room-lifecycle-policy.mjs` centralizes member lookup, host authorization, public lobby filtering and connected host candidates. Abyss/SPL use compatibility adapters; their persisted formats and reconnect/host transfer timing remain unchanged. Do not create new legacy adapters.
+- Shared server: new games MUST use `PersistentSeatRooms` and `registerSeatSocket`. `room-lifecycle-policy.mjs` centralizes member lookup, host authorization, public lobby filtering and connected host candidates. Abyss/SPL now inherit RoomLifecycle and use the common request binder; their existing wire, persisted formats and reconnect/host transfer timing remain unchanged. Do not create new legacy adapters.
 - Scaffold generates `packages/<game-id>/FRAMEWORK-INTEGRATION.md` as an opt-in checklist; it does not publish a game. Every online game must pass `scripts/qa/framework-compliance.mjs`; update the manifest and document any approved exception.
 
 

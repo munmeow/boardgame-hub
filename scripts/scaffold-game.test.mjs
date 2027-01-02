@@ -10,6 +10,8 @@ function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "packages", "game-core"), { recursive: true });
   mkdirSync(join(root, "scripts"));
+  mkdirSync(join(root, "docs"));
+  cpSync(new URL("../docs/templates/",import.meta.url),join(root,"docs","templates"),{recursive:true});
   writeFileSync(join(root, "packages", "game-core", "package.json"),
     JSON.stringify({ name: "@boardgame-hub/game-core", version: "0.0.0", devDependencies: { typescript: "~6.0.3" } }));
   cpSync(new URL("./scaffold-game.mjs", import.meta.url), join(root, "scripts", "scaffold-game.mjs"));
@@ -29,6 +31,8 @@ test("creates an opt-in workspace with typed source and deterministic contract t
   assert.match(read("test/contract.test.mjs"), /unknown player/i);
   assert.match(read("FRAMEWORK-INTEGRATION.md"), /PersistentSeatRooms/);
   assert.match(read("FRAMEWORK-INTEGRATION.md"), /onlineConfig/);
+  assert.equal(JSON.parse(read("framework-integration.json")).releaseApproved,false);
+  for(const file of ["game-design-document.md","development-progress.md","how-to-play.md","test-release.md","assets.md"])assert.ok(read("docs/"+file).length>30);
   assert.equal(run("dice-starter").status, 1);
   assert.ok(read("src/index.ts").includes('Đua'));
 });
