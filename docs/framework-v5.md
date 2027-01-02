@@ -43,3 +43,10 @@ Baseline `3728a7d0` passed all three workflows; Vercel READY and Render live. Ab
 
 ### V5.2.5 hotfix — SPL action validator (2027-01-02)
 Framework Compliance for `4bbd5a0` failed two SPL regressions: action validation retained `matchId` after the new wire shipped. Repair the validator to require canonical `match` for action and challenge requests; preserve all rank/claim, code, revision, membership and timeout checks. Add rejection coverage for legacy-only matchId and verify canonical challenge validation. No gameplay change.
+
+
+## V5.2.6 — shared keyed room scheduling (2027-01-02)
+`room-timers.mjs` is the canonical owner for keyed timer replacement, identity guards, cancellation, pruning and shutdown. `createRoomBotJobs` composes it with existing worker tickets, so cancelRoom/close/prune clean both scheduling and pending decisions. Abyss, SPL, Rail, Mosaic and Gemstone use this owner; existing due-time calculation, animation delay, turn/AFK/grace, scoring, worker decision, retry and fallback policies are unchanged. Abyss's takeover timer remains a separate keyed timer domain sharing the same implementation, and its room sweep prunes deleted rooms. Last Moon retains its existing centralized phase/AI sweep; it is not forced into turn-based timer semantics. Tests cover stale callbacks, replacement and cleanup. No gameplay or DB migration. CI/release validation pending.
+
+### Approved follow-up roadmap
+V5.3 shared experience: extend current match controls, quick rules from existing rule content, action feedback, turn notifications and match recap. V5.4 first-time tutorials and optional convenient game shortcuts; keep game-specific board layout and breakpoints, check responsive defects when needed; no accessibility feature project or wholesale responsive redesign. V5.5 active local recovery and pass-and-play privacy (only where supported, no match archive). V5.6 asset/preloader and performance review. V5.7 game capability metadata via existing registry and new-game playbook/CI. Audit current ownership before each phase; do not add second state, UI or transport owners.

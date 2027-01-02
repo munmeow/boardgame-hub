@@ -74,3 +74,7 @@ Trước khi sửa/thêm capability, đọc [Feature ownership audit](../framewo
 
 ### V5.2.5 — canonical Online protocol
 Mọi game dùng `/<protocol>`, `<protocol>:<event>`, `code` cho yêu cầu có thành viên, `match` và `revision` cho action/đồng bộ; entry ACK `id,token,room`, mutation ACK `room`, leave ACK `{ok:true}`. Không dùng memberId/matchId/version như alias wire. Client giữ khóa sessionStorage hiện hữu, đọc credential cũ và ghi lại `id` sau resume thành công. Projection thời gian nhận snapshot và điều kiện refresh là chính sách hiển thị, không phải ngoại lệ transport. Phát hành frontend/backend cùng commit; tab cũ cần reload.
+
+
+### V5.2.6 — timer and bot ownership
+`room-timers.mjs` owns keyed timer creation/replacement/cancel/prune/close; `createRoomBotJobs` owns that timer domain and worker tickets. Games supply due-time and isCurrent/finish policies, never parallel timer maps. Use cancelRoom on expiry, close when store shuts down; Abyss may keep a separate takeover timer domain using the same primitive. Moon's existing phase-driven sweep is distinct and must retain its logic. CSS responsive của bàn chơi vẫn thuộc từng game; chỉ mở rộng các shared component hoặc sửa lỗi hiển thị có bằng chứng, không ép chung breakpoint.

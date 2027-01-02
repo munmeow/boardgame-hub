@@ -1,6 +1,10 @@
+import {createRoomTimers} from '../room-timers.mjs';
+
 // A small store-owned layer keeps room cancellation separate from the global pool.
 export function createRoomBotJobs(pool) {
   const pending = new Map();
+  const timers=createRoomTimers();
+  let closed=false;
   function cancel(key) {
     const entry = pending.get(key);
     if (!entry) return;
@@ -15,7 +19,7 @@ export function createRoomBotJobs(pool) {
     return false;
   }
   function start(key, game, payload, isCurrent, finish, options = {}) {
-    if (hasCurrent(key)) return false;
+    if (closed || hasCurrent(key)) return false;
     const ticket = pool.submit(game, payload, { ...options, isCurrent });
     const entry = { ticket, isCurrent };
     pending.set(key, entry);
@@ -28,6 +32,8 @@ export function createRoomBotJobs(pool) {
       .catch((error) => console.error('Bot completion callback failed', error));
     return true;
   }
-  function close() { for (const key of pending.keys()) cancel(key); }
-  return { cancel, hasCurrent, start, close };
+  function cancelRoom(key){timers.cancel(key);cancel(key);}
+  function prune(isLive){timers.prune(isLive);for(const key of pending.keys())if(!isLive(key))cancel(key);}
+  function close() { closed=true;timers.close();for (const key of pending.keys()) cancel(key); }
+  return { cancel, cancelRoom, hasCurrent, start, prune, timers, close };
 }

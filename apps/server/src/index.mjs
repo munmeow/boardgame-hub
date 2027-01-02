@@ -14,6 +14,7 @@ import { Rooms } from './rooms.mjs';
 import { fallbackBotAction, normalizeBotAction } from './bot-action.mjs';
 import { gameBotWorkers } from './bots/worker-pool.mjs';
 import { createRoomBotJobs } from './bots/room-bot-jobs.mjs';
+import { createRoomTimers } from './room-timers.mjs';
 const origins=(process.env.WEB_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map(s=>s.trim()).filter(Boolean);
 const app=express();
 app.get('/health',(_req,res)=>res.json({ok:true,service:'boardgame-hub-server'}));
@@ -38,16 +39,16 @@ registerPublicRoomDirectory(app,origins,{
  'astral-dominion':()=>gemstoneRooms.listPublic(),
  'the-last-moon':()=>moonRooms.listPublic(),
 });
-const jobs=new Map();
-const clocks = new Map();
+const clocks=createRoomTimers();
 const isAutomated = (room, member) => member.isBot || room.takeoverPlayerId === member.playerId;
 const botJobs=createRoomBotJobs(gameBotWorkers);
+const jobs=botJobs.timers;
 function schedule(room){
-  if(jobs.has(room.code)||botJobs.hasCurrent(room.code)||room.state?.phase!=='playing'||!room.members.some(m=>m.socketId))return;
+  if(room.state?.phase!=='playing'||!room.members.some(m=>m.socketId)){botJobs.cancelRoom(room.code);return;}
+  if(jobs.has(room.code)||botJobs.hasCurrent(room.code))return;
   const bot=room.members.find(m=>isAutomated(room,m)&&m.playerId===room.state.players[room.state.currentPlayerIndex].id);
   if(!bot)return;
-  const timer=setTimeout(()=>{
-    jobs.delete(room.code);
+  jobs.schedule(room.code,Math.max(700,(room.availableAt||0)-Date.now()+100),()=>{
     if(rooms.rooms.get(room.code)!==room||room.state?.phase!=='playing'||!room.members.some(m=>m.socketId))return;
     const current=room.members.find(m=>isAutomated(room,m)&&m.playerId===room.state.players[room.state.currentPlayerIndex].id);
     if(!current)return;
@@ -92,20 +93,15 @@ function schedule(room){
     try {
       botJobs.start(room.code,'abyss',{state:room.state,history:room.history||[],difficulty:current.difficulty},isCurrent,finish,{timeoutMs});
     } catch(error){finish(error);}
-  },Math.max(700,(room.availableAt||0)-Date.now()+100));
-  jobs.set(room.code,timer);
+  });
 }
 function scheduleTurnClock(room) {
-  const queued = clocks.get(room.code);
+  const queuedDeadline=clocks.tag(room.code);
   const deadline = rooms.takeoverDeadline(room);
-  if (deadline != null && queued?.deadline === deadline) return;
-  if (queued) {
-    clearTimeout(queued.timer);
-    clocks.delete(room.code);
-  }
+  if (deadline != null && queuedDeadline===deadline) return;
+  clocks.cancel(room.code);
   if (deadline == null || !room.members.some(member => member.socketId)) return;
-  const timer = setTimeout(() => {
-    clocks.delete(room.code);
+  clocks.schedule(room.code,Math.max(0,deadline-Date.now()),()=>{
     if (rooms.rooms.get(room.code) !== room || rooms.takeoverDeadline(room) !== deadline) return;
     try {
       const changed = rooms.persist(room.code, () => rooms.takeOver(room) ?? room);
@@ -115,8 +111,7 @@ function scheduleTurnClock(room) {
       room.turnDeadline = Date.now() + 1000;
       publish(room);
     }
-  }, Math.max(0, deadline - Date.now()));
-  clocks.set(room.code, { deadline, timer });
+  },deadline);
 }
 
 const abyssNs=io.of('/abyss');
@@ -157,7 +152,7 @@ registerSeatSocket(abyssNs,'abyss',rooms,{publish,binderOptions:{},
           console.info('[Room kick]',{room:r.code,memberId:target.id});
         }
       },
-      leave:(_r,_m,d)=>{const room=save(d,()=>rooms.leave(socket.id,d.code));socket.leave(String(d.code).trim().toUpperCase());return !!room;},
+      leave:(_r,_m,d)=>{const room=save(d,()=>rooms.leave(socket.id,d.code));socket.leave(String(d.code).trim().toUpperCase());if(!room){botJobs.cancelRoom(_r.code);clocks.cancel(_r.code);}return !!room;},
       disconnect:()=>{for(const room of rooms.disconnect(socket.id)){
         try{store.save(room);}catch(error){console.error('Unable to save room after disconnect',error);}
         publish(room);
@@ -168,6 +163,8 @@ registerSeatSocket(abyssNs,'abyss',rooms,{publish,binderOptions:{},
 setInterval(() => {
   try {
     rooms.sweep();
+    botJobs.prune(code=>rooms.rooms.has(code));
+    clocks.prune(code=>rooms.rooms.has(code));
   } catch (error) {
     console.error('Unable to expire rooms', error);
   }

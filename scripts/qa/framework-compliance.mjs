@@ -47,6 +47,14 @@ assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('extends RoomLifec
 assert.ok(read('apps/server/src/room-seat-socket.mjs').includes('createRoomRequestBinder(socket'),'Seat sockets must use shared request binder');
 assert.ok(!read('apps/server/src/room-seat-socket.mjs').includes('wire'),'Legacy wire adapter cannot be reintroduced');
 assert.ok(!read('apps/web/src/app/online/roomProtocol.ts').includes("protocol==='"),'Protocol-specific namespace/action/payload exceptions are forbidden');
+// Five turn-based room schedulers share keyed timer ownership; Moon uses a phase sweep.
+const timerConsumers=['index','spl-rooms','rail-rooms','mosaic-rooms','gemstone-rooms'];
+for(const file of timerConsumers){
+ const source=read('apps/server/src/'+file+'.mjs');
+ assert.ok(source.includes('createRoomBotJobs(')&&source.includes('.timers'),file+': shared room timer domain required');
+ assert.ok(!/\b(?:setTimeout|clearTimeout)\s*\(/.test(source),file+': use shared room timers instead of direct timer creation');
+}
+assert.ok(read('apps/server/src/bots/room-bot-jobs.mjs').includes('createRoomTimers('),'Room jobs must own shared timer domain');
 // Existing compatibility imports must never turn into a second engine implementation.
 for(const [folder,pkg,modules] of [
  ['deep-sea-adventure','abyss-relay',['bot/bot','bot/simulation','engine/actions','engine/movement','engine/oxygen','engine/round','engine/scoring','engine/setup','engine/state','engine/treasure','engine/turn','rules/constants','types/index']],

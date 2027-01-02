@@ -19,10 +19,10 @@ export class RailRooms extends PersistentSeatRooms{
  view(r,m){const g=r.game,seat=r.members.indexOf(m);return {...this.clockView(r),code:r.code,roomName:r.roomName||'',visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,drawEvent:r.drawEvent??null,history:r.history??[],members:r.members.map(m=>({id:m.id,name:m.name,bot:m.bot,level:m.level,ready:m.ready,connected:m.bot||!!m.socket,left:m.left,takeover:this.takeover(m),disconnectedAt:m.disconnectedAt??null})),seat,game:g?{active:g.active,owners:g.owners,draws:g.draws,finalTurns:g.finalTurns,finalTrigger:g.finalTrigger,ended:g.ended,initialRemaining:g.initialRemaining,initialReady:g.initialReady,market:g.market,deck:Array(g.deck.length).fill(null),discard:Array(g.discard.length).fill(null),ticketDeck:Array(g.ticketDeck.length).fill(null),pendingTickets:g.initialRemaining>0?(g.initialOffers[seat]??[]):g.active===seat?g.pendingTickets:[],players:g.players.map((p,i)=>({trains:p.trains,score:p.score,hand:i===seat?p.hand:Array(p.hand.length).fill(null),tickets:i===seat||g.ended?p.tickets:Array(p.tickets.length).fill(null)}))}:null,result:g?.ended?finalResults(g):null}}
 }
 export function registerRail(io,path,options){
- const ns=io.of('/rail'),store=new RailRooms(path,options),jobs=new Map(),botJobs=createRoomBotJobs(gameBotWorkers);
+ const ns=io.of('/rail'),store=new RailRooms(path,options),botJobs=createRoomBotJobs(gameBotWorkers),jobs=botJobs.timers;
  function publish(r){publishSeatViews(ns,'rail',store,r);schedule(r)}
  function schedule(r){
-  clearTimeout(jobs.get(r.code));jobs.delete(r.code);
+  jobs.cancel(r.code);
   const pending=botJobs.hasCurrent(r.code);
   if(!r.members.some(m=>m.socket))return;
   const now=store.now(),deadlines=store.graceDeadlines(r);
@@ -31,8 +31,8 @@ export function registerRail(io,path,options){
   const m=r.members[seat],botDue=m&&eligible(m)&&!pending?now+650:Infinity;
   const due=Math.min(botDue,store.clockDue(r,now),...deadlines);if(!Number.isFinite(due))return;
   const revision=r.revision,match=r.match;
-  jobs.set(r.code,setTimeout(()=>{
-   jobs.delete(r.code);if(store.rooms.get(r.code)!==r||r.revision!==revision)return;
+  jobs.schedule(r.code,Math.max(1,due-now),()=>{
+   if(store.rooms.get(r.code)!==r||r.revision!==revision)return;
    if(store.expire(r)){publish(r);return}
    if(m&&botDue<=store.now()&&store.automated(r,m)){
     const isCurrent=()=>store.rooms.get(r.code)===r&&r.revision===revision&&r.match===match&&
@@ -49,11 +49,11 @@ export function registerRail(io,path,options){
     catch(error){finish(error)}
    }
    schedule(r);
-  },Math.max(1,due-now)));
+  });
  }
  registerSeatSocket(ns,'rail',store,{publish});
- const sweep=setInterval(()=>{for(const [code,r] of store.rooms){if(!r.members.some(m=>m.socket)&&store.now()-r.touched>(r.game?7*86400000:3600000)){clearTimeout(jobs.get(code));jobs.delete(code);botJobs.cancel(code);store.delete(code)}}},60000);sweep.unref();
- const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);for(const timer of jobs.values())clearTimeout(timer);botJobs.close();jobs.clear();store.rooms.clear();close()};
+ const sweep=setInterval(()=>{for(const [code,r] of store.rooms){if(!r.members.some(m=>m.socket)&&store.now()-r.touched>(r.game?7*86400000:3600000)){botJobs.cancelRoom(code);store.delete(code)}}},60000);sweep.unref();
+ const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);botJobs.close();store.rooms.clear();close()};
  return store;
 }
 

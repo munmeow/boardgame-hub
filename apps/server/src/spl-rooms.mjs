@@ -68,12 +68,12 @@ export class SplRooms extends PersistentSeatRooms {
   view(r,m){const actor=r.state&&r.members.find(x=>x.id===activePlayerId(r.state));const deadline=actor?this.autoAt(r,actor):0;return {stats:r.state?.phase==='finished'?structuredClone(r.stats):null,previousDeckCount:r.previous?Math.max(0,r.previous.deck.length-1):undefined,code:r.code,roomName:r.roomName||'',visibility:r.visibility,turnSeconds:r.turnSeconds??TURN_MS/1000,host:r.host,match:r.matchId,deadline:Number.isFinite(deadline)?deadline:0,revision:r.revision,deckCount:r.state?Math.max(0,r.state.deck.length-1):0,timeline:r.timeline??null,previous:r.previous&&this.now()<r.availableAt?clientView(r.previous,m.id):null,availableAt:r.availableAt,serverNow:this.now(),choosing:r.choosing,members:r.members.map(({id,name,bot,level,ready,socket,left,disconnectedAt})=>({id,name,bot,level,ready,connected:bot||!!socket,takeover:!bot&&!socket&&(left||this.now()-disconnectedAt>=GRACE_MS)})),game:r.state?clientView(r.state,m.id):null,result:r.state?.phase==='finished'?results(r.state):null};}
 }
 export function registerSpl(io,path){
- const ns=io.of('/spl'),store=new SplRooms({path}),jobs=new Map(),limits=new RequestLimits();
- const botJobs=createRoomBotJobs(gameBotWorkers);
+ const ns=io.of('/spl'),store=new SplRooms({path}),limits=new RequestLimits();
+ const botJobs=createRoomBotJobs(gameBotWorkers),jobs=botJobs.timers;
  const hasHuman=(r)=>r.members.some(m=>!m.bot&&m.socket);
  function publish(r){publishSeatViews(ns,'spl',store,r);schedule(r)}
  function schedule(r,minDelay=20){
-  clearTimeout(jobs.get(r.code));jobs.delete(r.code);
+  jobs.cancel(r.code);
   if(botJobs.hasCurrent(r.code)||!r.state||!hasHuman(r))return;
   const actor=activePlayerId(r.state),m=r.members.find(x=>x.id===actor);
   if(!m||!Number.isFinite(store.autoAt(r,m)))return;
@@ -82,10 +82,9 @@ export function registerSpl(io,path){
   function runAuto(policy){
    if(!isCurrent())return;
    try{if(store.auto(r,m,store.now(),policy))publish(r);else schedule(r);}
-   catch(e){console.error('SPL automatic action failed',e);if(isCurrent()&&!jobs.has(r.code)){jobs.set(r.code,setTimeout(()=>schedule(r),2000));}}
+   catch(e){console.error('SPL automatic action failed',e);if(isCurrent()&&!jobs.has(r.code)){jobs.schedule(r.code,2000,()=>schedule(r));}}
   }
-  const timer=setTimeout(()=>{
-   jobs.delete(r.code);
+  jobs.schedule(r.code,Math.max(minDelay,store.autoAt(r,m)-store.now()),()=>{
    if(!isCurrent())return;
    const now=store.now();
    if(now<r.availableAt||now<store.autoAt(r,m)){schedule(r);return}
@@ -100,8 +99,7 @@ export function registerSpl(io,path){
    try{
     botJobs.start(r.code,'spl',{view:viewFor(snapshot,m.id),level:m.bot?m.level:'normal'},isCurrent,finish);
    }catch(error){finish(error)}
-  },Math.max(minDelay,store.autoAt(r,m)-store.now()));
-  jobs.set(r.code,timer);
+  });
  }
  registerSeatSocket(ns,'spl',store,{publish,
   binderOptions:{limits,socketLimit:50,validate:validRequest,formatError:(error,event)=>{const message=publicError(error);if(message==='Request failed')console.error('SPL request failed',event,error?.name);return message;}},
@@ -124,9 +122,9 @@ export function registerSpl(io,path){
   },
  });
  const sweep=setInterval(()=>{limits.sweep();for(const [code,r] of store.rooms)if(r.emptySince!==null&&store.now()-r.emptySince>=(r.state?7*86400000:3600000)){
-  clearTimeout(jobs.get(code));jobs.delete(code);botJobs.cancel(code);store.delete(code);
+  botJobs.cancelRoom(code);store.delete(code);
  }},10000);sweep.unref();
- const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);for(const timer of jobs.values())clearTimeout(timer);jobs.clear();botJobs.close();store.rooms.clear();close();};
+ const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);botJobs.close();store.rooms.clear();close();};
  return store;}
 
 

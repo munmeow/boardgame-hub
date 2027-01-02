@@ -332,3 +332,7 @@ Tất cả sáu game Online dùng PersistentSeatRooms và registerSeatSocket. Ga
 
 ## Bắt buộc trước mỗi đợt đồng bộ — feature ownership review
 Đối chiếu [bảng chủ sở hữu và phát hiện audit V5.2.2](framework-feature-audit.md). Không bắt đầu xây component/hook/API khi capability đã có owner. Ghi mapping reuse/extend/new, consumer, invariant và lý do cho ngoại lệ; nếu hai phiên bản cùng tồn tại, xác định canonical trước khi chuyển. Game-specific adapter, projection bí mật và xác thực server là phạm vi cần giữ, không được xóa chỉ để giảm số file. Giữ gate kiểm tra và cập nhật owner map cùng thay đổi.
+
+
+### V5.2.6 — runtime and layout standard
+Use `createRoomBotJobs` and its `timers` owner for turn-based scheduling, `cancelRoom` on expiry, and `close` for store teardown. Supply authoritative game-specific deadline and current-state checks, never a second timer map; retain distinct phase-driven scheduling when justified (e.g. Last Moon). Use the existing lobby/match primitives and game-specific responsive board CSS: do not force identical breakpoints/layouts or introduce an accessibility redesign as an independent phase. Future shared experience features extend existing owners; no duplicate controls or state containers.

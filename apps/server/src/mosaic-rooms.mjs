@@ -22,10 +22,10 @@ export class MosaicRooms extends PersistentSeatRooms{
  view(r,m){const g=r.game;return {...this.clockView(r),code:r.code,roomName:r.roomName||'',visibility:r.visibility,host:r.host,match:r.match,revision:r.revision,drawEvent:r.drawEvent??null,seat:r.members.indexOf(m),members:r.members.map(x=>({id:x.id,name:x.name,bot:x.bot,level:x.level,ready:x.ready,connected:x.bot||!!x.socket,left:x.left,takeover:this.takeover(x),disconnectedAt:x.disconnectedAt??null})),game:g?{...g,bag:Array(g.bag.length).fill(null),discard:Array(g.discard.length).fill(null)}:null,scoring:r.scoring?{steps:r.scoring.plan.steps,roundSteps:r.scoring.plan.roundSteps,final:r.scoring.plan.next.phase==='finished',elapsed:this.now()-r.scoring.start,remaining:Math.max(0,r.scoring.end-this.now())}:null}}
 }
 export function registerMosaic(io,path,options){
- const ns=io.of('/mosaic'),store=new MosaicRooms(path,options),jobs=new Map(),bots=createRoomBotJobs(gameBotWorkers);
+ const ns=io.of('/mosaic'),store=new MosaicRooms(path,options),bots=createRoomBotJobs(gameBotWorkers),jobs=bots.timers;
  function publish(r){publishSeatViews(ns,'mosaic',store,r);schedule(r)}
  function schedule(r){
-  clearTimeout(jobs.get(r.code));jobs.delete(r.code);
+  jobs.cancel(r.code);
   const pending=bots.hasCurrent(r.code);
   if(!r.members.some(m=>m.socket))return;
   const now=store.now(),g=r.game,m=g?.phase==='draft'?r.members[g.active]:null;
@@ -33,8 +33,8 @@ export function registerMosaic(io,path,options){
   const botDue=store.automated(r,m,now)&&!pending?now+MOSAIC_TIMING.draft:Infinity;
   const due=Math.min(botDue,store.clockDue(r,now),r.scoring?.end??Infinity,...deadlines);if(!Number.isFinite(due))return;
   const revision=r.revision,match=r.match;
-  jobs.set(r.code,setTimeout(()=>{
-   jobs.delete(r.code);if(store.rooms.get(r.code)!==r||r.revision!==revision)return;
+  jobs.schedule(r.code,Math.max(1,due-now),()=>{
+   if(store.rooms.get(r.code)!==r||r.revision!==revision)return;
    if(store.expire(r)){publish(r);return}
    if(r.scoring&&r.scoring.end<=store.now()){store.finish(r);publish(r);return}
    if(m&&botDue<=store.now()&&store.automated(r,m)){
@@ -53,10 +53,10 @@ export function registerMosaic(io,path,options){
    }
    // Grace and scoring deadlines stay independent of queued bot decisions.
    schedule(r);
-  },Math.max(1,due-now)));
+  });
  }
  registerSeatSocket(ns,'mosaic',store,{publish,onEnter:r=>{if(r.scoring&&r.scoring.end<=store.now())store.finish(r)}});
- const sweep=setInterval(()=>{for(const [code,r] of store.rooms){if(!r.members.some(m=>m.socket)&&store.now()-r.touched>(r.game?7*86400000:3600000)){clearTimeout(jobs.get(code));jobs.delete(code);bots.cancel(code);store.delete(code)}}},60000);sweep.unref();
- const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);for(const t of jobs.values())clearTimeout(t);bots.close();jobs.clear();store.rooms.clear();close()};return store
+ const sweep=setInterval(()=>{for(const [code,r] of store.rooms){if(!r.members.some(m=>m.socket)&&store.now()-r.touched>(r.game?7*86400000:3600000)){bots.cancelRoom(code);store.delete(code)}}},60000);sweep.unref();
+ const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);bots.close();store.rooms.clear();close()};return store
 }
 

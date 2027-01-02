@@ -74,3 +74,7 @@ D04: Abyss/SPL operation maps now extend one canonical socket handler pipeline r
 
 ## V5.2.5 implementation (2027-01-02)
 D04: retire both wire compatibility flags: one namespace/event/ACK/payload contract, no `wire.adapt`, no frontend protocol-specific branches. Game-specific operation hooks preserve persistence, authorization and hidden-card projection; match/revision are canonical while engine/storage fields remain internal. Existing saved credentials migrate once, old tabs need reload after coordinated rollout. D08 bot timing/scheduler policies unchanged. CI guards no wire exceptions and covers canonical socket contract and existing restart/private projection cases. Manual QA pending.
+
+
+## V5.2.6 implementation (2027-01-02)
+D08: `room-timers.mjs` owns keyed timer identity, scheduling replacement, cancellation, prune and shutdown. Existing `createRoomBotJobs` manages both delayed work and pending pool tickets with a single room cleanup API; five seated games share this owner. Abyss still has a distinct takeover clock using the same primitive. Last Moon keeps its phase/AI sweep; no forced common turn policy. Tests guard stale callbacks and room deletion. No new duplicate clocks or gameplay rules. Responsive and accessibility feature redesigns are excluded from the approved roadmap; retain individual board layouts and only fix concrete defects.

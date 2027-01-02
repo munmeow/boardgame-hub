@@ -58,11 +58,11 @@ export class GemstoneRooms extends PersistentSeatRooms {
  }
 }
 export function registerGemstone(io,path,options){
- const ns=io.of('/gemstone'),store=new GemstoneRooms(path,options),jobs=new Map(),bots=createRoomBotJobs(gameBotWorkers);
+ const ns=io.of('/gemstone'),store=new GemstoneRooms(path,options),bots=createRoomBotJobs(gameBotWorkers),jobs=bots.timers;
  const thinkingMs=options?.thinkingMs??650;
  function publish(r){publishSeatViews(ns,'gemstone',store,r);schedule(r)}
  function schedule(r){
-  clearTimeout(jobs.get(r.code));jobs.delete(r.code);
+  jobs.cancel(r.code);
   const pending=bots.hasCurrent(r.code);
   // Do not simulate abandoned rooms while no human is connected.
   if(!r.members.some(m=>m.socket))return;
@@ -72,8 +72,7 @@ export function registerGemstone(io,path,options){
   const due=Math.min(botDue,store.clockDue(r,now),...store.graceDeadlines(r));
   if(!Number.isFinite(due))return;
   const revision=r.revision,match=r.match;
-  jobs.set(r.code,setTimeout(()=>{
-   jobs.delete(r.code);
+  jobs.schedule(r.code,Math.max(1,due-now),()=>{
    if(store.rooms.get(r.code)!==r||r.revision!==revision)return;
    if(store.expire(r)){publish(r);return;}
    if(actor&&botDue<=store.now()&&store.automated(r,m)){
@@ -92,15 +91,15 @@ export function registerGemstone(io,path,options){
     catch(error){finish(error);}
    }
    schedule(r);
-  },Math.max(1,due-now)));
+  });
  }
  registerSeatSocket(ns,'gemstone',store,{publish});
  const sweep=setInterval(()=>{for(const [code,r] of store.rooms){
   if(!r.members.some(m=>m.socket)&&store.now()-r.touched>(r.game?7*86400000:3600000)){
-   clearTimeout(jobs.get(code));jobs.delete(code);bots.cancel(code);store.delete(code);
+   bots.cancelRoom(code);store.delete(code);
   }
  }},60000);sweep.unref();
- const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);for(const timer of jobs.values())clearTimeout(timer);bots.close();jobs.clear();store.rooms.clear();close();};
+ const close=store.close.bind(store);store.close=()=>{clearInterval(sweep);bots.close();store.rooms.clear();close();};
  return store;
 }
 
