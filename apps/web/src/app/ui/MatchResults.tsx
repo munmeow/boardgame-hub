@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "./match-presentation.css";
 import {matchCopy} from "./matchCopy";
-import {canUseHostMatchAction,type MatchActionState} from "./matchActionPolicy";
+import {matchActionUnavailableReason,type MatchActionState} from "./matchActionPolicy";
 
 type MatchResultsProps = {
   className: string;
@@ -25,18 +25,23 @@ export function MatchResults(props: MatchResultsProps) {
   return props.modal&&props.overlay?<div className="bgh-results-overlay">{panel}</div>:panel;
 }
 
-export function ResultsActions({ className, onViewBoard, onPlayAgain, replayClass, replayDisabled, language="en" }: {
+export function ResultsActions({ className, onViewBoard, onPlayAgain, replayClass, replayDisabled, replayState, language="en" }: {
   className: string;
   onViewBoard: () => void;
   onPlayAgain: () => void;
   replayClass?: string;
   replayDisabled?: boolean;
+  replayState?: MatchActionState;
   language?:"en"|"vi";
 }) {
+  const t=matchCopy(language);
+  const reason=replayState?matchActionUnavailableReason(replayState):null;
+  const disabled=!!replayDisabled||!!reason;
   return (
-    <div className={className}>
-      <button onClick={onViewBoard}>{matchCopy(language).viewBoard}</button>
-      <button className={replayClass} disabled={replayDisabled} onClick={onPlayAgain}>{matchCopy(language).playAgain}</button>
+    <div className={className+" bgh-result-action-group"}>
+      <button type="button" onClick={onViewBoard}>{t.viewBoard}</button>
+      <button type="button" className={replayClass} disabled={disabled} onClick={onPlayAgain}>{t.playAgain}</button>
+      {disabled&&<p className="bgh-match-action-hint" role="status">{t[reason??"rematchUnavailable"]}</p>}
     </div>
   );
 }
@@ -44,9 +49,9 @@ export function ResultsActions({ className, onViewBoard, onPlayAgain, replayClas
 /** Online-only rematch; guests get an explicit waiting state. Never retries. */
 export function RematchControl({state,onRematch,language="en",className,label,waitingLabel}:{state:MatchActionState;onRematch:()=>void;language?:"en"|"vi";className?:string;label?:string;waitingLabel?:string}){
  const t=matchCopy(language);
- if(!state.selfId||state.hostId!==state.selfId)return <p role="status">{waitingLabel??t.waitHost}</p>;
- const allowed=canUseHostMatchAction(state);
- return <button type="button" className={className} disabled={!allowed} onClick={()=>{if(allowed)onRematch();}}>{label??t.rematch}</button>;
+ const reason=matchActionUnavailableReason(state);
+ if(!state.selfId||state.hostId!==state.selfId)return <p role="status">{reason==="waitHost"?(waitingLabel??t.waitHost):t[reason??"waitHost"]}</p>;
+ return <><button type="button" className={className} disabled={!!reason} onClick={()=>{if(!reason)onRematch();}}>{label??t.rematch}</button>{reason&&<p className="bgh-match-action-hint" role="status">{t[reason]}</p>}</>;
 }
 
 export function RankMark({rank}:{rank:number}){return <span className="bgh-result-rank" data-winner={rank===1} aria-label={"Rank "+rank}>#{rank}</span>}

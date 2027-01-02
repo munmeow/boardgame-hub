@@ -1,5 +1,5 @@
 import {TURN_SECONDS,lobbyPolicyFor} from '@boardgame-hub/game-core';
-import {LobbyReadyLeave,LobbyStartButton,LobbyBotControls} from './LobbyActions';
+import {LobbyReadyLeave,LobbyStartButton,LobbyBotControls,LobbyReadinessNotice} from './LobbyActions';
 import {ConfirmButton} from '../ui/CommonDialogs';
 import {ConnectionStatus} from "./ConnectionStatus";
 import {isConnectionNotice} from "./connectionStatusModel";
@@ -22,7 +22,7 @@ export default function PrivateRooms() {
   const {room,memberId,connected,busy,error,publicRooms,retry:retryConnection,request:send}=net;
   const {game:limits,name,setName,code,setCode,visibility,setVisibility,codeLength,invitePath}=useLobbyEntry('abyss-relay');
   const [difficulty,setDifficulty]=useState<Difficulty>('normal');
-  const {self:me,isHost:host,canStart}=lobbyPolicyFor((room?.members??[]).map(m=>({...m,bot:m.isBot})),room?.hostId,memberId,limits.minPlayers,limits.maxPlayers);
+  const {self:me,isHost:host,canStart,enough,withinCapacity,ready}=lobbyPolicyFor((room?.members??[]).map(m=>({...m,bot:m.isBot})),room?.hostId,memberId,limits.minPlayers,limits.maxPlayers);
   const disabled=busy||!connected;
 
   function gameAction(action: GameAction, duration?: number) {
@@ -38,6 +38,7 @@ export default function PrivateRooms() {
    actions:<>{host&&m.isBot&&!room.state&&<button disabled={disabled} onClick={()=>void send("remove",{code:room.code,id:m.id})}>Remove</button>}{host&&!m.isBot&&m.id!==memberId&&!room.state&&<ConfirmButton className="bgh-kick-button" disabled={disabled} title={`Kick ${m.name}?`} description="This player will be removed from the room." confirmLabel="Kick" onConfirm={()=>void send("remove",{code:room.code,id:m.id})}>Kick</ConfirmButton>}</>,
  }))}>
     {<> <LobbyReadyLeave host={host} self={me} disabled={disabled} onReady={ready=>void send('ready',{code:room.code,ready})} onLeave={()=>void send('leave',{code:room.code})}/>{host&&<><LobbyBotControls levels={['easy','normal','hard','expert'] as const} level={difficulty} onLevel={setDifficulty} label={l=>l==='expert'?'Expert (assisted dice)':l[0].toUpperCase()+l.slice(1)} disabled={disabled} full={room.members.length>=limits.maxPlayers} onAdd={()=>void send('bot',{code:room.code,level:difficulty})}/><LobbyStartButton host={host} canStart={canStart} disabled={disabled} onStart={()=>void send('start',{code:room.code})}/></>}</>}
+    <LobbyReadinessNotice host={host} connected={connected} busy={busy} enough={enough} withinCapacity={withinCapacity} ready={ready} minSeats={limits.minPlayers}/>
     </WaitingRoom>}
   </OnlineLobbyFrame>;
 }

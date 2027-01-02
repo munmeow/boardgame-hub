@@ -36,11 +36,12 @@ export function PublicRoomDirectory({directory}:{directory:Directory}){
     const game=GAMES.find(g=>g.id===room.gameId)!;
     const route=directoryRoomRoute(room);
     const config=getOnlineConfig(room.gameId);
+    const reconnect=savedRoomCode(room.gameId)===room.code;
     return <article className="bgh-directory-room" key={room.gameId+':'+room.code}>
      <span className="bgh-directory-icon" style={{color:config?.directoryTone}} aria-hidden="true">{config?.directoryIcon??'◇'}</span>
      <div className="bgh-directory-info"><strong>{room.name||game.name}</strong><span className="bgh-directory-code">{room.name?game.name+' · ':''}{room.code}</span></div>
      <div className="bgh-directory-occupancy"><span>{room.seats}/{room.maxSeats} players</span><div className="bgh-directory-seats" aria-hidden="true">{Array.from({length:room.maxSeats},(_,i)=><i key={i} data-filled={i<room.seats}/>)}</div></div>
-     <a className="bgh-directory-join" href={route} onClick={event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){const saved=savedRoomCode(room.gameId);if(saved&&saved!==room.code){event.preventDefault();setJoinNotice('You have a saved room in '+game.name+'. Reconnect and leave that room before joining another.');return;}rememberPublicRoomJoin(room.gameId,route,room.code);}}}>Join room</a>
+     <a className="bgh-directory-join" href={route} onClick={event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){const saved=savedRoomCode(room.gameId);if(saved&&saved!==room.code){event.preventDefault();setJoinNotice('You have a saved room in '+game.name+'. Reconnect and leave that room before joining another.');return;}rememberPublicRoomJoin(room.gameId,route,room.code);}}}>{reconnect?'Reconnect':'Join room'}</a>
     </article>;
    })}</div>}
    {matching.length>6&&<button type="button" className="bgh-directory-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Show fewer rooms':'Show all '+matching.length+' rooms'}</button>}

@@ -1,6 +1,6 @@
 import {RematchControl} from "../../ui/MatchResults";
 import {TURN_SECONDS,lobbyPolicyFor} from '@boardgame-hub/game-core';
-import {LobbyReadyLeave,LobbyStartButton,LobbyBotControls} from '../../online/LobbyActions';
+import {LobbyReadyLeave,LobbyStartButton,LobbyBotControls,LobbyReadinessNotice} from '../../online/LobbyActions';
 import {ConfirmButton} from '../../ui/CommonDialogs';
 import {MatchInfo,TurnNotice,useObservedMatchEvents} from "../../ui/MatchExperience";
 import {splPublicPlayers} from "./splMatchInfo";
@@ -112,7 +112,7 @@ export default function OnlineSPL({toolbarHostRef}:{toolbarHostRef?:(node:HTMLDi
  </main>;}
  const lobbyDisabled=busy||!connected;
  
- const {self:me,isHost:host,canStart}=lobbyPolicyFor(room?.members??[],room?.host,id,limits.minPlayers,limits.maxPlayers);
+ const {self:me,isHost:host,canStart,enough,withinCapacity,ready}=lobbyPolicyFor(room?.members??[],room?.host,id,limits.minPlayers,limits.maxPlayers);
  return <OnlineLobbyFrame gameName={limits.name} themeClass="spl-online" status={<ConnectionStatus connected={connected} restoring={!!room||!!net.savedSessionCode} busy={busy} error={error} onRetry={retryConnection}/>} error={isConnectionNotice(error)?undefined:error}>
    {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={codeLength} maxSeats={limits.maxPlayers} connected={connected} disabled={lobbyDisabled||!!net.savedSessionCode} rooms={publicRooms} turnOptions={TURN_SECONDS} onCreate={turnSeconds=>send('create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>send('join',{code:roomCode,name:name.trim()})} extra={<>{net.savedSessionCode&&<ConfirmButton title="Clear saved session?" description="You will forget this room's saved seat and cannot reconnect using this session." confirmLabel="Clear session" onConfirm={net.forgetSavedSession}>Clear saved session</ConfirmButton>}</>}/>:<WaitingRoom code={room.code} roomName={room.roomName} settingsDisabled={lobbyDisabled} onSettings={host?settings=>send('settings',settings):undefined} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={invitePath(room.code)} maxSeats={limits.maxPlayers} hideEmptyNotice players={room.members.map(m=>({
    id:m.id,name:m.name,isHost:m.id===room.host,isBot:m.bot,self:m.id===id,connected:m.connected,ready:m.ready||m.id===room.host,
@@ -120,7 +120,8 @@ export default function OnlineSPL({toolbarHostRef}:{toolbarHostRef?:(node:HTMLDi
    actions:host&&m.id!==id&&!game&&<>{m.bot?<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>send("remove",{id:m.id})}>Remove</button>:<ConfirmButton className="bgh-kick-button" disabled={lobbyDisabled} title={"Kick "+m.name+"?"} description="This player will be removed from the room." confirmLabel="Kick" onConfirm={()=>send("remove",{id:m.id})}>Kick</ConfirmButton>}</>,
  }))}>
      {game?<p>Synchronizing your seat…</p>:<><LobbyReadyLeave host={host} self={me} disabled={lobbyDisabled} onReady={ready=>send('ready',{ready})} onLeave={()=>send('leave')}/>
-     {host&&<><LobbyBotControls levels={BOT_LEVELS} level={level} onLevel={setLevel} disabled={lobbyDisabled} full={room.members.length>=limits.maxPlayers} onAdd={()=>send('bot',{level})}/><LobbyStartButton host={host} canStart={canStart} disabled={lobbyDisabled} onStart={()=>send('start')}/></>}</>}
+     {host&&<><LobbyBotControls levels={BOT_LEVELS} level={level} onLevel={setLevel} disabled={lobbyDisabled} full={room.members.length>=limits.maxPlayers} onAdd={()=>send('bot',{level})}/><LobbyStartButton host={host} canStart={canStart} disabled={lobbyDisabled} onStart={()=>send('start')}/></>}<LobbyReadinessNotice host={host} connected={connected} busy={busy} enough={enough} withinCapacity={withinCapacity} ready={ready} minSeats={limits.minPlayers}/>
+   </>}
    </WaitingRoom>}
  </OnlineLobbyFrame>;
 }

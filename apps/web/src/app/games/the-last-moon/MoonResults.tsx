@@ -21,7 +21,7 @@ export function MoonResults({room,g,c,locale,online=false}:{room:MoonRoom;g:Moon
   const role=g.finalRoles?.[i];
   return !role?[]:role==='werewolf'||role==='minion'?[t('Phe Ma sói','Werewolf team')]:role==='tanner'?[t('Thợ thuộc da','Tanner')]:[t('Phe Dân làng','Village team')];
  })));
- const canRematch=canUseHostMatchAction({hostId:room.host,selfId:room.self,connected:c.connected,busy:c.busy,paused:room.paused});
+ const replayState={hostId:room.host,selfId:room.self,connected:c.connected,busy:c.busy,paused:room.paused};
  useEffect(()=>{const node=dialog.current;if(node&&!node.open)node.showModal();},[]);
  if(g.phase!=='finished')return null;
  return <><button ref={openButton} type="button" className="tlm-result-open" onClick={()=>{if(!dialog.current?.open)dialog.current?.showModal();}}>{t('Xem kết quả','View results')}</button>
@@ -29,7 +29,7 @@ export function MoonResults({room,g,c,locale,online=false}:{room:MoonRoom;g:Moon
  <MatchResults className="tlm-results">
  <header className="bgh-result-heading tlm-result-heading"><span className="tlm-result-emblem" aria-hidden="true">{winners.length?'✦':'☾'}</span><h2 id="tlm-results-title">{winners.length?t('Người chiến thắng','Winners'):t('Không có người thắng','No winner')}</h2>{online&&winningTeams.length>0&&<strong className="moon-winning-teams">{winningTeams.join(' · ')}</strong>}{winners.length>0&&<p>{winners.map(p=>p.name).join(' · ')}</p>}</header>
  <ul className="tlm-result-list">{g.players.map((p,i)=><li key={p.id} data-winner={isWinner(g,i)}><span><strong>{p.name}</strong><small>{roleName(g.finalRoles?.[i],vi)}</small></span><span className="tlm-outcome" data-winner={isWinner(g,i)}>{isWinner(g,i)?t('Thắng','Winner'):t('Không thắng','Not a winner')}</span></li>)}</ul>
- <footer className="tlm-result-footer">{room.host===room.self?<ResultsActions className="tlm-result-actions" language={locale} onViewBoard={()=>dialog.current?.close()} onPlayAgain={()=>c.request('rematch')} replayDisabled={!canRematch}/>:<button type="button" onClick={()=>dialog.current?.close()}>{t('Xem bàn chơi','View board')}</button>}
+ <footer className="tlm-result-footer">{room.host===room.self?<ResultsActions className="tlm-result-actions" language={locale} onViewBoard={()=>dialog.current?.close()} onPlayAgain={()=>c.request('rematch')} replayState={replayState} replayDisabled={!canUseHostMatchAction(replayState)}/>:<button type="button" onClick={()=>dialog.current?.close()}>{t('Xem bàn chơi','View board')}</button>}
  <button type="button" disabled={!c.connected||c.busy} onClick={()=>c.request('leave')}>{t('Rời phòng','Leave room')}</button></footer>
  {online&&room.host!==room.self&&<p className="moon-result-wait">{t('Chủ phòng có thể mở ván chơi mới.','The host can start a new match.')}</p>}
  {c.error&&<p role="status">{online?moonErrorText(c.error,locale):c.error}</p>}

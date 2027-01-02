@@ -52,3 +52,5 @@
 :where(.bgh-results-overlay){box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
 :where(.bgh-results-overlay>section){box-sizing:border-box;min-width:0;max-width:100%;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
 :where(.bgh-resource-return-head){flex-wrap:wrap}
+
+.bgh-result-action-group{flex-wrap:wrap}.bgh-match-action-hint{flex:0 0 100%;grid-column:1/-1;margin:0;color:var(--bgh-text-muted,inherit);font-size:var(--bgh-text-13);white-space:normal;overflow-wrap:anywhere}

@@ -114,3 +114,5 @@
  .bgh-room-card .bgh-room-settings-form{grid-template-columns:minmax(0,1fr)}
  .bgh-room-settings-actions>button{flex:1}
 }
+
+.bgh-lobby-readiness{color:var(--bgh-text-muted);font-size:var(--bgh-text-13);overflow-wrap:anywhere}

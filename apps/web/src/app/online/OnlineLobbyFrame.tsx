@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {useLobbyEntry} from './lobbyEntry';
 import {RoomEntry,type PublicRoom} from './RoomEntry';
 import {WaitingRoom} from './WaitingRoom';
-import {LobbyBotControls,LobbyReadyLeave,LobbyStartButton} from './LobbyActions';
+import {LobbyBotControls,LobbyReadyLeave,LobbyStartButton,LobbyReadinessNotice} from './LobbyActions';
 import {RoomNotice} from '../ui/CommonDialogs';
 import type {ReactNode} from "react";
 import "./rooms.css";
@@ -46,7 +46,7 @@ export function SeatLobbyContent<L extends string>({gameId,net,levels,defaultLev
  const entry=useLobbyEntry(gameId),limits=entry.game;
  const [level,setLevel]=useState<L>(defaultLevel);
  const {room,connected,busy,request,publicRooms}=net,disabled=busy||!connected,vi=language==='vi';
- const {self:me,isHost:host,canStart}=lobbyPolicyFor(room?.members??[],room?.host,room?.members[room.seat]?.id,limits.minPlayers,limits.maxPlayers);
+ const {self:me,isHost:host,canStart,enough,withinCapacity,ready}=lobbyPolicyFor(room?.members??[],room?.host,room?.members[room.seat]?.id,limits.minPlayers,limits.maxPlayers);
  const levelName=(value:L)=>label?.(value)??value[0].toUpperCase()+value.slice(1);
  if(!room)return <RoomEntry language={language} name={entry.name} onName={entry.setName} code={entry.code} onCode={entry.setCode} visibility={entry.visibility} onVisibility={entry.setVisibility} codeLength={entry.codeLength} maxSeats={limits.maxPlayers} connected={connected} disabled={disabled} rooms={publicRooms} turnOptions={TURN_SECONDS} onCreate={turnSeconds=>request('create',{name:entry.name.trim(),visibility:entry.visibility,turnSeconds})} onJoin={code=>request('join',{code,name:entry.name.trim()})}/>;
  return <WaitingRoom language={language} hideEmptyNotice={hideEmptyNotice} code={room.code} roomName={room.roomName} settingsDisabled={disabled} onSettings={host?settings=>request('settings',settings):undefined} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={entry.invitePath(room.code)} maxSeats={limits.maxPlayers} players={room.members.map(m=>{
@@ -57,5 +57,6 @@ export function SeatLobbyContent<L extends string>({gameId,net,levels,defaultLev
  })}>
   <LobbyReadyLeave host={host} self={me} disabled={disabled} language={language} onReady={ready=>request('ready',{ready})} onLeave={()=>request('leave')}/>
   {host&&<><LobbyBotControls levels={levels} level={level} onLevel={setLevel} onAdd={()=>request('bot',{level})} disabled={disabled} full={room.members.length>=limits.maxPlayers} language={language} hint={hint?.(level)} label={label}/><LobbyStartButton host={host} canStart={canStart} disabled={disabled} language={language} onStart={()=>request('start')}/></>}
+ <LobbyReadinessNotice host={host} connected={connected} busy={busy} enough={enough} withinCapacity={withinCapacity} ready={ready} minSeats={limits.minPlayers} language={language}/>
  </WaitingRoom>;
 }
