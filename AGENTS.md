@@ -4,7 +4,7 @@
 Before UI work read README.md, docs/standards/README.md, docs/standards/02-design-system.md, docs/standards/06-shared-components.md, docs/framework-feature-audit.md and docs/new-game-playbook.md. Read the affected game's GDD and existing source exports/call sites. Follow Framework V5 and the approved scope.
 
 ## UI/UX skill routing
-Use the following upstream Agent Skills when available. Install project-locally with the Skills CLI from the repository root; inspect upstream instructions and dependencies before installation, select only the intended skills, and record resolved versions. Do not claim a skill was loaded if unavailable.
+Use ChatGPT Markdown compatibility mode by default. Read [.agents/WORKFLOW.md](.agents/WORKFLOW.md) and [.agents/SKILL-REGISTRY.md](.agents/SKILL-REGISTRY.md) before selecting skills. Fetch relevant local Markdown explicitly via GitHub. No Codex, Skills CLI, Python, hooks or external binaries required. Do not claim a skill was loaded if unavailable.
 
 | Skill | Ownership | Upstream |
 |---|---|---|
@@ -24,5 +24,5 @@ Use the following upstream Agent Skills when available. Install project-locally 
 ### Conflict resolution and scope
 Approved user requirements and game rules > project standards and shared contracts > assigned skill guidance > agent preferences. Preserve existing accessibility behavior; no separate accessibility redesign initiative unless requested. Keep EN/VI, game-specific themes and responsive board layouts. Never force identical board geometry across games. Do not add duplicate controls, dialogs, resume features, room state, timers or result systems. Every visible control must have a clear purpose and real action. Preserve engine, online protocol, hidden information, persistence and routes. Extend canonical shared APIs compatibly rather than forking. Do not change unrelated games or deploy merely because a skill recommends it. Follow the current approved release scope.
 
-### Installation status
-This file registers the four upstream sources and their responsibilities; it does not itself install their SKILL.md files. Verify upstream availability and exact skill names before running installation. Keep installed skill sources project-local and review their diffs before committing; never execute unreviewed upstream scripts or expose secrets.
+### ChatGPT compatibility status
+All six upstream skill entry documents are stored in .agents/skills/. UI/UX Pro Max and Impeccable are intentionally static-reference subsets, not complete upstream runtime installations. Follow the registry's reading routes and project constraints over upstream execution instructions. Vercel standalone license file was not located. Automatic discovery is not assumed. For new ChatGPT conversations use [.agents/CHATGPT-PROJECT-INSTRUCTIONS.md](.agents/CHATGPT-PROJECT-INSTRUCTIONS.md) as the Project bootstrap. Runtime execution and automatic loading are not verified.
