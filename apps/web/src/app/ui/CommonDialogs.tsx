@@ -1,6 +1,7 @@
 import {useId,useState,type ReactNode} from 'react';
 import {useControlledDialog} from './useControlledDialog';
 import {matchCopy} from './matchCopy';
+import {sharedRoomErrorText} from '../online/roomErrorText';
 import './common-dialogs.css';
 
 type DialogProps={open:boolean;title:string;onClose:()=>void;children:ReactNode;language?:'en'|'vi'};
@@ -21,6 +22,7 @@ export function ConfirmButton({children,title,description,confirmLabel,language,
  return <><button type="button" className={className} disabled={disabled} aria-haspopup="dialog" onClick={()=>setOpen(true)}>{children}</button><ConfirmDialog open={open} title={title} description={description} confirmLabel={confirmLabel} language={language} disabled={disabled} onCancel={()=>setOpen(false)} onConfirm={onConfirm}/></>;
 }
 /** Success feedback stays non-blocking; errors remain visible until resolved. */
-export function RoomNotice({children,tone='error'}:{children:ReactNode;tone?:'error'|'success'|'info'}){
- return <div className="bgh-room-notice" data-tone={tone} role={tone==='error'?'alert':'status'}>{children}</div>;
+export function RoomNotice({children,tone='error',language='en'}:{children:ReactNode;tone?:'error'|'success'|'info';language?:'en'|'vi'}){
+ const content=tone==='error'&&typeof children==='string'?sharedRoomErrorText(children,language)??children:children;
+ return <div className="bgh-room-notice" data-tone={tone} role={tone==='error'?'alert':'status'}>{content}</div>;
 }

@@ -2,6 +2,7 @@ import {useEffect,useId,useRef,useState,type ReactNode} from "react";
 import {useMatchPreferences,setMatchPreferences} from "../experience/preferences";
 import {playGameSound,setGameSoundEnabled} from "../gameSound";
 import FullscreenButton from "../FullscreenButton";
+import {pageTitle,shouldFlagTurn} from "../experience/pageTitle";
 import {matchCopy,type MatchLanguage} from "./matchCopy";
 import {useControlledDialog} from "./useControlledDialog";
 import "./match-experience.css";
@@ -11,9 +12,9 @@ export type PublicMatchEvent={id:string|number;player?:string;text:string};
 type Language=MatchLanguage;
 
 /** The fixed SPL table covers the hub header; these controls share its single audio listener. */
-export function InTableSettings({online=false,language="en"}:{online?:boolean;language?:Language}){
+export function InTableSettings({online=false,language="en",rules}:{online?:boolean;language?:Language;rules?:ReactNode}){
  const {sound}=useMatchPreferences();
- return <div className="bgh-inline-match-tools"><button type="button" aria-pressed={sound} onClick={()=>setGameSoundEnabled(!sound)}>{sound?matchCopy(language).soundOn:matchCopy(language).soundOff}</button><MatchSettings online={online} language={language}/><FullscreenButton/></div>;
+ return <div className="bgh-inline-match-tools">{rules}<button type="button" aria-pressed={sound} onClick={()=>setGameSoundEnabled(!sound)}>{sound?matchCopy(language).soundOn:matchCopy(language).soundOff}</button><MatchSettings online={online} language={language}/><FullscreenButton/></div>;
 }
 
 export function MatchSettings({online=false,language="en"}:{online?:boolean;language?:Language}){
@@ -66,6 +67,14 @@ export function MatchActivityLog({events,language="en"}:{events:PublicMatchEvent
 
 export function TurnNotice({turnKey,eligible,name,language="en",online=false,durationMs=1700}:{turnKey:string|null;eligible:boolean;name?:string;language?:Language;online?:boolean;durationMs?:number}){
  const preferences=useMatchPreferences(),last=useRef<string|null>(null),[visible,setVisible]=useState(false);
+ const attentionOwner=useRef(Symbol("turn-notice"));
+ useEffect(()=>{
+  if(!online||!eligible||!turnKey||!preferences.notifications)return;
+  const owner=attentionOwner.current;
+  const sync=()=>pageTitle.setAttention(owner,shouldFlagTurn({online,eligible,turnKey,enabled:preferences.notifications,hidden:document.hidden})?matchCopy(language).yourTurn:null);
+  sync();document.addEventListener("visibilitychange",sync);
+  return()=>{document.removeEventListener("visibilitychange",sync);pageTitle.setAttention(owner,null);};
+ },[online,eligible,turnKey,preferences.notifications,language]);
  useEffect(()=>{
   if(!turnKey){last.current=null;setVisible(false);return}
   if(!eligible){setVisible(false);return}

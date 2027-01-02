@@ -7,6 +7,9 @@ import {RematchControl,ResultsActions} from "./MatchResults";
 import {isDialogBackdrop} from "./useControlledDialog";
 import {sharedRoomErrorText} from "../online/roomErrorText";
 import {normalizeMatchPreferences} from "../experience/preferences";
+import {createPageTitleController,shouldFlagTurn} from "../experience/pageTitle";
+import {GuideTrigger,guideDialogId} from "./GuideTrigger";
+import {RoomNotice} from "./CommonDialogs";
 const host={hostId:"a",selfId:"a",connected:true};
 describe("shared match framework",()=>{
  it("guards host controls independently of game rules",()=>{
@@ -37,6 +40,36 @@ describe("shared match framework",()=>{
   expect(sharedRoomErrorText("Host only","en")).toContain("host");
   expect(sharedRoomErrorText("unknown","en")).toBeUndefined();
   expect(sharedRoomErrorText("toString","vi")).toBeUndefined();
+ });
+ it("reuses compact and library rule entry points without a duplicate dialog ID",()=>{
+  const original=guideDialogId("gemstone-how-to-play"),toolbar=guideDialogId(original,true);
+  expect(original).toBe("gemstone-how-to-play");
+  expect(render(h(GuideTrigger,{dialogId:toolbar,toolbar:true,onOpen:vi.fn()}))).toContain(">Rules</button>");
+  expect(render(h(GuideTrigger,{dialogId:original,onOpen:vi.fn()}))).toContain(">How to play</button>");
+  expect(toolbar).not.toBe(original);
+ });
+ it("uses a single tab-title owner and clears only the departing turn notice",()=>{
+  const write=vi.fn(),title=createPageTitleController(write),a=Symbol(),b=Symbol();
+  title.setBase("Abyss Relay | Boardgame Hub");
+  title.setAttention(a,"Your turn");
+  expect(write).toHaveBeenLastCalledWith("● Your turn · Abyss Relay | Boardgame Hub");
+  title.setAttention(b,"Your turn");
+  title.setAttention(a,null);
+  expect(write).toHaveBeenLastCalledWith("● Your turn · Abyss Relay | Boardgame Hub");
+  title.setAttention(b,null);
+  title.setBase("Boardgame Hub");
+  expect(write).toHaveBeenLastCalledWith("Boardgame Hub");
+ });
+ it("flags only hidden online tabs with an eligible active turn and notifications enabled",()=>{
+  const turn={online:true,eligible:true,turnKey:"turn-1",enabled:true,hidden:true};
+  expect(shouldFlagTurn(turn)).toBe(true);
+  for(const patch of [{online:false},{eligible:false},{turnKey:null},{enabled:false},{hidden:false}])
+   expect(shouldFlagTurn({...turn,...patch})).toBe(false);
+ });
+ it("extends the existing notice with helpful shared errors without rewriting info notices",()=>{
+  expect(render(h(RoomNotice,{language:"vi",children:"Old match"}))).toContain("Ván hoặc trạng thái đã thay đổi");
+  expect(render(h(RoomNotice,{tone:"info",children:"Old match"}))).toContain("Old match");
+  expect(render(h(RoomNotice,{children:"Game-specific error"}))).toContain("Game-specific error");
  });
  it("sanitizes volume, motion and invalid stored values",()=>{
   expect(normalizeMatchPreferences({sound:true,volume:200,motionSpeed:3,notifications:false})).toEqual({sound:true,volume:100,motionSpeed:1,notifications:false});

@@ -30,7 +30,7 @@ export function OnlineLobbyFrame({gameName,themeClass,language="en",status,actio
    </div>{actions&&<div className="bgh-room-heading-actions">{actions}</div>}</div>
    {status}
   </header>
-  {error&&<RoomNotice>{error}</RoomNotice>}
+  {error&&<RoomNotice language={language}>{error}</RoomNotice>}
   {children}
  </main>;
 }

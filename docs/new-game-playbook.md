@@ -336,3 +336,7 @@ Tất cả sáu game Online dùng PersistentSeatRooms và registerSeatSocket. Ga
 
 ### V5.2.6 — runtime and layout standard
 Use `createRoomBotJobs` and its `timers` owner for turn-based scheduling, `cancelRoom` on expiry, and `close` for store teardown. Supply authoritative game-specific deadline and current-state checks, never a second timer map; retain distinct phase-driven scheduling when justified (e.g. Last Moon). Use the existing lobby/match primitives and game-specific responsive board CSS: do not force identical breakpoints/layouts or introduce an accessibility redesign as an independent phase. Future shared experience features extend existing owners; no duplicate controls or state containers.
+
+
+### V5.3.1 — in-match experience
+Register a guide with `GameQuickStart` and reuse the same content from library and toolbar. Keep native rule dialog inside the existing tool placement (fixed table may use InTableSettings). Integrate `TurnNotice` with authoritative own-seat eligibility; hidden-tab attention follows the same notification preference and does not expose secret role/player names. Extend `sharedRoomErrorText` and existing notice/status instead of adding a duplicate alert system. MatchResults/engine remain authoritative for recap; preserve each game's board layout and breakpoints.

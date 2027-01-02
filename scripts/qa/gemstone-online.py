@@ -49,6 +49,7 @@ with sync_playwright() as p:
     expect(b.locator(".ad-self .ad-player-details")).to_be_visible()
     expect(b.locator(".ad-self .ad-token-count")).to_have_text("3 / 10 tokens (incl. Gold)")
     expect(b.get_by_role("button",name="How to play",exact=True)).to_have_count(0)
+    expect(b.get_by_role("button",name="Rules",exact=True)).to_be_visible()
     b.on("dialog",lambda dialog: dialog.accept())
     b.get_by_role("button",name="Leave room").click()
     expect(a.get_by_text("Normal Bot takeover",exact=False)).to_be_visible()

@@ -55,6 +55,13 @@ for(const file of timerConsumers){
  assert.ok(!/\b(?:setTimeout|clearTimeout)\s*\(/.test(source),file+': use shared room timers instead of direct timer creation');
 }
 assert.ok(read('apps/server/src/bots/room-bot-jobs.mjs').includes('createRoomTimers('),'Room jobs must own shared timer domain');
+// Shared guide content is reused in library and match; TurnNotice owns attention.
+const guideApp=read('apps/web/src/app/App.tsx');
+const matchExperience=read('apps/web/src/app/ui/MatchExperience.tsx');
+assert.ok(guideApp.includes('GameQuickStart'),'Library and selectable game toolbar must reuse the guide owner');
+for(const file of ['SaltPepperLime','OnlineSPL'])assert.ok(read('apps/web/src/app/games/salt-pepper-lime/'+file+'.tsx').includes('rules={<GameQuickStart'),'Fixed table must mount the same guide through its existing tools');
+assert.ok(!/function\s+(QuickStart|SPLQuickStart|RailQuickStart)\s*\(/.test(guideApp),'Do not copy guide implementations back into App');
+assert.ok(guideApp.includes('pageTitle.setBase')&&matchExperience.includes('pageTitle.setAttention'),'Page title and turn attention must share one owner');
 // Existing compatibility imports must never turn into a second engine implementation.
 for(const [folder,pkg,modules] of [
  ['deep-sea-adventure','abyss-relay',['bot/bot','bot/simulation','engine/actions','engine/movement','engine/oxygen','engine/round','engine/scoring','engine/setup','engine/state','engine/treasure','engine/turn','rules/constants','types/index']],

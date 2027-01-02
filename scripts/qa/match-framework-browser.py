@@ -49,6 +49,16 @@ with sync_playwright() as p:
                 for page in pages:
                     expect(page.locator(".bgh-room-waiting")).to_have_count(0, timeout=20000)
                     expect(page.locator(board)).to_be_visible(timeout=20000)
+                # Open the original guide from the in-match toolbar, never a second rule implementation.
+                rules = host.get_by_role("button", name="Rules", exact=True)
+                expect(rules).to_have_count(1)
+                expect(rules).to_be_visible(timeout=15000)
+                rules.click()
+                guide = host.locator("dialog.bgh-rules[open]")
+                expect(guide).to_be_visible()
+                host.keyboard.press("Escape")
+                expect(guide).to_have_count(0)
+                expect(host.locator(board)).to_be_visible()
                 # Inspect shared native dialogs in a match with established public info/log.
                 if game in ("abyss", "gemstone"):
                     trigger = host.locator(".bgh-match-info-trigger").first

@@ -78,3 +78,7 @@ D04: retire both wire compatibility flags: one namespace/event/ACK/payload contr
 
 ## V5.2.6 implementation (2027-01-02)
 D08: `room-timers.mjs` owns keyed timer identity, scheduling replacement, cancellation, prune and shutdown. Existing `createRoomBotJobs` manages both delayed work and pending pool tickets with a single room cleanup API; five seated games share this owner. Abyss still has a distinct takeover clock using the same primitive. Last Moon keeps its phase/AI sweep; no forced common turn policy. Tests guard stale callbacks and room deletion. No new duplicate clocks or gameplay rules. Responsive and accessibility feature redesigns are excluded from the approved roadmap; retain individual board layouts and only fix concrete defects.
+
+
+## V5.3.1 implementation (2027-01-02)
+New experience capability: `GameQuickStart` moves and reuses existing library guides for in-match Rules; GuideTrigger is the shared entry presentation, not an alternate rule source. Existing global toolbar plus SPL InTableSettings are the only mount points. TurnNotice remains the only turn eligibility/sound/toast owner; pageTitle owns route title plus generic hidden-tab attention with owner-scoped cleanup. Existing RoomNotice/sharedRoomErrorText and SPL status render improved canonical action feedback. No second alert store/transport, no rule copy duplication, no changed board layout or new accessibility project. Existing MatchResults remains owner for future recap.

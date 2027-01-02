@@ -78,3 +78,7 @@ Mọi game dùng `/<protocol>`, `<protocol>:<event>`, `code` cho yêu cầu có 
 
 ### V5.2.6 — timer and bot ownership
 `room-timers.mjs` owns keyed timer creation/replacement/cancel/prune/close; `createRoomBotJobs` owns that timer domain and worker tickets. Games supply due-time and isCurrent/finish policies, never parallel timer maps. Use cancelRoom on expiry, close when store shuts down; Abyss may keep a separate takeover timer domain using the same primitive. Moon's existing phase-driven sweep is distinct and must retain its logic. CSS responsive của bàn chơi vẫn thuộc từng game; chỉ mở rộng các shared component hoặc sửa lỗi hiển thị có bằng chứng, không ép chung breakpoint.
+
+
+### V5.3.1 — shared experience
+`GameQuickStart` là entry point của nội dung hướng dẫn hiện có; dùng `GuideTrigger` cho nút How to play (library) hoặc Rules (toolbar). Không tạo bản luật thứ hai trong trận. Game có bàn fixed che header dùng `InTableSettings` như SPL, không mở thêm thanh công cụ. `TurnNotice` sở hữu nhắc lượt; `pageTitle` sở hữu title và chỉ đánh dấu tab ẩn khi người chơi Online tới lượt, dùng preference hiện có, không hiện tên/vai trò bí mật. `sharedRoomErrorText` và `RoomNotice` mở rộng phản hồi action, không đổi error code, không thêm popup cạnh tranh. Kết quả vẫn dùng MatchResults và dữ liệu engine.
