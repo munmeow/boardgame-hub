@@ -2,6 +2,7 @@ import {MatchInfo,TurnNotice,appendMatchEvent,type PublicMatchEvent} from "../..
 import {abyssPublicPlayers} from "./abyssMatchInfo";
 import {describeActionEntry} from "../../../online/TurnDetails";
 import {presentationDuration} from "../../../experience/preferences";
+import {readLocalSave,writeLocalSave} from "../localSave";
 
 import {
   useState,
@@ -73,19 +74,6 @@ interface DiceDisplay {
   cargoCount: number;
 }
 
-const LOCAL_SAVE_KEY = "bgh-abyss-relay-local-v1";
-type LocalSave = { state: GameState; botLevels: Partial<Record<string, BotDifficulty>>; previousTreasureCounts: Record<string, number> };
-function readLocalSave(): LocalSave | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY) ?? "null") as LocalSave | null;
-    if (!saved || !Array.isArray(saved.state?.players) || !Array.isArray(saved.state?.track) || !saved.botLevels) return null;
-    return saved;
-  } catch { return null; }
-}
-function writeLocalSave(saved: LocalSave | null) {
-  try { if (saved) localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(saved)); else localStorage.removeItem(LOCAL_SAVE_KEY); } catch { /* Storage unavailable */ }
-}
-
 export default function DeepSeaAdventure() {
   const [restored] = useState(readLocalSave);
   const [state, setState] =
@@ -120,7 +108,7 @@ export default function DeepSeaAdventure() {
     useState<Record<string, number>>(restored?.previousTreasureCounts ?? {});
 
   useEffect(() => {
-    writeLocalSave(state ? { state, botLevels, previousTreasureCounts } : null);
+    if(state)writeLocalSave({ state, botLevels, previousTreasureCounts });
   }, [state, botLevels, previousTreasureCounts]);
 
   const {

@@ -171,12 +171,12 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const [lang,setLang]=useState<Language>(loadLanguage);
  const t=labels[lang], LABEL=GEM_LABELS[lang];
  useEffect(()=>{try{localStorage.setItem(LANGUAGE_KEY,lang);}catch{}},[lang]);
- const [local,setState]=useState<State|null>(()=>readLocalMatch());
+ const [local,setState]=useState<State|null>(()=>online?null:readLocalMatch());
  const [count,setCount]=useState(()=>local?.players.length??2);
  const [names,setNames]=useState(()=>Array.from({length:4},(_,i)=>local?.players[i]?.name??""));
  const [levels,setLevels]=useState<(Difficulty|null)[]>(()=>Array.from({length:4},(_,i)=>local?.players[i]?.botLevel??null));
  const levelLabel=(level:Difficulty)=>lang==="vi"?({easy:"Dễ",normal:"Thường",hard:"Khó",expert:"Chuyên gia"} as const)[level]:level[0].toUpperCase()+level.slice(1);
- useEffect(()=>{if(!online)writeLocalMatch(local);},[online,local]);
+ useEffect(()=>{if(!online&&local)writeLocalMatch(local);},[online,local]);
  const [localMatch,setLocalMatch]=useState(0);
  const [showResults,setShowResults]=useState(true);
  const [resultReadyKey,setResultReadyKey]=useState<string|null>(null);

@@ -1,4 +1,5 @@
 import {CATALOG,GUARDIANS,ENERGIES,LIMIT,excessTokens,total,eligible,type State} from "./engine";
+import {readLocalSnapshot,snapshotValue,writeLocalSnapshot} from "../../experience/localSnapshot";
 export const LOCAL_MATCH_KEY="bgh.gemstone.local-match.v1";
 const catalog=new Map(CATALOG.map(c=>[c.id,JSON.stringify(c)]));
 const nobles=new Map(GUARDIANS.map(c=>[c.id,JSON.stringify(c)]));
@@ -40,13 +41,12 @@ export function decodeLocalMatch(raw:string|null):State|null{
   return s;
  }catch{return null;}
 }
+export function inspectLocalMatch(storage?:Pick<Storage,"getItem">){
+ return readLocalSnapshot(LOCAL_MATCH_KEY,decodeLocalMatch,storage);
+}
 export function readLocalMatch(storage?:Pick<Storage,"getItem">):State|null{
- try{return decodeLocalMatch((storage??window.localStorage).getItem(LOCAL_MATCH_KEY));}catch{return null;}
+ return snapshotValue(inspectLocalMatch(storage));
 }
 export function writeLocalMatch(state:State|null,storage?:Pick<Storage,"setItem"|"removeItem">):void{
- try{
-  const target=storage??window.localStorage;
-  if(state)target.setItem(LOCAL_MATCH_KEY,JSON.stringify({version:1,state}));
-  else target.removeItem(LOCAL_MATCH_KEY);
- }catch{/* Storage may be blocked or full; the current match still works. */}
+ writeLocalSnapshot(LOCAL_MATCH_KEY,state?{version:1,state}:null,storage);
 }

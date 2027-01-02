@@ -13,20 +13,11 @@ import './challenge-sequence.css';
 import { DealCard, dealCount } from './Dealing';
 import { CardMotion, planFlights, type Flight } from './CardMotion';
 import './card-motion.css';
-import { ExperienceSettings, readSettings, writeSettings, recordStats, playCue, type MatchStats } from './Experience';
+import { ExperienceSettings, readSettings, writeSettings, recordStats, playCue } from './Experience';
 import './experience.css';
 
-type Save = { game: GameState; mode: 'bots'; acknowledgedReveal?: number; beforeChallenge?: GameState; botLevels?: Record<string,BotLevel>; stats?: MatchStats };
-const STORAGE = 'bgh-salt-pepper-lime-v1';
+import {restore,persist,type Save} from "./localSave";
 const labelBot = (l: BotLevel) => l[0].toUpperCase()+l.slice(1);
-function restore(): Save | null {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORAGE) ?? 'null') as Save | null;
-    if(s) delete (s as Save & {log?:string[]}).log;
-    return s?.game.schema === 1 && Array.isArray(s.game.players) && Array.isArray(s.game.deck) && s.mode === 'bots' ? s : null;
-  } catch { return null; }
-}
-function persist(s: Save | null) { try { if(s) localStorage.setItem(STORAGE, JSON.stringify(s)); else localStorage.removeItem(STORAGE); } catch { /* unavailable */ } }
 export default function SaltPepperLime({toolbarHostRef}:{toolbarHostRef?:(node:HTMLDivElement|null)=>void}={}) {
   const [save,setSave] = useState<Save|null>(restore);
   const [count,setCount] = useState(3);

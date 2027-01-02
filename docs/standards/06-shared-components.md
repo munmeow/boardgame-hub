@@ -126,3 +126,9 @@ Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both 
 - A disabled match action uses `matchActionUnavailableReason` from the same `MatchActionState` used for the host guard and `matchCopy` for EN/VI. Pass `replayState` to ResultsActions instead of only a boolean where the state is available. For game-owned intermediate results (Abyss next dive), translate contextual waiting/blocked reasons without changing authorization, timing or progression. View board or local result reveal remains independent of the host guard.
 - Paused directory data must be explicitly labelled as last update; no new polling/store. Preserve real reconnect links, guest readiness, existing locale preferences and game-specific guidance.
 - V5.4 code closure, CI status, Production status and QA acceptance are separate. See [UX audit](../framework-v54-ux-audit.md#v546-closure-and-handoff) and [current roadmap](../framework-v5.md).
+
+### V5.5.2 — Local snapshot I/O (existing supported modes only)
+
+- `experience/localSnapshot.ts`: `readLocalSnapshot` returns restored/missing/invalid/unavailable; `snapshotValue` adapts existing nullable call sites; `writeLocalSnapshot` safely writes one committed snapshot or explicitly clears it. Never clear on a failed read. UI status/notice policy is separate.
+- Abyss and SPL own their `localSave.ts` validators, Gemstone retains its `localMatch.ts` versioned codec. Existing keys, committed-before-presentation boundaries, optional legacy data and latest finished-state policy remain unchanged. No automatic serialization of UI selection, event animation, or storing a separate archive.
+- Rail and Mosaic have existing statistics only; Moon is intentionally in-memory. Do not extend Local recovery or reuse online ResumeRooms without approved scope. See [Local recovery audit](../framework-v55-local-recovery-audit.md).
