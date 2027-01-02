@@ -6,6 +6,7 @@ const integer = value => Number.isSafeInteger(value) && value >= 0;
 const name = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 24 && !/[\x00-\x1f\x7f]/.test(value);
 export function validRequest(event, d) {
   if (!object(d)) return false;
+  if(event!=='spl:create'&&event!=='spl:list'&&!hex(d.code,8))return false;
   switch (event) {
     case 'spl:create': return name(d.name) && (d.visibility===undefined || ['private','public'].includes(d.visibility)) && (d.turnSeconds===undefined||TURN_SECONDS.includes(d.turnSeconds));
     case 'spl:join': return name(d.name) && hex(d.code, 8);
@@ -14,9 +15,9 @@ export function validRequest(event, d) {
     case 'spl:ready': return typeof d.ready === 'boolean';
     case 'spl:bot': return ['easy','normal','hard','expert'].includes(d.level);
     case 'spl:remove': return hex(d.id, 24);
-    case 'spl:challenge:begin': return integer(d.matchId) && integer(d.version);
-    case 'spl:act': {
-      if (!integer(d.matchId) || !integer(d.version) || !object(d.action)) return false;
+    case 'spl:challenge:begin': return integer(d.match) && integer(d.revision);
+    case 'spl:action': {
+      if (!integer(d.matchId) || !integer(d.revision) || !object(d.action)) return false;
       const a = d.action;
       if (a.type === 'DRAW' || a.type === 'ALLOW') return true;
       if (a.type === 'CHALLENGE') return ['number','flavor'].includes(a.aspect);
@@ -27,7 +28,7 @@ export function validRequest(event, d) {
   }
 }
 export {RequestLimits} from './request-limits.mjs';
-const expected = new Set(['Room limit reached','Room not found','Room is full or started','Enter a name (1–24 characters)','Not a room member','Match started','Unknown player','Match not finished','Not your challenge','Invalid session','Session ended','Host only','Invalid visibility','Invalid room name','Cannot add bot','Waiting for ready players','Wait for current state','Invalid action','Choose challenge type first','Already in room','Old match','Turn expired or old match','Not your action.','Card not in your hand.','Play or draw during your turn.','No challenge pending.','Choose a challenge or allow.']);
+const expected = new Set(['Room limit reached','Room not found','Room is full or started','Enter a name (1–24 characters)','Not a room member','Match started','Unknown player','Match not finished','Not your challenge','Invalid session','Session ended','Host only','Invalid visibility','Invalid room name','Cannot add bot','Waiting for ready players','Wait for current state','Invalid action','Choose challenge type first','Already in room','Leave current room first','Old match','Turn expired or old match','Not your action.','Card not in your hand.','Play or draw during your turn.','No challenge pending.','Choose a challenge or allow.']);
 export function publicError(error) { return error instanceof Error && expected.has(error.message) ? error.message : 'Request failed'; }
 
 

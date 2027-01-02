@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import {normalizeRoom,normalizeRoomReply,roomNamespace,roomEvent,roomPayload,type WireReply} from "./roomProtocol";
+import {normalizeRoom,normalizeRoomReply,roomNamespace,roomEvent,type WireReply,type SnapshotProjection} from "./roomProtocol";
 import { io } from "socket.io-client";
 import { createRoomConnection, idleRoomConnection, type Protocol, type RoomTransport } from "./roomConnection";
 
 export function useRoomConnection<R extends { code: string; revision: number; match: number }>(
   protocol: Protocol, enabled: boolean, serverUrl?: string,
+  options?:{project?:SnapshotProjection<R>;refreshEqualRevision?:boolean},
 ) {
+  const project=options?.project,refreshEqualRevision=options?.refreshEqualRevision;
   const [state, setState] = useState(idleRoomConnection<R>);
   const controller = useRef<ReturnType<typeof createRoomConnection<R>>>(null);
 
@@ -22,7 +24,7 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
     const cancelReconnect=()=>{window.clearTimeout(reconnectTimer);reconnectTimer=undefined;};
     const transport: RoomTransport<R> = {
       broadcast(listener) {
-        const event=roomEvent(protocol,"state"),receive=(raw:unknown)=>{const next=normalizeRoom<R>(protocol,raw);if(next)listener(next);};
+        const event=roomEvent(protocol,"state"),receive=(raw:unknown)=>{const next=normalizeRoom<R>(raw,project);if(next)listener(next);};
         socket.on(event,receive);
         return () => {socket.off(event,receive);};
       },
@@ -48,9 +50,9 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
         return () => { socket.off("connect_error", listener); };
       },
       send(event,data,reply) {
-        socket.timeout(8000).emit(roomEvent(protocol,event),roomPayload(protocol,event,data),(error:Error|null,result?:WireReply)=>{
+        socket.timeout(8000).emit(roomEvent(protocol,event),data,(error:Error|null,result?:WireReply)=>{
           if(error||!result){reply(error??new Error("Missing acknowledgement"));return;}
-          reply(null,normalizeRoomReply<R>(protocol,result));
+          reply(null,normalizeRoomReply<R>(result,project));
         });
       },
       start() { socket.connect(); },
@@ -59,7 +61,7 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
     };
     let storage: Storage | undefined;
     try { storage = window.sessionStorage; } catch { /* Storage can be disabled. */ }
-    const connection = createRoomConnection({ protocol, transport, storage, render: setState });
+    const connection = createRoomConnection({ protocol, transport, storage, render: setState,refreshEqualRevision });
     controller.current = connection;
     const timer = window.setInterval(connection.refresh, 5000);
     const refreshVisible = () => { if (protocol === 'the-last-moon' && !document.hidden) connection.refresh(); };
@@ -71,7 +73,7 @@ export function useRoomConnection<R extends { code: string; revision: number; ma
       controller.current = null;
       connection.dispose();
     };
-  }, [protocol, enabled, serverUrl]);
+  }, [protocol, enabled, serverUrl,project,refreshEqualRevision]);
 
   return { ...(enabled ? state : idleRoomConnection<R>()), retry: () => controller.current?.retry(), forgetSavedSession:()=>controller.current?.forgetSavedSession(), request: (event: string, data?: Record<string, unknown>) => controller.current?.request(event, data) };
 }

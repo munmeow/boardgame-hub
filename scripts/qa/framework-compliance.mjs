@@ -39,18 +39,14 @@ for(const id of ids){
  assert.ok(!item.backendAdapter,id+': backend exemption is no longer allowed');
  const binding=id==='abyss-relay'?read('apps/server/src/index.mjs'):backend;
  assert.ok(backend.includes('extends PersistentSeatRooms')&&binding.includes('registerSeatSocket('),id+': shared persistent seat lifecycle and socket registration required');
- if(item.wireCompatibility){
-  assert.equal(item.wireCompatibility,{'abyss-relay':'abyss-root-v1','salt-pepper-lime':'spl-v1'}[id],id+': new legacy wire adapter not permitted');
-  assert.ok(binding.includes('wire:{')&&binding.includes('adapt:({socket,replace})'),id+': compatibility mapping must translate operations through canonical handlers');
-  assert.ok(!binding.includes('configure:({socket,handle'),id+': parallel legacy socket handler sets are not permitted');
- }else{
-  assert.ok(!binding.includes('wire:{'),id+': new wire mappings not permitted');
- }
+ assert.ok(!item.wireCompatibility,id+': legacy wire exception retired');
+ assert.ok(!binding.includes('wire:{')&&!binding.includes('eventName:'),id+': canonical socket event naming required');
 }
 assert.ok(read('apps/server/src/room-lifecycle-core.mjs').includes('lobbyReadiness'),'Shared lifecycle must use core readiness policy');
 assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('extends RoomLifecycle'),'Persistent seats must inherit lifecycle');
 assert.ok(read('apps/server/src/room-seat-socket.mjs').includes('createRoomRequestBinder(socket'),'Seat sockets must use shared request binder');
-assert.ok(!read('apps/server/src/room-seat-socket.mjs').includes('wire.configure'),'Wire compatibility cannot bypass canonical handler registration');
+assert.ok(!read('apps/server/src/room-seat-socket.mjs').includes('wire'),'Legacy wire adapter cannot be reintroduced');
+assert.ok(!read('apps/web/src/app/online/roomProtocol.ts').includes("protocol==='"),'Protocol-specific namespace/action/payload exceptions are forbidden');
 // Existing compatibility imports must never turn into a second engine implementation.
 for(const [folder,pkg,modules] of [
  ['deep-sea-adventure','abyss-relay',['bot/bot','bot/simulation','engine/actions','engine/movement','engine/oxygen','engine/round','engine/scoring','engine/setup','engine/state','engine/treasure','engine/turn','rules/constants','types/index']],

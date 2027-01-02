@@ -25,7 +25,7 @@ function fixture(protocol: Protocol = "rail", data = new Map<string, string>()) 
   };
   let state = idleRoomConnection<Room>();
   const controller = createRoomConnection({
-    protocol, transport,
+    protocol, transport, refreshEqualRevision:protocol==="abyss"||protocol==="spl",
     storage: { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); },
       removeItem: (key) => { data.delete(key); } },
     render: (value) => { state = value; },
@@ -222,7 +222,7 @@ describe("shared URL namespace session lifecycle", () => {
     expect(h.state).toMatchObject({ room: room(6), busy: false });
   });
 
-  it("reconnects on confirmed loss of membership, not on a missing legacy sync handler", () => {
+  it("reconnects on confirmed loss of membership, not on a sync timeout", () => {
     const h = joined();
     h.controller.refresh();
     h.take("sync").reply(new Error("timeout"));
@@ -236,8 +236,8 @@ describe("shared URL namespace session lifecycle", () => {
 });
 
 
-describe('legacy protocol compatibility on the shared controller',()=>{
- it('resumes an existing Abyss memberId session and preserves the legacy key/schema for new joins',()=>{
+describe('session migration and snapshot refresh policy',()=>{
+ it('resumes an existing Abyss memberId session and migrates the saved credential while retaining the storage key',()=>{
   const data=new Map([[roomSessionKey('abyss'),JSON.stringify({code:room().code,memberId:'member-id',token:'seat-token'})]]);
   const h=fixture('abyss',data);
   h.emit('connect');
@@ -250,7 +250,7 @@ describe('legacy protocol compatibility on the shared controller',()=>{
   h.take('list').reply(null,{ok:true,rooms:[]});
   h.controller.request('join',{code:room().code,name:'Guest'});
   h.take('join').reply(null,sessionReply());
-  expect(JSON.parse(data.get('bgh-room-session')!)).toEqual({code:room().code,memberId:'member-id',token:'seat-token'});
+  expect(JSON.parse(data.get('bgh-room-session')!)).toEqual({code:room().code,id:'member-id',token:'seat-token'});
  });
  it('retains SPL session on transient resume rejection; only terminal failure forgets the seat',()=>{
   const data=new Map([[roomSessionKey('spl'),JSON.stringify({code:room().code,id:'member-id',token:'seat-token'})]]);
@@ -274,7 +274,7 @@ describe('legacy protocol compatibility on the shared controller',()=>{
   h.take('list').reply(null,{ok:true,rooms:[]});
   expect(h.state).toMatchObject({room:null,connected:true,error:'Removed by host'});
  });
- it('does not let an equal revision sync replace a newer snapshot and accepts legacy equal revision broadcasts',()=>{
+ it('does not let an equal revision sync replace a newer snapshot and accepts policy-enabled equal revision broadcasts',()=>{
   const h=joined('spl');h.controller.refresh();const sync=h.take('sync');
   h.emit('state',room(1,1,room().code,2));
   expect(h.state.room?.seat).toBe(2);

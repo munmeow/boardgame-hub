@@ -46,7 +46,7 @@ async function startServer(db) {
 }
 
 async function connect(t, url) {
-  const socket = io(url, { autoConnect: false, reconnection: false, timeout: 2500 });
+  const socket = io(url+'/abyss', { autoConnect: false, reconnection: false, timeout: 2500 });
   t.after(() => socket.close());
   const ready = new Promise((resolve, reject) => {
     socket.once('connect', resolve);
@@ -77,23 +77,23 @@ test('a reloaded tab takes over its seat and both players resume a committed mat
   const host = await connect(t, server.url);
   const guest = await connect(t, server.url);
   const privateHost = await connect(t, server.url);
-  await send(privateHost, 'room:create', { name: 'Private Host' });
-  const hostSeat = await send(host, 'room:create', { name: 'Host', visibility: 'public' });
+  await send(privateHost, 'abyss:create', { name: 'Private Host' });
+  const hostSeat = await send(host, 'abyss:create', { name: 'Host', visibility: 'public' });
   const { code } = hostSeat.room;
-  assert.deepEqual((await send(guest, 'room:list', {})).rooms, [{ code, seats: 1 }]);
-  const guestSeat = await send(guest, 'room:join', { code, name: 'Guest' });
-  await send(host, 'room:ready', { code, ready: true });
-  await send(guest, 'room:ready', { code, ready: true });
-  const start = await send(host, 'room:start', { code });
-  assert.deepEqual((await send(guest, 'room:list', {})).rooms, []);
+  assert.deepEqual((await send(guest, 'abyss:list', {})).rooms, [{ code, seats: 1 }]);
+  const guestSeat = await send(guest, 'abyss:join', { code, name: 'Guest' });
+  await send(host, 'abyss:ready', { code, ready: true });
+  await send(guest, 'abyss:ready', { code, ready: true });
+  const start = await send(host, 'abyss:start', { code });
+  assert.deepEqual((await send(guest, 'abyss:list', {})).rooms, []);
   // Match reactions were intentionally removed in 2adddf9; this test gates session/restart behavior.
-  const begun = await send(host, 'game:action', { code, version: start.room.version, action: { type: 'START_TURN' } });
-  const rolled = await send(host, 'game:action', { code, version: begun.room.version, action: { type: 'ROLL_DICE' } });
+  const begun = await send(host, 'abyss:action', { code, match: start.room.match, revision: start.room.revision, action: { type: 'START_TURN' } });
+  const rolled = await send(host, 'abyss:action', { code, match: begun.room.match, revision: begun.room.revision, action: { type: 'ROLL_DICE' } });
 
   const newHost = await connect(t, server.url);
-  const replaced = once(host, 'room:replaced');
-  const transferred = await send(newHost, 'room:resume', { code, token: hostSeat.token });
-  assert.equal(transferred.memberId, hostSeat.memberId);
+  const replaced = once(host, 'abyss:replaced');
+  const transferred = await send(newHost, 'abyss:resume', { code, token: hostSeat.token });
+  assert.equal(transferred.id, hostSeat.id);
   assert.deepEqual(await replaced, [{ code }]);
   assert.deepEqual(transferred.room.state, rolled.room.state);
 
@@ -103,23 +103,23 @@ test('a reloaded tab takes over its seat and both players resume a committed mat
   server = await startServer(db);
   const restoredGuest = await connect(t, server.url);
   const restoredHost = await connect(t, server.url);
-  const guestReply = await send(restoredGuest, 'room:resume', { code, token: guestSeat.token });
-  assert.equal(guestReply.memberId, guestSeat.memberId);
-  assert.equal(guestReply.room.members.find(m => m.id === hostSeat.memberId).connected, false);
-  const restored = await send(restoredHost, 'room:resume', { code, token: hostSeat.token });
-  assert.equal(restored.memberId, hostSeat.memberId);
+  const guestReply = await send(restoredGuest, 'abyss:resume', { code, token: guestSeat.token });
+  assert.equal(guestReply.id, guestSeat.id);
+  assert.equal(guestReply.room.members.find(m => m.id === hostSeat.id).connected, false);
+  const restored = await send(restoredHost, 'abyss:resume', { code, token: hostSeat.token });
+  assert.equal(restored.id, hostSeat.id);
   assert.deepEqual(restored.room.state, rolled.room.state);
-  assert.ok(restored.room.version > rolled.room.version);
+  assert.ok(restored.room.revision > rolled.room.revision);
   assert.equal(restored.room.animation, null);
   assert.equal(restored.room.members.every(m => m.connected && !('token' in m)), true);
   assert.equal(restored.room.state.track.some(t => t.bundle?.treasures.some(item => 'value' in item)), false);
 
-  const stale = await restoredHost.timeout(2500).emitWithAck('game:action', {
-    code, version: rolled.room.version, action: { type: 'SKIP_TREASURE' },
+  const stale = await restoredHost.timeout(2500).emitWithAck('abyss:action', {
+    code, match: rolled.room.match, revision: rolled.room.revision, action: { type: 'SKIP_TREASURE' },
   });
   assert.equal(stale.ok, false);
-  const continued = await send(restoredHost, 'game:action', {
-    code, version: restored.room.version, action: { type: 'SKIP_TREASURE' },
+  const continued = await send(restoredHost, 'abyss:action', {
+    code, match: restored.room.match, revision: restored.room.revision, action: { type: 'SKIP_TREASURE' },
   });
   assert.equal(continued.room.state.currentPlayerIndex, 1);
 });

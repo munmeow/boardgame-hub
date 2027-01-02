@@ -70,3 +70,7 @@ Added regression cases for lobby routes/countdown, private projection delivery a
 
 ## V5.2.4 implementation (2027-01-02)
 D04: Abyss/SPL operation maps now extend one canonical socket handler pipeline rather than register parallel handler sets. D08 partial: common entry and mutation publication; per-game transaction, public/private projection, timer and bot policy remain distinct. `wire.adapt` may translate old event names, ACKs or store signatures but must not add a second socket listener. Existing compatibility flags are not retired until client protocol migration and regressions. Regression cases cover old aliases, ACK, authorization and one mutation/publication. No gameplay changes. Manual QA not run.
+
+
+## V5.2.5 implementation (2027-01-02)
+D04: retire both wire compatibility flags: one namespace/event/ACK/payload contract, no `wire.adapt`, no frontend protocol-specific branches. Game-specific operation hooks preserve persistence, authorization and hidden-card projection; match/revision are canonical while engine/storage fields remain internal. Existing saved credentials migrate once, old tabs need reload after coordinated rollout. D08 bot timing/scheduler policies unchanged. CI guards no wire exceptions and covers canonical socket contract and existing restart/private projection cases. Manual QA pending.

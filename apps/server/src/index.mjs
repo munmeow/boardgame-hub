@@ -119,51 +119,42 @@ function scheduleTurnClock(room) {
   clocks.set(room.code, { deadline, timer });
 }
 
+const abyssNs=io.of('/abyss');
 const publish = room => {
-  io.to(room.code).emit('room:state', rooms.view(room));
+  abyssNs.to(room.code).emit('abyss:state', rooms.view(room));
   scheduleTurnClock(room);
   schedule(room);
 };
-registerSeatSocket(io.sockets,'abyss',rooms,{publish,wire:{
-  // Translate existing event names and ACK envelopes only; common seat pipeline owns registration.
-  eventName:event=>event==='action'?'game:action':event==='bot'?'room:bot:add':event==='remove'?'room:bot:remove':'room:'+event,
-  binderOptions:{},
-  adapt:({socket,replace})=>{
+registerSeatSocket(abyssNs,'abyss',rooms,{publish,binderOptions:{},
+  operations:({socket,replace})=>{
     const save=(d,operation)=>rooms.persist(d.code,operation);
     const entry=({room,member})=>({r:room,m:member});
     return {
       // Store operations already enforce one room per socket and persist atomically.
       ensureFree:()=>{},
       beforeEnter:r=>socket.join(r.code),
-      entryReply:(r,m)=>({memberId:m.id,token:m.token,room:rooms.view(r)}),
       create:d=>entry(rooms.persist(null,()=>rooms.create(socket.id,d.name,d.visibility,d.turnSeconds))),
       list:()=>rooms.publicRooms(),
       join:d=>entry(save(d,()=>rooms.join(socket.id,d.code,d.name))),
       attached:()=>undefined,
       resume:(_r,d)=>{const resumed=save(d,()=>rooms.resume(socket.id,d.code,d.token));return {m:resumed.member,previous:resumed.previousSocketId};},
-      replacePrevious:(previous,r)=>replace(previous,'room:replaced',{payload:{code:r.code},before:old=>old.leave(r.code)}),
+      replacePrevious:(previous,r)=>replace(previous,'abyss:replaced',{payload:{code:r.code},disconnect:false,before:old=>old.leave(r.code)}),
       alwaysSnapshot:true,alwaysPublish:true,skipPublishOnError:true,
       actions:{
         settings:(_r,_m,d)=>save(d,()=>rooms.settings(socket.id,d.code,d)),
         ready:(_r,_m,d)=>save(d,()=>rooms.ready(socket.id,d.code,d.ready)),
-        bot:(_r,_m,d)=>save(d,()=>rooms.addBot(socket.id,d.code,d.difficulty)),
-        remove:(_r,_m,d)=>save(d,()=>rooms.removeBot(socket.id,d.code,d.id)),
-        kick:(_r,_m,d)=>save(d,()=>rooms.kick(socket.id,d.code,d.id)),
+        bot:(_r,_m,d)=>save(d,()=>rooms.addBot(socket.id,d.code,d.level)),
+        remove:(r,_m,d)=>save(d,()=>r.members.find(m=>m.id===d.id)?.isBot?rooms.removeBot(socket.id,d.code,d.id):rooms.kick(socket.id,d.code,d.id)),
         reset:(_r,_m,d)=>save(d,()=>rooms.resetLobby(socket.id,d.code)),
         start:(_r,_m,d)=>save(d,()=>rooms.start(socket.id,d.code)),
         rematch:(_r,_m,d)=>save(d,()=>rooms.rematch(socket.id,d.code)),
-        action:(_r,_m,d)=>save(d,()=>rooms.act(socket.id,d.code,d.version,d.action,d.duration)),
+        action:(r,_m,d)=>{if(d.match!==(r.match??0))throw Error('Old match');return save(d,()=>rooms.act(socket.id,d.code,d.revision,d.action,d.duration));},
       },
       beforePublish:(event,r,_m,result)=>{
-        if(event==='kick'){
-          const target=result.target,kicked=target.socketId?io.sockets.sockets.get(target.socketId):null;
-          if(kicked){kicked.emit('room:kicked',{code:r.code,message:'You were removed from the room by the host.'});kicked.leave(r.code);}
+        if(event==='remove'&&result?.target){
+          const target=result.target,kicked=target.socketId?abyssNs.sockets.get(target.socketId):null;
+          if(kicked){kicked.emit('abyss:kicked',{code:r.code,message:'You were removed from the room by the host.'});kicked.leave(r.code);}
           console.info('[Room kick]',{room:r.code,memberId:target.id});
-        }
-        if(event==='action'){
-          const view=rooms.view(r);
-          io.to(r.code).emit('game:committed',{version:r.version,action:result.action,room:view});
-          return {room:view};
         }
       },
       leave:(_r,_m,d)=>{const room=save(d,()=>rooms.leave(socket.id,d.code));socket.leave(String(d.code).trim().toUpperCase());return !!room;},
@@ -173,7 +164,7 @@ registerSeatSocket(io.sockets,'abyss',rooms,{publish,wire:{
       }},
     };
   },
-}});
+});
 setInterval(() => {
   try {
     rooms.sweep();

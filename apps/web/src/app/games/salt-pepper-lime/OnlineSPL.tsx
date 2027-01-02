@@ -30,9 +30,14 @@ type PlayerView=Omit<EnginePlayerView,'publicReveals'>;
 type Step={kind:string;playerId:string|null;count:number;offset:number;duration:number};
 type Timeline={version:number;startAt:number;endAt:number;steps:Step[]};
 type Member={id:string;name:string;bot:boolean;level?:BotLevel;ready:boolean;connected:boolean;takeover?:boolean};
-type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|null;previous?:PlayerView|null;code:string;roomName?:string;visibility?:Visibility;host:string;matchId:number;turnSeconds?:number;deadline:number;revision:number;deckCount:number;availableAt:number;serverNow:number;choosing:string|null;members:Member[];game:PlayerView|null;result:ReturnType<typeof results>|null};
+type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|null;previous?:PlayerView|null;code:string;roomName?:string;visibility?:Visibility;host:string;match:number;turnSeconds?:number;deadline:number;revision:number;deckCount:number;availableAt:number;serverNow:number;choosing:string|null;members:Member[];game:PlayerView|null;result:ReturnType<typeof results>|null};
+// Relative clock presentation is game-specific, not a protocol exception.
+const projectSPLClock=(room:Room,now:number)=>{
+ if(![room.deadline,room.availableAt,room.serverNow].every(Number.isFinite))return null;
+ return {...room,deadline:room.deadline>0?now+room.deadline-room.serverNow:0,availableAt:now+Math.max(0,room.availableAt-room.serverNow)};
+};
 export default function OnlineSPL(){
- const net=useRoomConnection<Room&{match:number}>('spl',true);
+ const net=useRoomConnection<Room>('spl',true,undefined,{project:projectSPLClock,refreshEqualRevision:true});
  const {room,memberId:id,connected,error,busy,publicRooms,request:send,retry:retryConnection}=net;
  const {game:limits,name,setName,code,setCode,visibility,setVisibility,codeLength,invitePath}=useLobbyEntry('salt-pepper-lime');
  const [level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
@@ -44,7 +49,7 @@ export default function OnlineSPL(){
  const timeline=room?.timeline;
  const first=timeline?.steps[0];
  const logActor=first?.kind==="pause"?room?.previous?.actorId:first?.playerId;
- const logScope=(room?.code??"")+":"+(room?.matchId??0);
+ const logScope=(room?.code??"")+":"+(room?.match??0);
  const matchEvents=useObservedMatchEvents(logScope,timeline&&timeline.version>0&&first?{id:timeline.version,player:room?.members.find(m=>m.id===logActor)?.name,text:first.kind==="announce"?"Challenged":first.kind==="play"?"Played a card":first.kind==="draw"?"Drew a card":"Resolved an action"}:null);
  const elapsed=timeline&&room?clock-room.availableAt+(timeline.endAt-timeline.startAt):Infinity;
  const step=locked&&timeline?timeline.steps.find(s=>elapsed<s.offset+s.duration):undefined;
@@ -53,7 +58,7 @@ export default function OnlineSPL(){
  const reveal=locked?live?.event.reveal:undefined;
  const revealKey=reveal?`${room?.code}:${live?.version}`:'';
  const revealStage=step?.kind==='announce'?0:step?.kind==='aspect'?1:step?.kind==='flip'?2:step?.kind==='reveal'||step?.kind==='result'?3:4;
- useEffect(()=>{if(!settings.sound||!step)return;if(step.kind==='flip')playCue('flip');else if(step.kind==='trophy')playCue('trophy');else if(step.kind==='deal'||step.kind==='draw')playCue('draw');else if(step.kind==='play'||step.kind==='collect')playCue('play');},[timeline?.version,step?.offset,room?.matchId,room?.code,settings.sound]);
+ useEffect(()=>{if(!settings.sound||!step)return;if(step.kind==='flip')playCue('flip');else if(step.kind==='trophy')playCue('trophy');else if(step.kind==='deal'||step.kind==='draw')playCue('draw');else if(step.kind==='play'||step.kind==='collect')playCue('play');},[timeline?.version,step?.offset,room?.match,room?.code,settings.sound]);
  const [flight,setFlight]=useState<CSSProperties|null>(null);
  useEffect(()=>{setFlight(null);if(!step||!['deal','draw','play','collect','trophy'].includes(step.kind))return;
  const board=document.querySelector('.spl-online-match');if(!board)return;
@@ -67,10 +72,10 @@ export default function OnlineSPL(){
  const w=step.kind==='deal'?Math.min(48,a.width):Math.max(28,Math.min(64,a.width,b.width));const x=a.left+a.width/2-w/2,y=a.top+a.height/2-w*.75;const dx=b.left+b.width/2-w/2-x,dy=b.top+b.height/2-w*.75-y;
  setFlight({left:x,top:y,width:w,'--deal-x':`${dx}px`,'--deal-y':`${dy}px`,'--motion-x':`${dx}px`,'--motion-y':`${dy}px`,'--motion-duration':`${step.duration}ms`,animationDelay:`-${Math.max(0,elapsed-step.offset)}ms`} as CSSProperties);
  // Step offset is stable across clock ticks; do not restart the flight.
- },[timeline?.version,step?.offset,room?.code,room?.matchId,id]);
- useEffect(()=>{setSelected('');setClaimIndex(0)},[live?.version,room?.matchId]);
+ },[timeline?.version,step?.offset,room?.code,room?.match,id]);
+ useEffect(()=>{setSelected('');setClaimIndex(0)},[live?.version,room?.match]);
 
- function act(action:Action){if(live&&own&&!locked)send('action',{version:live.version,matchId:room?.matchId,action})}
+ function act(action:Action){if(live&&own&&!locked)send('action',{revision:room?.revision,match:room?.match,action})}
  const claims=legalClaims(game?.topClaim??undefined),claim=claims[claimIndex]??claims[0];const disabled=!connected||busy||locked||revealStage!==4;
  const label=(pid:string)=>room?.members.find(m=>m.id===pid)?.name??pid;
  const success=!!reveal&&!matchesClaim(reveal.card,reveal.claim,reveal.challenge);
@@ -97,7 +102,7 @@ export default function OnlineSPL(){
  <div className="spl-table-workspace"><SharedBoard players={game.players.map(p=>{const m=room.members.find(x=>x.id===p.id);return {id:p.id,name:p.name,title:m?.bot?`${p.name} · ${(m.level??'normal').replace(/^./,c=>c.toUpperCase())}`:p.name,count:handCount(p.id,p.handCount),captured:p.captured,trophies:p.trophies,connection:m&&!m.bot&&!m.connected?(m.takeover?'Bot takeover':'Disconnected'):undefined}})} localId={id} actor={actor} active={!locked} challenge={challenge} deckCount={dealing?room.deckCount+total-dealtCount:locked?(room.previousDeckCount??room.deckCount):room.deckCount} pileCount={game.pileCount} topClaim={game.topClaim} trophiesLeft={game.trophiesLeft} worldEnd={game.endReason==='world-end'} reveal={showReveal?reveal:undefined} stage={revealStage} revealKey={revealKey} pileKey={game.pileCount?`${game.pileCount}:${game.topClaim?.number}:${game.topClaim?.flavor}`:'empty'}/>
  </div>
     <SharedStatus title={moving?'Moving cards…':room.choosing?`${label(room.choosing)} challenges!`:showReveal?'Challenge in progress':dealing?'Dealing cards…':finished?'Match finished':actorMember?.bot?`${label(actor??'')} is thinking…`:challenge?`${label(actor??'')}: Challenge or allow`:`${label(actor??'')}'s turn`} message={moving?'Please wait…':room.choosing?'Waiting for challenge type…':showReveal?challengeMessage:dealing?`${dealtCount} / ${total} cards dealt`:game.event.text} window={game.window} challenge={challenge} playerName={label} next={!dealing&&!challenge&&!finished?`Next action: ${label(game.turnId)}${!game.topClaim?' · Open a new pile':''}`:undefined} error={isConnectionNotice(error)?"":error} timer={!locked&&!finished&&room.deadline>0?<span>Time remaining: {Math.max(0,Math.ceil((room.deadline-clock)/1000))}s</span>:undefined}/>
- <aside className="spl-control-dock" aria-label="Game controls">{showReveal&&reveal?<section className="spl-challenge-wait"><strong>Challenge in progress</strong></section>:end?<SharedResult end={end} reason={game.endReason} stats={room.stats??undefined} footer={<RematchControl state={{hostId:room.host,selfId:id,connected,busy}} className="spl-primary" label="New match / Rematch" onRematch={()=>send('rematch')}/>}/>:<SharedHandActions name={local.name} localId={id} hand={game.hand} count={handCount(id,local.handCount)} dealing={dealing} sort={settings.sort} selected={selected} onSelect={setSelected} canAct={canAct} challenge={challenge} claims={claims} claim={claim} onClaim={chooseClaim} onChallenge={()=>send('challenge:begin',{version:game.version,matchId:room.matchId})} onAllow={()=>act({type:'ALLOW'})} onDraw={()=>act({type:'DRAW'})} onPlay={()=>{if(claim)act({type:'PLAY',cardId:selected,claim})}}/>}</aside>
+ <aside className="spl-control-dock" aria-label="Game controls">{showReveal&&reveal?<section className="spl-challenge-wait"><strong>Challenge in progress</strong></section>:end?<SharedResult end={end} reason={game.endReason} stats={room.stats??undefined} footer={<RematchControl state={{hostId:room.host,selfId:id,connected,busy}} className="spl-primary" label="New match / Rematch" onRematch={()=>send('rematch')}/>}/>:<SharedHandActions name={local.name} localId={id} hand={game.hand} count={handCount(id,local.handCount)} dealing={dealing} sort={settings.sort} selected={selected} onSelect={setSelected} canAct={canAct} challenge={challenge} claims={claims} claim={claim} onClaim={chooseClaim} onChallenge={()=>send('challenge:begin',{revision:room.revision,match:room.match})} onAllow={()=>act({type:'ALLOW'})} onDraw={()=>act({type:'DRAW'})} onPlay={()=>{if(claim)act({type:'PLAY',cardId:selected,claim})}}/>}</aside>
  {choosing&&<SharedChallengeChoice name={local.name} onChoose={aspect=>act({type:'CHALLENGE',aspect})} disabled={disabled} error={error}/>}
  {showReveal&&revealStage<2&&<div className="spl-challenge-announcement" role="status" key={revealStage}>{challengeMessage}</div>}
  {flight&&step&&<div key={`${timeline?.version}:${step.offset}`} className={step.kind==='deal'?'spl-deal-flight':'spl-motion-flight'} style={flight} aria-hidden="true">{step.kind==='trophy'?<TrophyCard/>:flightFace?<div className="spl-motion-flipper" data-flip={step.kind==='play'?'out':'in'}><div className="spl-motion-back"><CardBack/></div><div className="spl-motion-face"><CardFace card={flightFace}/></div></div>:<CardBack/>}{step.kind==='collect'&&<span>+{step.count}</span>}</div>}

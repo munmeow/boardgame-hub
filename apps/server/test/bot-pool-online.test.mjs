@@ -100,23 +100,23 @@ test('isolated online Rail and Mosaic each receive a valid asynchronous worker d
 test('Abyss worker commits next bot turn through existing online clock and validation', {timeout:45000}, async ()=>{
   let socket;
   try {
-    socket=await connect(app.url);
-    const {room:created} = await command(socket,'room:create',{name:'Abyss human'});
+    socket=await connect(app.url+'/abyss');
+    const {room:created} = await command(socket,'abyss:create',{name:'Abyss human'});
     const code=created.code;
-    await command(socket,'room:ready',{code,ready:true});
-    await command(socket,'room:bot:add',{code,difficulty:'normal'});
-    let {room}=await command(socket,'room:start',{code});
+    await command(socket,'abyss:ready',{code,ready:true});
+    await command(socket,'abyss:bot',{code,level:'normal'});
+    let {room}=await command(socket,'abyss:start',{code});
     assert.equal(room.state.currentPlayerIndex,0);
     const actions={breathe:{type:'START_TURN'},declare:{type:'DECLARE_DIRECTION',turnBack:false},
       swim:{type:'ROLL_DICE'},treasure:{type:'SKIP_TREASURE'}};
-    const botStarted=stateAfter(socket,'room:state',r=>r.state?.currentPlayerIndex===1&&r.state?.turnStage==='swim'&&r.log?.some(e=>e.automated&&e.type==='START_TURN'),25000);
+    const botStarted=stateAfter(socket,'abyss:state',r=>r.state?.currentPlayerIndex===1&&r.state?.turnStage==='swim'&&r.log?.some(e=>e.automated&&e.type==='START_TURN'),25000);
     while(room.state.currentPlayerIndex===0){
       const action=actions[room.state.turnStage];assert.ok(action);
       const wait=(room.availableAt??0)-Date.now();
       if(wait>0)await delay(wait+30);
-      ({room}=await command(socket,'game:action',{code,version:room.version,action}));
+      ({room}=await command(socket,'abyss:action',{code,match:room.match,revision:room.revision,action}));
     }
-    assert.ok((await botStarted).version>room.version);
+    assert.ok((await botStarted).revision>room.revision);
   } finally {socket?.disconnect();}
 });
 
@@ -125,16 +125,20 @@ test('SPL uses the same challenge policy after the animation window', {timeout:4
   try {
     socket=await connect(app.url+'/spl');
     const {room:created} = await command(socket,'spl:create',{name:'SPL human'});
-    await command(socket,'spl:bot',{level:'normal'});
+    await command(socket,'spl:bot',{code:created.code,level:'normal'});
     const playing=stateAfter(socket,'spl:state',state=>state.game?.phase==='turn');
-    await command(socket,'spl:start',{});
+    await command(socket,'spl:start',{code:created.code});
     const room=await playing;
     assert.equal(room.game.hand.length>0,true);
     assert.equal(room.code,created.code);
     const first=room.game.hand[0];
     await delay(Math.max(0,room.availableAt-Date.now())+30);
+    const rejected=await socket.timeout(4500).emitWithAck('spl:action',{code:room.code,match:room.match,revision:room.revision-1,action:{type:'DRAW'}});
+    assert.equal(rejected.ok,false);
+    const synced=await command(socket,'spl:sync',{code:room.code,match:room.match,revision:room.revision});
+    assert.equal(synced.room.revision,room.revision);
     const challenge=stateAfter(socket,'spl:state',r=>r.game?.phase==='challenge');
-    await command(socket,'spl:act',{matchId:room.matchId,version:room.game.version,
+    await command(socket,'spl:action',{code:room.code,match:room.match,revision:room.revision,
       action:{type:'PLAY',cardId:first.id,claim:{number:1,flavor:'salt'}}});
     const challenged=await challenge;
     const mature=stateAfter(socket,'spl:state',r=>r.game?.version===challenged.game.version+1);

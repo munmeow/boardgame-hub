@@ -36,12 +36,13 @@ export function idleRoomConnection<R>(): RoomConnectionState<R> {
   return { room: null, connected: false, error: "", busy: false, publicRooms: [],memberId:"",savedSessionCode:null };
 }
 
-function readSession(store: SessionStore | undefined, key: string,protocol:Protocol): Session | null {
+function readSession(store: SessionStore | undefined, key: string): Session | null {
   try {
     const value: unknown = JSON.parse(store?.getItem(key) ?? "null");
     if (!value || typeof value !== "object") return null;
     const fields = value as Partial<Session>&{memberId?:string};
-    const id=protocol==='abyss'?fields.memberId??fields.id:fields.id;
+    // Migrate saved credentials once; no legacy wire handling.
+    const id=fields.id??fields.memberId;
     return typeof fields.code === "string" && fields.code && typeof id === "string" &&
       id && typeof fields.token === "string" && fields.token
       ? { code: fields.code, id, token: fields.token } : null;
@@ -52,12 +53,13 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
   protocol: Protocol;
   transport: RoomTransport<R>;
   storage?: SessionStore;
+  refreshEqualRevision?:boolean;
   render(state: RoomConnectionState<R>): void;
 }) {
   const { transport, storage, render } = options;
   const key = roomSessionKey(options.protocol);
   let state = idleRoomConnection<R>();
-  let session = readSession(storage,key,options.protocol);
+  let session = readSession(storage,key);
   let disposed = false;
   let replaced = false;
   let entryNotice='';
@@ -79,7 +81,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     listRequest = null;
     syncRequest = null;
     try {
-      if (next) storage?.setItem(key, JSON.stringify(options.protocol==='abyss'?{code:next.code,memberId:next.id,token:next.token}:next));
+      if (next) storage?.setItem(key, JSON.stringify(next));
       else storage?.removeItem(key);
     } catch { /* Memory session is authoritative for this tab. */ }
   }
@@ -92,7 +94,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     buffered = null;
   }
 
-  const legacy=options.protocol==='abyss'||options.protocol==='spl';
+  const refreshEqualRevision=options.refreshEqualRevision===true;
   const terminalErrors=['Room not found','Invalid session','Session ended','Not a room member','Invalid room code'];
   function memberPresent(room:R,id:string){const members=(room as R&{members?:{id:string}[]}).members;return !Array.isArray(members)||members.some(m=>m.id===id);}
   function kicked(code?:string,message='Removed by host'){
@@ -105,7 +107,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
     const old = state.room;
     if (old?.code === room.code && (old.match > room.match ||
       (old.match === room.match && (old.revision > room.revision || (!allowEqualRevision && old.revision === room.revision))))) return;
-    if(legacy&&session&&!memberPresent(room,session.id)){kicked(room.code,'You are no longer a member of this room.');return;}
+    if(session&&!memberPresent(room,session.id)){kicked(room.code,'You are no longer a member of this room.');return;}
     change({ room });
   }
 
@@ -126,7 +128,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
         (room.match === buffered.match && room.revision > buffered.revision)) buffered = room;
       return;
     }
-    if (state.connected) accept(room,legacy);
+    if (state.connected) accept(room,refreshEqualRevision);
   }
 
   function refresh() {
@@ -141,9 +143,8 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
       transport.send("sync", { code, match: state.room?.match, revision: state.room?.revision }, (error, reply) => {
         if (disposed || !currentConnection() || syncRequest !== id || session?.code !== code) return;
         syncRequest = null;
-        if (!error && reply?.ok && reply.room) accept(reply.room, (legacy||options.protocol === 'the-last-moon') && state.room === requestedSnapshot);
-        // An unrecognized sync event on an older backend is harmless;
-        // only a definite loss of room membership warrants a new resume.
+        if (!error && reply?.ok && reply.room) accept(reply.room, (refreshEqualRevision||options.protocol === 'the-last-moon') && state.room === requestedSnapshot);
+        // Only a definite loss of room membership warrants a new resume.
         if (!error && !pending && !reply?.ok && ["Room not found", "Not a room member"].includes(reply?.error ?? "")) {
           change({ connected: false, error: "Room connection lost; reconnecting" });
           transport.reconnect();
@@ -191,7 +192,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
         // if a restarted backend restored an earlier persisted snapshot.
         const next=chooseSnapshot(reply.room);
         if(!memberPresent(next,saved.id)){kicked(next.code);return;}
-        entryNotice='';change({ room: next, connected: true, busy: false });
+        save(saved);entryNotice='';change({ room: next, connected: true, busy: false });
         return;
       }
       buffered = null;
@@ -273,7 +274,7 @@ export function createRoomConnection<R extends VersionedRoom>(options: {
           change({ room: next, busy: false, publicRooms: [] });
           return;
         }
-        if (reply.room) accept(reply.room,legacy);
+        if (reply.room) accept(reply.room,refreshEqualRevision);
         change({ busy: false });
       });
     },

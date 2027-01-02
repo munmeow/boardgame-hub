@@ -48,7 +48,7 @@ Vị trí: apps/web/src/app/online/ cho lobby/transport/invite; apps/web/src/app
 - RoomLifecycle (room-lifecycle-core.mjs) cung cấp member, authorizeHost, connectedHost, publicLobby, readiness, findSession qua field mapping; room-lifecycle-policy.mjs và game-core/lobbyReadiness là nguồn chung.
 - Game mới phải dùng PersistentSeatRooms + registerSeatSocket. Game-specific store sở hữu create/setup, view, action, rematch, expiry, transition, bot; không sao chép snapshot của game khác.
 - room-request-binder.mjs thống nhất ACK, envelope, rate limit và error formatting. Giữ schema event/action; SPL có allowlist và IP limit riêng. Không log token, stack trace hoặc hidden state trả client.
-- Từ V5.2.1, cả Abyss Relay và SPL kế thừa PersistentSeatRooms và đăng ký qua registerSeatSocket; chỉ giữ mapping wire cũ, persisted shape và reconnect timing vì tương thích. Field mapping và hooks serialize/restore giữ nguyên snapshot; Abyss dùng transaction rollback chung. Chỉ hai game này có wire compatibility; game mới dùng bộ handler chuẩn, không thêm wire mapping. Không dùng làm mẫu game mới. Compliance yêu cầu backendContract room-lifecycle-v5; không có backend exemption mới.
+- Từ V5.2.5, tất cả game Online dùng PersistentSeatRooms và registerSeatSocket với namespace, event, payload và ACK canonical. Field mapping và hooks serialize/restore giữ snapshot hiện có; Abyss dùng transaction rollback chung. Không còn ngoại lệ wire compatibility. Compliance yêu cầu backendContract room-lifecycle-v5; không có backend exemption mới.
 - Snapshot phục hồi không phải lịch sử trận. Không thay đổi schema khi chưa có migration và phương án rollback.
 
 ## UI, localization và asset
@@ -62,11 +62,15 @@ Trước khi sửa/thêm capability, đọc [Feature ownership audit](../framewo
 
 ### V5.2.3 — owner map update
 - OnlineLobbyFrame + useLobbyEntry: bắt buộc dùng cho lobby; metadata code/capacity/invite từ registry, TURN_SECONDS từ game-core; không tạo state nhập phòng hoặc route mapping riêng nếu không có nhu cầu đặc thù đã duyệt.
-- SeatLobbyContent: mặc định cho game dùng chuẩn seated lobby (RoomEntry, WaitingRoom, LobbyActions, lobbyPolicyFor); custom deck hoặc wire cũ có thể lắp primitives trên cùng frame và draft hook. Kiểm tra compliance qua composition, không bắt wrapper import lại từng component.
+- SeatLobbyContent: mặc định cho game dùng chuẩn seated lobby (RoomEntry, WaitingRoom, LobbyActions, lobbyPolicyFor); custom deck hoặc UI đặc thù có thể lắp primitives trên cùng frame và draft hook. Kiểm tra compliance qua composition, không bắt wrapper import lại từng component.
 - TurnClock/useCountdownSeconds: đồng hồ lượt theo deadline với format riêng; pha bắt buộc và animation hold vẫn do game quyết định. MatchInfo hoặc MatchActivityLog là owner cho nhật ký công khai, không thêm widget đọc cùng tập sự kiện.
 - gameSound (playGameSound/unlockGameAudio) là owner cue âm thanh; không import Experience.tsx của game khác. Preferences chung quản lý âm lượng, bật/tắt, motion; thiết lập riêng chỉ cho khả năng đặc thù.
 - publishSeatViews: chỉ emit viewFor của ghế tới socket tương ứng; không dùng broadcast cho hidden state. registerSeatSocket extraActions: tác vụ ngoài canonical handler (chat/deck setup) phải dùng cùng ACK/member lookup/rate-limit, giữ game-specific validation. Không mở listener song song.
 
 
 ### V5.2.4 — socket operation ownership
-`registerSeatSocket` sở hữu duy nhất entry, resume, sync, authorization, mutation, publish, leave và đăng ký disconnect. Chỉ Abyss/SPL được giữ `wire.adapt` đã khai báo để chuyển event/ACK, chữ ký store, transaction, projection và thông báo đặc thù; không đăng ký tập handler hoặc connection listener thứ hai. Game mới dùng canonical handler và `extraActions` khi cần. Không xóa compatibility flag trước khi client protocol và kiểm thử tương thích hoàn tất.
+`registerSeatSocket` sở hữu duy nhất entry, resume, sync, authorization, mutation, publish, leave và đăng ký disconnect. Cập nhật V5.2.5: xóa `wire.adapt`. `operations` chỉ khác về nghiệp vụ, giao dịch, projection và thông báo; không chuyển event/ACK hay thay đổi code payload. Game mới dùng canonical handler và `extraActions` khi cần. Không đăng ký handler hoặc connection listener thứ hai.
+
+
+### V5.2.5 — canonical Online protocol
+Mọi game dùng `/<protocol>`, `<protocol>:<event>`, `code` cho yêu cầu có thành viên, `match` và `revision` cho action/đồng bộ; entry ACK `id,token,room`, mutation ACK `room`, leave ACK `{ok:true}`. Không dùng memberId/matchId/version như alias wire. Client giữ khóa sessionStorage hiện hữu, đọc credential cũ và ghi lại `id` sau resume thành công. Projection thời gian nhận snapshot và điều kiện refresh là chính sách hiển thị, không phải ngoại lệ transport. Phát hành frontend/backend cùng commit; tab cũ cần reload.

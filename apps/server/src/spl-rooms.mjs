@@ -65,7 +65,7 @@ export class SplRooms extends PersistentSeatRooms {
   bot(r,m,level){this.hostOnly(r,m);if(r.state||r.members.length>=6||!BOT_LEVELS.includes(level))throw Error('Cannot add bot');r.members.push({id:randomBytes(12).toString('hex'),name:`${level[0].toUpperCase()+level.slice(1)} Bot ${r.members.length}`,bot:true,level,ready:true});this.touch(r);}
   start(r,m){this.hostOnly(r,m);if(r.state||!this.readiness(r,2,6).canStart)throw Error('Waiting for ready players');r.matchId++;r.state=setupGame(r.members.map(({id,name})=>({id,name})),()=>randomInt(0,2**32)/2**32);r.stats={};r.previous=null;r.timeline=buildTimeline(null,r.state,null,null,this.now());r.availableAt=r.timeline.endAt;this.resetDeadline(r);this.touch(r);}
   act(r,id,version,action,now=this.now()){if(!r.state||version!==r.state.version||now<r.availableAt)throw Error('Wait for current state');if(!action||typeof action!=='object')throw Error('Invalid action');let a;switch(action.type){case 'PLAY':a={type:'PLAY',cardId:action.cardId,claim:{number:action.claim?.number,flavor:action.claim?.flavor}};break;case 'CHALLENGE':a={type:'CHALLENGE',aspect:action.aspect};break;case 'DRAW':case 'ALLOW':a={type:action.type};break;default:throw Error('Invalid action');}if(r.choosing&& (r.choosing!==id||a.type!=='CHALLENGE'))throw Error('Choose challenge type first');const before=r.state;const next=applyAction(before,id,a);const stats=recordStats(r.stats,before,id,a,next);const timeline=buildTimeline(before,next,a,id,now);r.state=next;r.stats=stats;r.previous=before;r.timeline=timeline;r.choosing=null;r.availableAt=r.timeline.endAt;this.resetDeadline(r);this.touch(r);}
-  view(r,m){const actor=r.state&&r.members.find(x=>x.id===activePlayerId(r.state));const deadline=actor?this.autoAt(r,actor):0;return {stats:r.state?.phase==='finished'?structuredClone(r.stats):null,previousDeckCount:r.previous?Math.max(0,r.previous.deck.length-1):undefined,code:r.code,roomName:r.roomName||'',visibility:r.visibility,turnSeconds:r.turnSeconds??TURN_MS/1000,host:r.host,matchId:r.matchId,deadline:Number.isFinite(deadline)?deadline:0,revision:r.revision,deckCount:r.state?Math.max(0,r.state.deck.length-1):0,timeline:r.timeline??null,previous:r.previous&&this.now()<r.availableAt?clientView(r.previous,m.id):null,availableAt:r.availableAt,serverNow:this.now(),choosing:r.choosing,members:r.members.map(({id,name,bot,level,ready,socket,left,disconnectedAt})=>({id,name,bot,level,ready,connected:bot||!!socket,takeover:!bot&&!socket&&(left||this.now()-disconnectedAt>=GRACE_MS)})),game:r.state?clientView(r.state,m.id):null,result:r.state?.phase==='finished'?results(r.state):null};}
+  view(r,m){const actor=r.state&&r.members.find(x=>x.id===activePlayerId(r.state));const deadline=actor?this.autoAt(r,actor):0;return {stats:r.state?.phase==='finished'?structuredClone(r.stats):null,previousDeckCount:r.previous?Math.max(0,r.previous.deck.length-1):undefined,code:r.code,roomName:r.roomName||'',visibility:r.visibility,turnSeconds:r.turnSeconds??TURN_MS/1000,host:r.host,match:r.matchId,deadline:Number.isFinite(deadline)?deadline:0,revision:r.revision,deckCount:r.state?Math.max(0,r.state.deck.length-1):0,timeline:r.timeline??null,previous:r.previous&&this.now()<r.availableAt?clientView(r.previous,m.id):null,availableAt:r.availableAt,serverNow:this.now(),choosing:r.choosing,members:r.members.map(({id,name,bot,level,ready,socket,left,disconnectedAt})=>({id,name,bot,level,ready,connected:bot||!!socket,takeover:!bot&&!socket&&(left||this.now()-disconnectedAt>=GRACE_MS)})),game:r.state?clientView(r.state,m.id):null,result:r.state?.phase==='finished'?results(r.state):null};}
 }
 export function registerSpl(io,path){
  const ns=io.of('/spl'),store=new SplRooms({path}),jobs=new Map(),limits=new RequestLimits();
@@ -103,34 +103,26 @@ export function registerSpl(io,path){
   },Math.max(minDelay,store.autoAt(r,m)-store.now()));
   jobs.set(r.code,timer);
  }
- registerSeatSocket(ns,'spl',store,{publish,wire:{
+ registerSeatSocket(ns,'spl',store,{publish,
   binderOptions:{limits,socketLimit:50,validate:validRequest,formatError:(error,event)=>{const message=publicError(error);if(message==='Request failed')console.error('SPL request failed',event,error?.name);return message;}},
-  eventName:event=>'spl:'+(event==='action'?'act':event),
-  adapt:({socket,replace})=>{
-   let code=null;
+  operations:({socket,replace})=>{
    return {
-    currentCode:()=>code,
-    ensureFree:()=>{if(code)throw Error('Already in room');},
-    beforeEnter:(r)=>{const host=r.host;store.transfer(r);if(host!==r.host)store.touch(r);code=r.code;},
+    beforeEnter:(r)=>{const host=r.host;store.transfer(r);if(host!==r.host)store.touch(r);},
     create:d=>store.create(d.name,socket.id,d.visibility??'private',d.turnSeconds),
     join:d=>{const r=store.get(d.code);return {r,m:store.add(r,d.name,socket.id)};},
-    attached:(r,d)=>code===r.code?r.members.find(m=>!m.bot&&!m.left&&m.token===d.token&&m.socket===socket.id):undefined,
     resume:(r,d)=>{const previous=r.members.find(x=>!x.bot&&x.token===d.token)?.socket;return {m:store.resume(r,d.token,socket.id),previous};},
-    replacePrevious:previous=>replace(previous,'spl:replaced',{disconnect:false}),
+    replacePrevious:(previous,r)=>replace(previous,'spl:replaced',{payload:{code:r.code},disconnect:false}),
     alwaysSnapshot:true,alwaysPublish:true,skipPublishOnError:true,
     actions:{
      ready:(r,m,d)=>{if(r.state)throw Error('Match started');m.ready=d.ready===true;store.touch(r);},
      bot:(r,m,d)=>store.bot(r,m,d.level),
-     'challenge:begin':(r,m,d)=>{if(d.matchId!==r.matchId)throw Error('Old match');store.begin(r,m,d.version);},
-     action:(r,m,d)=>{if(d.matchId!==r.matchId||(r.deadline>0&&Date.now()>=r.deadline))throw Error('Turn expired or old match');store.act(r,m.id,d.version,d.action);},
+     'challenge:begin':(r,m,d)=>{if(d.match!==r.matchId||d.revision!==r.revision)throw Error('Old match');store.begin(r,m,r.state?.version);},
+     action:(r,m,d)=>{if(d.match!==r.matchId||d.revision!==r.revision||(r.deadline>0&&Date.now()>=r.deadline))throw Error('Turn expired or old match');store.act(r,m.id,r.state?.version,d.action);},
     },
-    beforePublish:(event,r,m,target)=>{if(event==='remove'&&target?.socket)replace(target.socket,'spl:kicked',{disconnect:false});},
-    mutationReply:(event,r,m)=>event==='settings'?{room:store.view(r,m)}:{},
-    leave:(r,m)=>{store.disconnect(r,m,true);code=null;},
-    disconnect:()=>{if(!code)return;const r=store.rooms.get(code);const m=r?.members.find(x=>x.socket===socket.id);if(m){store.disconnect(r,m);publish(r);}},
+    beforePublish:(event,r,m,target)=>{if(event==='remove'&&target?.socket)replace(target.socket,'spl:kicked',{payload:{code:r.code,message:'You were removed from the room by the host.'},disconnect:false});},
    };
   },
- }});
+ });
  const sweep=setInterval(()=>{limits.sweep();for(const [code,r] of store.rooms)if(r.emptySince!==null&&store.now()-r.emptySince>=(r.state?7*86400000:3600000)){
   clearTimeout(jobs.get(code));jobs.delete(code);botJobs.cancel(code);store.delete(code);
  }},10000);sweep.unref();
