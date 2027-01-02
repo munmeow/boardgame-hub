@@ -36,7 +36,7 @@ with sync_playwright() as p:
                 expect(toolbar).to_have_count(1)
                 expect(toolbar).to_be_visible()
                 toolbar.evaluate("(node) => { window.__qaToolbarNode = node; }")
-                code = lobby.locator(".bgh-room-top > div:first-child > h2").inner_text().strip()
+                code = lobby.locator(".bgh-room-top .bgh-room-identity > h2").inner_text().strip()
                 # Room metadata is compact by default; only the host can reveal the editor.
                 editor = lobby.locator(".bgh-room-settings-form")
                 edit_room = lobby.get_by_role("button", name="Edit room", exact=True)
@@ -49,12 +49,12 @@ with sync_playwright() as p:
                 expect(editor.get_by_role("button", name="Save", exact=True)).to_be_enabled()
                 editor.get_by_role("button", name="Cancel", exact=True).click()
                 expect(editor).to_have_count(0)
-                expect(lobby.locator(".bgh-room-top h2")).to_have_text(code)
+                expect(lobby.locator(".bgh-room-top .bgh-room-identity > h2")).to_have_text(code)
                 if game == "spl":
                     edit_room.click()
                     editor.get_by_label("Room name").fill("QA Table")
                     editor.get_by_role("button", name="Save", exact=True).click()
-                    expect(lobby.locator(".bgh-room-top h2")).to_have_text("QA Table")
+                    expect(lobby.locator(".bgh-room-top .bgh-room-identity > h2")).to_have_text("QA Table")
                     expect(editor).to_have_count(0)
                     expect(lobby.locator(".bgh-room-code")).to_have_text(code)
                 start = lobby.get_by_role("button", name="Start match", exact=True)
@@ -68,7 +68,7 @@ with sync_playwright() as p:
                     expect(guest_lobby.get_by_role("button", name="Edit room", exact=True)).to_have_count(0)
                     expect(guest_lobby.locator(".bgh-room-settings-form")).to_have_count(0)
                     if game == "spl":
-                        expect(guest_lobby.locator(".bgh-room-top h2")).to_have_text("QA Table")
+                        expect(guest_lobby.locator(".bgh-room-top .bgh-room-identity > h2")).to_have_text("QA Table")
                 expect(start).to_be_disabled()
                 for guest in pages[1:]:
                     guest.locator(".bgh-room-waiting").get_by_role("button", name="Ready", exact=True).click()

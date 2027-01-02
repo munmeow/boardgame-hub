@@ -17,6 +17,13 @@ Game nguyên bản hoặc có quyền sử dụng tài sản. EN/VI, Inter, How 
 | 8. QA | Build/lint/unit/contract/server/browser/matrix; chạy theo yêu cầu chủ dự án; lưu kết quả thật |
 | 9. Release | Preview cô lập game mới, duyệt, deploy, SHA/health/rollback, đóng scope |
 
+## Điều phối AI Agent và review UI
+- Trước mỗi nhiệm vụ đọc [AGENTS.md](../../AGENTS.md), [WORKFLOW.md](../../.agents/WORKFLOW.md), [SKILL-REGISTRY.md](../../.agents/SKILL-REGISTRY.md); chọn skill theo loại thay đổi, đọc COMPATIBILITY.md và tham chiếu cần thiết.
+- Giai đoạn 2 (UX): UI/UX Pro Max đề xuất layout và mapping shared components, Impeccable review hierarchy, density, responsive; giữ theme riêng và token chuẩn.
+- Giai đoạn 5 (UI/mode) và các thay đổi frontend ở giai đoạn 6–7: triển khai API dùng chung, Impeccable polish khi cần; Emil chỉ áp dụng cho motion có liên quan, không điều khiển luật/đồng hồ server.
+- Trước commit mỗi đợt sửa frontend: final static review bằng Vercel Web Design Guidelines trên diff và consumer liên quan, ghi findings và review lại sau chỉnh sửa. Không bắt buộc skill UI cho engine/backend thuần.
+- Giai đoạn 8–9: ghi tách biệt static review, CI, QA và deployment theo mẫu WORKFLOW.md; không tự chạy manual/browser/E2E QA, không bỏ CI gate.
+
 ## Khởi tạo
 ```sh
 node scripts/scaffold-game.mjs new-game "Tên Game"
@@ -48,6 +55,7 @@ Lệnh theo README và scripts/qa/framework-gate.sh. Chạy regression tổng h�
 - [ ] GDD, how-to-play song ngữ, progress, assets, integration manifest và test-release hoàn chỉnh.
 - [ ] Shared components/transport/lifecycle đúng, exception được duyệt; engine tách UI và server kiểm tra action.
 - [ ] Các mode được duyệt chơi được; không quảng bá mode chưa xong.
+- [ ] Với thay đổi frontend: ghi skill thực sự đọc, mapping shared component, final static Vercel review và findings còn lại.
 - [ ] QA có kết quả thực tế theo SHA; ghi ca chưa chạy/lỗi.
 - [ ] Preview cô lập trước game mới, Production sau duyệt; rollback bằng SHA cũ nếu cần, không reset dữ liệu tùy tiện.
 - [ ] Chốt scope, chuyển bảo trì; không tự mở vòng tối ưu vô hạn.
