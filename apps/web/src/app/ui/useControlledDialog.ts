@@ -18,8 +18,10 @@ export function useControlledDialog(open:boolean,onDismiss:()=>void,dismissOnBac
  return {
   ref,
   onCancel:(event:SyntheticEvent<HTMLDialogElement>)=>{event.preventDefault();onDismiss();},
-  onClose:()=>{if(open)onDismiss();},
+  // Native close events can arrive after a rapid reopen; ignore an obsolete close.
+  onClose:(event:SyntheticEvent<HTMLDialogElement>)=>{if(open&&!event.currentTarget.open)onDismiss();},
   onPointerDown:(event:PointerEvent<HTMLDialogElement>)=>{backdropDown.current=isDialogBackdrop(event);},
+  onPointerCancel:()=>{backdropDown.current=false;},
   onClick:(event:MouseEvent<HTMLDialogElement>)=>{
    const dismiss=dismissOnBackdrop&&backdropDown.current&&isDialogBackdrop(event);
    backdropDown.current=false;

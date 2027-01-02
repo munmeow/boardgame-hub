@@ -242,4 +242,4 @@
 .vr-prototype .vr-market-flipping :is(.vr-market-back,.vr-market-front){animation-duration:calc(.52s / var(--bgh-motion-speed,1))}
 .vr-prototype .vr-score-sequence b{animation-duration:calc(.25s / var(--bgh-motion-speed,1))}
 @media(max-width:800px){.vr-header>div:last-child{flex-wrap:wrap}.vr-prototype .vr-right-zone,.vr-prototype .vr-side{min-width:0}.vr-prototype .vr-results{max-width:calc(100vw - 16px)}.vr-player-name{overflow-wrap:anywhere}}
-@media(prefers-reduced-motion:reduce){.vr-prototype .vr-flight{animation:none}}
+@media(prefers-reduced-motion:reduce){.vr-prototype .vr-flight{display:none;animation:none}}

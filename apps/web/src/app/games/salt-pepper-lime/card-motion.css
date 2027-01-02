@@ -7,7 +7,7 @@
 .spl-motion-log ol{max-height: min(38vh,280px);overflow:auto;margin:6px 0;padding-left:20px;overscroll-behavior:contain}
 .spl-motion-log li{padding:4px 0;border-bottom:1px solid #ffffff15;overflow-wrap:anywhere}
 .spl-motion-status{color:#eed07a}
-@media(prefers-reduced-motion:reduce){.spl-motion-flight{animation:none}}
+@media(prefers-reduced-motion:reduce){.spl-motion-flight{display:none;animation:none}}
 .spl-motion-flipper{position:relative;width:100%;height:100%;perspective:600px}
 .spl-motion-back,.spl-motion-face{position:absolute;inset:0;backface-visibility:hidden}
 .spl-motion-flipper[data-flip=in] .spl-motion-back,.spl-motion-flipper[data-flip=out] .spl-motion-face{animation:spl-motion-hide var(--motion-duration) linear both}

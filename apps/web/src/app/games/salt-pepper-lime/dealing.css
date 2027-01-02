@@ -3,4 +3,4 @@
 .spl-v75 .spl-skip-deal{position:absolute;right:12px;top:64px;z-index:61;min-height:30px;font-size:var(--bgh-text-12);padding:4px 10px;background:#243b39;border-color:#917f57}
 .spl-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.spl-mode-options [aria-pressed=true]{border-color:#e8c97a;color:#e8c97a}
 .spl-v75[data-dealing=true] .spl-hand{min-height:50px}.spl-v75[data-dealing=true] .spl-actions{opacity:.65}
-@media(prefers-reduced-motion:reduce){.spl-v75 .spl-deal-flight{animation:none}}
+@media(prefers-reduced-motion:reduce){.spl-v75 .spl-deal-flight{display:none;animation:none}}

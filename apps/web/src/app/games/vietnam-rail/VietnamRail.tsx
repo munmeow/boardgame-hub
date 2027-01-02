@@ -186,7 +186,7 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  {polish.notice&&!game.ended&&<div className="vr-polish-notice" role="status">{polish.notice.text}</div>}
  <TurnNotice turnKey={playing&&!opening&&!game.ended?matchKey+":"+active:null} eligible={!botTurn&&(!online||net.connected)} online={online} name={players[active]?.[0]}/>
 
- {flight&&<div className="vr-flight" style={{left:flight.x,top:flight.y,transform:`translate(${flight.dx}px,${flight.dy}px)`}}>{flight.card?<TrainArt card={flight.card}/>:<CardBack/>}</div>}
+ {flight&&<div className="vr-flight" aria-hidden="true" style={{left:flight.x,top:flight.y,transform:`translate(${flight.dx}px,${flight.dy}px)`}}>{flight.card?<TrainArt card={flight.card}/>:<CardBack/>}</div>}
  </main>
 }
 

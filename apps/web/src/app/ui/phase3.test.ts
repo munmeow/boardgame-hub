@@ -65,7 +65,8 @@ describe("shared Phase 3 views", () => {
       className: "vr-results-actions", replayClass: "vr-primary", replayDisabled: true,
       onViewBoard: vi.fn(), onPlayAgain: vi.fn(),
     }));
-    expect(markup).toContain('<button>View board</button>');
-    expect(markup).toContain('<button class="vr-primary" disabled="">Play again</button>');
+    expect(markup).toContain('<button type="button">View board</button>');
+    expect(markup).toContain('<button type="button" class="vr-primary" disabled="">Play again</button>');
+    expect(markup).toContain('role="status">Rematch is not available right now.</p>');
   });
 });

@@ -108,3 +108,9 @@ Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both 
 ### Waiting-room metadata and editor
 
 `WaitingRoom` owns the compact room identity (visibility, name/code, turn limit), invite and host-only Edit room control. The optional metadata form is closed by default and full-width when opened. It uses its own grid rather than `bgh-room-actions`; on narrow containers fields and actions reflow. Cancel discards the draft; Save stays disabled until changes exist and the editor closes on authoritative metadata updates, not merely a submission. Guest lobbies never mount the editor. Reuse existing room settings action and theme tokens; game themes must not override the layout.
+
+
+### V5.4.4 motion interruption contract
+- BoardMotion is presentation only. When a consumer changes locale, density or board arrangement, pass a stable `layoutKey` describing the layout; the hook discards cached coordinates and active flights when it changes. No replay of already observed events. Missing anchors or an invalidated geometry are a reason to skip visual flights, not game actions.
+- Native controlled dialogs close through their existing callback, without an exit-animation lock; do not dismiss a reopened dialog on an obsolete native close event. A cancelled pointer gesture must not arm backdrop dismissal.
+- Purely decorative fixed flight clones must be hidden under reduced motion; the underlying board and useful textual feedback remain visible. Never remove or speed up an authoritative timeline just to hide an animation. Game-specific result and night timing stay game-owned.

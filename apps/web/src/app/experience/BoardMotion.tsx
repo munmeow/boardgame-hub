@@ -6,7 +6,7 @@ type Point={x:number;y:number};
 type Anchors=Map<string,Point>;
 export type BoardMotionSpec={id:string;from:Anchor;to:Anchor;visual:ReactNode;width:number;height:number;durationMs?:number;delayMs?:number;endScale?:number;risePx?:number};
 type MotionFlight=BoardMotionSpec & {start:Point;end:Point;duration:number;delay:number;key:string};
-type Measurement={scope:string;snapshot:unknown;current:Anchors;before:Anchors};
+type Measurement={scope:string;layoutKey?:string;snapshot:unknown;current:Anchors;before:Anchors};
 const readAnchors=(root:HTMLElement|null):Anchors=>{
  const anchors:Anchors=new Map();
  const viewportWidth=window.innerWidth,viewportHeight=window.innerHeight;
@@ -30,7 +30,7 @@ export function useBoardMotion({rootRef,scope,snapshot,sequence,enabled,specs,la
  const measures=useRef<Measurement|null>(null),last=useRef<number|null>(null);
  const timer=useRef<number|undefined>(undefined);
  const [flights,setFlights]=useState<MotionFlight[]>([]);
- const cancel=()=>{window.clearTimeout(timer.current);setFlights(old=>old.length?[]:old);};
+ const cancel=()=>{window.clearTimeout(timer.current);timer.current=undefined;setFlights(old=>old.length?[]:old);};
  useEffect(()=>{
   let frame:number|undefined;
   const onViewportChange=()=>{
@@ -43,14 +43,15 @@ export function useBoardMotion({rootRef,scope,snapshot,sequence,enabled,specs,la
   };
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
   window.addEventListener("resize",onViewportChange);window.addEventListener("scroll",onViewportChange,true);
-  window.visualViewport?.addEventListener("resize",onViewportChange);media.addEventListener?.("change",onViewportChange);
-  return()=>{if(frame!==undefined)window.cancelAnimationFrame(frame);window.clearTimeout(timer.current);window.removeEventListener("resize",onViewportChange);window.removeEventListener("scroll",onViewportChange,true);window.visualViewport?.removeEventListener("resize",onViewportChange);media.removeEventListener?.("change",onViewportChange);};
+  window.visualViewport?.addEventListener("resize",onViewportChange);window.visualViewport?.addEventListener("scroll",onViewportChange);media.addEventListener?.("change",onViewportChange);
+  return()=>{if(frame!==undefined)window.cancelAnimationFrame(frame);window.clearTimeout(timer.current);window.removeEventListener("resize",onViewportChange);window.removeEventListener("scroll",onViewportChange,true);window.visualViewport?.removeEventListener("resize",onViewportChange);window.visualViewport?.removeEventListener("scroll",onViewportChange);media.removeEventListener?.("change",onViewportChange);};
  },[rootRef]);
  useLayoutEffect(()=>{
   const current=readAnchors(rootRef.current),prior=measures.current;
-  if(!prior||prior.scope!==scope){measures.current={scope,snapshot,current,before:current};last.current=sequence;cancel();return;}
+  // A layout switch invalidates fixed viewport coordinates, even if the action sequence is unchanged.
+  if(!prior||prior.scope!==scope||prior.layoutKey!==layoutKey){measures.current={scope,layoutKey,snapshot,current,before:current};last.current=sequence;cancel();return;}
   const before=prior.snapshot!==snapshot?prior.current:prior.before;
-  measures.current={scope,snapshot,current,before};
+  measures.current={scope,layoutKey,snapshot,current,before};
   if(!enabled||window.matchMedia("(prefers-reduced-motion: reduce)").matches){last.current=sequence;cancel();return;}
   if(sequence===null||sequence===last.current)return;
   last.current=sequence;
