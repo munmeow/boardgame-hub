@@ -4,6 +4,8 @@ cd "$(dirname "$0")/../.."
 case "${1:-fast}" in
   fast)
     npm run build
+    node scripts/qa/framework-compliance.mjs
+    node --test scripts/qa/framework-registration.test.mjs
     npm run test:framework
     npm run test:adapters
     npm run test:spl

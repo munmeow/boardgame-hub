@@ -28,6 +28,8 @@ test("creates an opt-in workspace with typed source and deterministic contract t
   assert.equal(JSON.parse(read("package.json")).name, "@boardgame-hub/dice-starter");
   assert.ok(read("src/index.ts").includes(JSON.stringify('Đua "xúc xắc"')));
   assert.match(read("src/index.ts"), /satisfies GameDefinition/);
+  assert.doesNotMatch(read("src/index.ts"), /(?:localRoute|onlineRoute):/);
+  assert.equal(JSON.parse(read("framework-integration.json")).status,"draft");
   assert.match(read("test/contract.test.mjs"), /unknown player/i);
   assert.match(read("FRAMEWORK-INTEGRATION.md"), /PersistentSeatRooms/);
   assert.match(read("FRAMEWORK-INTEGRATION.md"), /onlineConfig/);

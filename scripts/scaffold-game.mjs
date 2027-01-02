@@ -30,8 +30,7 @@ export const definition = {
   description: "A minimal two-player starter. Take two rolls each and compare totals.",
   minPlayers: 2,
   maxPlayers: 2,
-  localRoute: ${JSON.stringify("#/games/" + id)},
-  onlineRoute: ${JSON.stringify("#/games/" + id + "/online")},
+  // Add only the approved mode routes during integration.
   hubTools: { local: false, online: false },
 } as const satisfies GameDefinition;
 
@@ -122,7 +121,9 @@ function integrationGuide(id) {
     "- [ ] Implement authoritative backend with PersistentSeatRooms and registerSeatSocket; shared room policy; register public directory provider.",
     "- [ ] Use shared typography, design-tokens.css, CommonDialog, RoomNotice and ConnectionStatus; do not duplicate controls.",
     "- [ ] Add the online game to docs/framework-compliance.json; do not add a legacy exception for a new game.",
-    "- [ ] Complete generated docs/ and framework-integration.json; follow docs/standards/06-shared-components.md and 07-new-game-workflow.md; run full QA when requested.",
+    "- [ ] Move completed docs/ drafts to root docs/<game-id>.md, -progress.md, -how-to-play.md, -test-release.md and -assets.md.",
+    "- [ ] Set framework-integration.json status to integrated, with actual approved mode flags; set releaseApproved only after owner approval for main.",
+    "- [ ] Follow docs/standards/06-shared-components.md and 07-new-game-workflow.md; run full QA when requested.",
     "- [ ] Only enable launch routes after implementation and release approval.",
     "",
   ].join("\n");

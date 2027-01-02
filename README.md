@@ -32,7 +32,7 @@ The development web and server use ports 5173 and 3001 by default. For an isolat
 
 ## Framework V5
 
-- [V5 migration](docs/framework-v5.md)
+- [V5 migration and V5.1 registration gate](docs/framework-v5.md)
 - [Shared component contract](docs/standards/06-shared-components.md)
 - [Standard new-game workflow](docs/standards/07-new-game-workflow.md)
 - [Roadmap](docs/framework-roadmap.md)

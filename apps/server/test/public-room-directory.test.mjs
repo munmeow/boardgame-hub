@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import {GAMES} from '../../../packages/game-core/dist/index.js';
+import {getGame} from '../../../packages/game-core/dist/index.js';
+// Explicit fixtures for the shipped room stores; add a dedicated fixture for each new online game.
+const GAMES=['abyss-relay','salt-pepper-lime','rail-and-ticket','mosaic','astral-dominion','the-last-moon'].map(getGame);
 import {publicRoomDirectory,registerPublicRoomDirectory} from '../src/public-room-directory.mjs';
 import {Rooms} from '../src/rooms.mjs';
 import {SplRooms} from '../src/spl-rooms.mjs';

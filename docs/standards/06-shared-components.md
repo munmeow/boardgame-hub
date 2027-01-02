@@ -53,3 +53,6 @@ Vị trí: apps/web/src/app/online/ cho lobby/transport/invite; apps/web/src/app
 
 ## UI, localization và asset
 Hub/Lobby/Match/Results cùng font, semantics, dialog, EN/VI; theme riêng ở board/artwork. Desktop/mobile: hạn chế cuộn ngang, tap target, keyboard focus, không che action; đầy đủ loading/empty/disabled/error. Asset nguyên bản hoặc có quyền sử dụng; lưu nguồn/giấy phép/locale; âm thanh có mute và fallback, không khóa engine nếu thiếu bản ghi. Thay đổi shared component cần test regression tất cả game chịu ảnh hưởng. Import chung không tự chứng minh UX đã đồng bộ.
+
+## V5.1 — Kiểm soát đăng ký
+CI đối chiếu registry với `packages/<id>/framework-integration.json` (game mới), route theo scope đã chốt, năm tài liệu tại docs/ và bảng provider public ở server. Mỗi provider có ID trong dấu nháy trên một dòng riêng. Không dùng ngoại lệ legacy cho game mới. Gate kiểm tra cấu trúc/khai báo, không chứng minh tính đúng của luật, quyền tài sản hay chất lượng UX.

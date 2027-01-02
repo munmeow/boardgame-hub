@@ -47,10 +47,10 @@ Mỗi giai đoạn theo dõi ba chiều độc lập:
 | `docs/<game-id>-progress.md` | Từ lúc scaffold, mỗi đợt code/deploy/QA/handover | [Development progress template](templates/development-progress.md) |
 | `docs/<game-id>-how-to-play.md` | Sau chốt luật, đồng bộ mỗi thay đổi luật/hướng dẫn | [How to Play template](templates/how-to-play.md), GDD và engine |
 | `docs/<game-id>-test-release.md` | Lúc có test plan; ghi evidence sau từng lần kiểm thử/deploy | [Test & Release template](templates/test-release.md) |
-| `docs/<game-id>-assets.md` (khi cần) | Khi artwork/audio/dữ liệu nhiều hoặc cần bảng quyền riêng | Asset ID, path, người tạo/nguồn, giấy phép/quyền, ngày, hạn chế |
+| `docs/<game-id>-assets.md` (bắt buộc với game mới V5.1) | Khi artwork/audio/dữ liệu nhiều hoặc cần bảng quyền riêng | Asset ID, path, người tạo/nguồn, giấy phép/quyền, ngày, hạn chế |
 | README + handbook/framework (khi thay đổi chung) | Khi release/handover hoặc bổ sung primitive có thể reuse | Link docs game, status, hướng dẫn API; không lấy case study làm luật toàn hệ thống |
 
-Không bắt buộc tách file asset nếu GDD đã ghi đầy đủ. Với dự án legacy có thể giữ tên file được dùng ổn định (như `astral-dominion.md`), dùng link rõ ràng, không đổi slug chỉ để khớp mẫu. GDD là quyết định luật đã duyệt; engine/data là triển khai hiện tại; How to Play là bản hướng dẫn người chơi từ hai nguồn đó; progress là trạng thái mới nhất; test-release là bằng chứng theo từng phiên bản. Khi mâu thuẫn, ghi sai lệch, xác nhận luật và cập nhật cùng đợt thay đổi — không tự chỉnh luật theo tài liệu cũ. Tài liệu lịch sử không bị viết lại thành kết quả test mới.
+Game mới V5.1 có asset manifest riêng ngay cả khi chưa có asset; ghi N/A và lý do nếu phù hợp. Với game legacy có thể giữ thông tin asset trong GDD. Với dự án legacy có thể giữ tên file được dùng ổn định (như `astral-dominion.md`), dùng link rõ ràng, không đổi slug chỉ để khớp mẫu. GDD là quyết định luật đã duyệt; engine/data là triển khai hiện tại; How to Play là bản hướng dẫn người chơi từ hai nguồn đó; progress là trạng thái mới nhất; test-release là bằng chứng theo từng phiên bản. Khi mâu thuẫn, ghi sai lệch, xác nhận luật và cập nhật cùng đợt thay đổi — không tự chỉnh luật theo tài liệu cũ. Tài liệu lịch sử không bị viết lại thành kết quả test mới.
 
 ## 1. Chốt đặc tả (Game Design Document)
 
@@ -74,7 +74,7 @@ npm install
 npm run build -w @boardgame-hub/game-core
 ```
 
-Các lệnh kiểm thử scaffold/engine nằm ở giai đoạn 7; không tự chạy khi yêu cầu chỉ code. Scaffold tạo một workspace engine riêng trong `packages/<game-id>`, kèm mẫu contract và test; không tự chỉnh registry, UI hay online. Không ghi đè thư mục đã có. Commit cả lockfile sau khi thêm workspace/dependency. Đọc [hướng dẫn kỹ thuật scaffold](framework-developer.md) để biết chi tiết.
+Các lệnh kiểm thử scaffold/engine nằm ở giai đoạn 7; không tự chạy khi yêu cầu chỉ code. Scaffold tạo một workspace engine riêng trong `packages/<game-id>`, kèm mẫu contract, test, manifest draft và năm tài liệu nháp; không tự khai báo route hay chỉnh registry, UI hoặc online. Theo gate V5.1, trước khi tích hợp registry chuyển bộ tài liệu nháp về đường dẫn chuẩn tại §0.2 (bao gồm assets cho game mới), đặt manifest status `integrated`, khai báo đúng scope Local/Online/AI. Chỉ đặt `releaseApproved: true` sau khi chủ dự án duyệt đưa game vào main; PR vào main và push main kiểm tra flag này. Không ghi đè thư mục đã có. Commit cả lockfile sau khi thêm workspace/dependency. Đọc [hướng dẫn kỹ thuật scaffold](framework-developer.md) để biết chi tiết.
 
 ### Sơ đồ thư mục đề xuất
 

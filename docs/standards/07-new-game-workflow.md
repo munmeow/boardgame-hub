@@ -51,3 +51,6 @@ Lệnh theo README và scripts/qa/framework-gate.sh. Chạy regression tổng h�
 - [ ] QA có kết quả thực tế theo SHA; ghi ca chưa chạy/lỗi.
 - [ ] Preview cô lập trước game mới, Production sau duyệt; rollback bằng SHA cũ nếu cần, không reset dữ liệu tùy tiện.
 - [ ] Chốt scope, chuyển bảo trì; không tự mở vòng tối ưu vô hạn.
+
+## Gate đăng ký V5.1
+Scaffold mới không mặc định khai báo Local/Online route. Giữ manifest `status: "draft"` khi engine chưa tích hợp, không đưa vào registry. Khi đủ scope demo, hoàn thiện và chuyển năm bản nháp từ package docs/ ra `docs/<id>.md`, `docs/<id>-progress.md`, `docs/<id>-how-to-play.md`, `docs/<id>-test-release.md`, `docs/<id>-assets.md`; đặt `status: "integrated"`, khai báo boolean local/online/ai khớp phạm vi. Chỉ đặt releaseApproved=true khi chủ dự án duyệt phát hành main. Với nhánh Preview, có thể dùng integrated và false. CI trên PR vào main/push main yêu cầu true. Kiểm tra registry, provider public và tài liệu không thay thế nghiệm thu; mọi game mới phải bổ sung ca kiểm thử provider/engine/browser tương ứng.

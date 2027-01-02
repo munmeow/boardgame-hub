@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {validateGameRegistration, validatePublicDirectoryRegistration} from './framework-registration.mjs';
 import {GAMES} from '../../packages/game-core/dist/index.js';
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+validateGameRegistration(GAMES, read, {requireReleaseApproval: process.env.GITHUB_REF === 'refs/heads/main' || process.env.GITHUB_BASE_REF === 'main'});
+validatePublicDirectoryRegistration(GAMES, read('apps/server/src/index.mjs'));
 const manifest=JSON.parse(read('docs/framework-compliance.json'));
 const ids=GAMES.filter(g=>g.onlineRoute).map(g=>g.id);
 assert.deepEqual(Object.keys(manifest).sort(),ids.sort(),'Every online game must have a reviewed compliance entry');
