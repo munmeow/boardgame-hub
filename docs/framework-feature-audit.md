@@ -127,3 +127,7 @@ See [six-game Local recovery inventory](framework-v55-local-recovery-audit.md). 
 ### V5.5.5 Local recovery and privacy — closure
 
 See the [final capability matrix and exact CI evidence](framework-v55-local-recovery-audit.md#v555--closure-and-new-game-contract-2027-01-03). Three supported Local controllers now reuse safe I/O, storage outcome hook and RoomNotice feedback while retaining distinct codecs and commit boundaries. Moon is in-memory only with a scoped game-owned handoff; Rail/Mosaic statistics and online ResumeRooms are unrelated. No broader persistence, history or generic private inspector. Remaining manual device/reload QA is deferred; do not infer it from the online smoke. Next review: V5.6 assets/performance.
+
+### V5.6.1 Asset and performance inventory
+
+See [V5.6 performance audit and CI baseline](framework-v56-performance-audit.md). Hub and all six games currently share an eager entry graph, including rich guides; isolate route and guide content before optimizing assets. Preserve shared shell, toolbar/dock, room directory, modes and deep links. Moon recorded voice currently fans out 26 fetches on enable; review conditional/bounded prefetch without changing public cue timing or hidden information. Keep approved artwork and Inter VI/EN. No new shared loader or redesign in this inventory; source inventory and CI build output are not runtime measurements. Manual performance profiling deferred.
