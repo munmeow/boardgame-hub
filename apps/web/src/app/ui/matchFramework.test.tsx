@@ -10,6 +10,8 @@ import {normalizeMatchPreferences} from "../experience/preferences";
 import {createPageTitleController,shouldFlagTurn} from "../experience/pageTitle";
 import {GuideTrigger,guideDialogId} from "./GuideTrigger";
 import {createToolbarDock} from "./toolbarDock";
+import {MatchInfo,appendMatchEvent,recentMatchEvents,MATCH_EVENT_LIMIT} from "./MatchExperience";
+import {splPublicPlayers} from "../games/salt-pepper-lime/splMatchInfo";
 import {RoomNotice} from "./CommonDialogs";
 const host={hostId:"a",selfId:"a",connected:true};
 describe("shared match framework",()=>{
@@ -29,6 +31,33 @@ describe("shared match framework",()=>{
   expect(node.parentNode).toBe(hub);
   dock.hub(null);
   expect(node.parentNode).toBeNull();
+ });
+ it("shares the public log limit and does not mutate or duplicate events",()=>{
+  const events=Array.from({length:MATCH_EVENT_LIMIT},(_,id)=>({id,text:"Action "+id}));
+  expect(appendMatchEvent(events,{id:0,text:"Duplicate"})).toBe(events);
+  const next=appendMatchEvent(events,{id:51,text:"New"});
+  expect(next).toHaveLength(MATCH_EVENT_LIMIT);
+  expect(next[0].id).toBe(51);
+  expect(events[0].id).toBe(0);
+  expect(recentMatchEvents([...events,{id:99,text:"Older"}])).toHaveLength(MATCH_EVENT_LIMIT);
+ });
+ it("renders combined and activity-only modes with the same dialog owner",()=>{
+  const events=Array.from({length:52},(_,id)=>({id,text:"Action "+id}));
+  const combined=render(h(MatchInfo,{players:[{id:"p",name:"Player",stats:[{label:"Score",value:4}]}],events}));
+  expect(combined).toContain("data-match-info-mode=\"combined\"");
+  expect(combined).toContain("Action log · 50");
+  expect(combined).toContain("bgh-player-inspection");
+  const activity=render(h(MatchInfo,{mode:"activity",events,language:"vi"}));
+  expect(activity).toContain("data-match-info-mode=\"activity\"");
+  expect(activity).toContain(matchCopy("vi").activityLog);
+  expect(activity).not.toContain("bgh-player-choices");
+  expect(activity.match(/<li>/g)).toHaveLength(MATCH_EVENT_LIMIT);
+ });
+ it("projects SPL counts without including hidden card or claim properties",()=>{
+  const player={id:"a",name:"Player A",handCount:6,capturedCount:3,trophies:1,hand:["secret"],claim:"secret"};
+  const result=splPublicPlayers([player],"a");
+  expect(result).toEqual([{id:"a",name:"Player A",active:true,stats:[{label:"Hand",value:6},{label:"Captured",value:3},{label:"Trophies",value:1}]}]);
+  expect(JSON.stringify(result)).not.toContain("secret");
  });
  it("guards host controls independently of game rules",()=>{
   expect(canUseHostMatchAction(host)).toBe(true);

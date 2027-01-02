@@ -74,13 +74,33 @@ with sync_playwright() as p:
                 host.keyboard.press("Escape")
                 expect(guide).to_have_count(0)
                 expect(host.locator(board)).to_be_visible()
-                # Inspect shared native dialogs in a match with established public info/log.
-                if game in ("abyss", "gemstone"):
-                    trigger = host.locator(".bgh-match-info-trigger").first
+                # One public info owner per eligible game, private role phases are excluded.
+                trigger = host.locator(".bgh-match-info-trigger")
+                if game == "moon":
+                    expect(trigger).to_have_count(0)
+                else:
+                    expect(trigger).to_have_count(1)
                     expect(trigger).to_be_visible(timeout=15000)
+                    mode = "activity" if game == "gemstone" else "combined"
+                    expect(trigger).to_have_attribute("data-match-info-mode", mode)
                     trigger.click()
                     dialog = host.locator("dialog.bgh-match-info[open]")
                     expect(dialog).to_be_visible()
+                    expect(dialog).to_have_attribute("data-match-info-mode", mode)
+                    if mode == "combined":
+                        choices = dialog.locator(".bgh-player-choices button")
+                        expect(choices).to_have_count(seats)
+                        choices.nth(1).click()
+                        expect(choices.nth(1)).to_have_attribute("aria-pressed", "true")
+                        expect(dialog.locator(".bgh-player-inspection")).to_be_visible()
+                        dialog.get_by_role("button", name="Action log").click()
+                        expect(dialog.locator(".bgh-player-inspection")).to_have_count(0)
+                    else:
+                        expect(dialog.locator("nav")).to_have_count(0)
+                    if game == "spl":
+                        expect(dialog.locator(".bgh-log-note")).to_be_visible()
+                    if game == "rail":
+                        expect(host.locator(".vr-action-log")).to_have_count(0)
                     host.keyboard.press("Escape")
                     expect(dialog).to_have_count(0)
                     trigger.click()
@@ -90,7 +110,7 @@ with sync_playwright() as p:
                 toolbar.locator("summary").click()
                 expect(toolbar.locator(".bgh-match-settings-panel")).to_be_visible()
                 print(f"PASS {game} {width}px: {seats} isolated clients, ready/start"
-                      + (", native match dialog" if game in ("abyss", "gemstone") else ""), flush=True)
+                      + (", native match dialog" if game != "moon" else ", private phase"), flush=True)
             finally:
                 for ctx in contexts:
                     ctx.close()

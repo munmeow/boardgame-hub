@@ -63,7 +63,7 @@ Trước khi sửa/thêm capability, đọc [Feature ownership audit](../framewo
 ### V5.2.3 — owner map update
 - OnlineLobbyFrame + useLobbyEntry: bắt buộc dùng cho lobby; metadata code/capacity/invite từ registry, TURN_SECONDS từ game-core; không tạo state nhập phòng hoặc route mapping riêng nếu không có nhu cầu đặc thù đã duyệt.
 - SeatLobbyContent: mặc định cho game dùng chuẩn seated lobby (RoomEntry, WaitingRoom, LobbyActions, lobbyPolicyFor); custom deck hoặc UI đặc thù có thể lắp primitives trên cùng frame và draft hook. Kiểm tra compliance qua composition, không bắt wrapper import lại từng component.
-- TurnClock/useCountdownSeconds: đồng hồ lượt theo deadline với format riêng; pha bắt buộc và animation hold vẫn do game quyết định. MatchInfo hoặc MatchActivityLog là owner cho nhật ký công khai, không thêm widget đọc cùng tập sự kiện.
+- TurnClock/useCountdownSeconds: đồng hồ lượt theo deadline với format riêng; pha bắt buộc và animation hold vẫn do game quyết định. MatchInfo (combined hoặc activity) là owner cho nhật ký công khai, không thêm widget đọc cùng tập sự kiện.
 - gameSound (playGameSound/unlockGameAudio) là owner cue âm thanh; không import Experience.tsx của game khác. Preferences chung quản lý âm lượng, bật/tắt, motion; thiết lập riêng chỉ cho khả năng đặc thù.
 - publishSeatViews: chỉ emit viewFor của ghế tới socket tương ứng; không dùng broadcast cho hidden state. registerSeatSocket extraActions: tác vụ ngoài canonical handler (chat/deck setup) phải dùng cùng ACK/member lookup/rate-limit, giữ game-specific validation. Không mở listener song song.
 
@@ -89,3 +89,12 @@ Mọi game dùng `/<protocol>`, `<protocol>:<event>`, `code` cho yêu cầu có 
 - `App` owns exactly one `MatchToolbar` (Rules → Sound → Settings → Fullscreen) using `GameQuickStart`, the existing audio listener, match preferences and fullscreen control. Shared visual format lives in `ui/match-experience.css`.
 - Normal games render at the hub header; fixed boards provide a dock ref through `createToolbarDock`. SPL Local and Online share the same toolbar instance when entering/leaving the board; a fixed table takes precedence, and the covered hub header is hidden while SPL is playing. Do not mount another toolbar or duplicate controls. Hand settings, private phase information, game actions and board-specific responsive layouts remain game-owned.
 - Regression target: V5.3.1 browser smoke found SPL's header Settings intercepting the in-table Rules click at 390px. The automatic smoke checks one toolbar, stable node identity across the lobby/match transition, dock location for SPL, and Rules/Settings interaction at 390px and 1440px. CI result is recorded by the workflow, not assumed.
+
+
+### V5.3.3 — Public match information
+
+- Reuse `MatchInfo` as the sole public information dialog. Combined mode (Abyss, SPL, Rail, Mosaic) displays player inspection and action log; `mode="activity"` (Gemstone) uses the same dialog and renderer without repeating its existing public player inventory. The old standalone `MatchActivityLog` is retired, not wrapped.
+- Rail previously displayed the same history inline and in MatchInfo. The inline copy and its unused CSS are removed; the existing local/server history remains available in MatchInfo. Preserve the board, own destination tickets and authoritative game rules.
+- `PublicMatchEvent`, `recentMatchEvents`, `appendMatchEvent` and `MATCH_EVENT_LIMIT` define the existing newest-first, 50-entry presentation/observation limit. Abyss local and observed SPL/Mosaic events share append/deduplication; authoritative game logs keep their existing producers and storage policies. No match archive is added.
+- SPL local and online project only public counts through `splPublicPlayers` (hand count, captured count, trophies). Hidden card faces and claims are excluded. The Last Moon is explicitly `private-phase`: preserve the seat-specific private role/observations and discussion; never pass hidden roles, votes, chat or night actions to a public log or introduce a duplicate generic inspector.
+- Compliance manifest records the mode for all six games; regression covers both shared modes, count-only SPL projection, capped/deduplicated events and one dialog at each online match viewport. V5.3.2 follow-up commit `fc33e8c1` passed the three CI workflows; V5.3.3 requires its own CI result.

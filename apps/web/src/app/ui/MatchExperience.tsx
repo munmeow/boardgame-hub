@@ -10,6 +10,13 @@ import "./match-experience.css";
 
 export type PublicPlayerInfo={id:string;name:string;active?:boolean;status?:string;stats:{label:string;value:ReactNode}[];details?:ReactNode};
 export type PublicMatchEvent={id:string|number;player?:string;text:string};
+export const MATCH_EVENT_LIMIT=50;
+/** Newest first. Only caller-projected public events belong here. */
+export function recentMatchEvents(events:readonly PublicMatchEvent[]){return events.slice(0,MATCH_EVENT_LIMIT);}
+export function appendMatchEvent(events:PublicMatchEvent[],event:PublicMatchEvent|null){
+ if(!event||!event.text||events.some(item=>item.id===event.id))return events;
+ return recentMatchEvents([event,...events]);
+}
 type Language=MatchLanguage;
 
 /** Single shared toolbar owner. Game-specific actions stay outside this component. */
@@ -34,34 +41,33 @@ export function useObservedMatchEvents(scope:string,event:PublicMatchEvent|null)
  useEffect(()=>{
   setState(old=>{
    const items=old.scope===scope?old.items:[];
-   if(id==null||!text||items.some(item=>item.id===id))return old.scope===scope?old:{scope,items};
-   return {scope,items:[{id,player,text},...items].slice(0,50)};
+   const next=appendMatchEvent(items,id==null||!text?null:{id,player,text});
+   return old.scope===scope&&next===items?old:{scope,items:next};
   });
  },[scope,id,player,text]);
  return state.scope===scope?state.items:[];
 }
-export function MatchInfo({players,events=[],language="en",limitedLog=false}:{players:PublicPlayerInfo[];events?:PublicMatchEvent[];language?:Language;limitedLog?:boolean}){
- const [open,setOpen]=useState(false),dialog=useControlledDialog(open,()=>setOpen(false)),title=useId(),vi=language==="vi",t=matchCopy(language);
+type MatchInfoProps={events?:readonly PublicMatchEvent[];language?:Language;limitedLog?:boolean}&(
+ {mode?:"combined";players:readonly PublicPlayerInfo[]}|{mode:"activity";players?:never}
+);
+
+/** Public player inspection and activity-only views share one dialog and one log renderer.
+ * Hidden roles, hands and private observations must never be passed here. */
+export function MatchInfo(props:MatchInfoProps){
+ const {language="en",limitedLog=false}=props,t=matchCopy(language);
+ const activityOnly=props.mode==="activity",players=props.mode==="activity"?[]:props.players;
+ const events=recentMatchEvents(props.events??[]);
+ const [open,setOpen]=useState(false),dialog=useControlledDialog(open,()=>setOpen(false)),title=useId();
  const [tab,setTab]=useState<"players"|"events">("players");
  const [selected,setSelected]=useState<string|null>(null);
  const player=players.find(p=>p.id===selected)??players[0];
- return <><button type="button" className="bgh-match-info-trigger" aria-haspopup="dialog" onClick={()=>setOpen(true)}>{t.matchInfo}</button>
- <dialog className="bgh-match-info" {...dialog} aria-labelledby={title} lang={language}>
-  <header><h2 id={title}>{t.matchInformation}</h2><button type="button" onClick={()=>setOpen(false)}>{t.close}</button></header>
-  <nav aria-label={vi?"Thông tin":"Match information"}><button type="button" aria-pressed={tab==="players"} onClick={()=>setTab("players")}>{t.players}</button><button type="button" aria-pressed={tab==="events"} onClick={()=>setTab("events")}>{t.actionLog}{events.length>0?" · "+events.length:""}</button></nav>
-  {tab==="players"?<><div className="bgh-player-choices">{players.map(p=><button key={p.id} type="button" aria-pressed={p.id===player?.id} onClick={()=>setSelected(p.id)}>{p.name}{p.active?" ●":""}</button>)}</div>
-  {player&&<article className="bgh-player-inspection"><h3>{player.name}{player.active&&<small>{t.currentTurn}</small>}{player.status&&<small>{player.status}</small>}</h3><dl>{player.stats.map((s,i)=><div key={i}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>{player.details}</article>}</>:<>{limitedLog&&<p className="bgh-log-note">{vi?"Chỉ ghi hành động công khai; không lưu nội dung thẻ hoặc lời tuyên bố.":"Public actions only; card faces and declarations are not recorded."}</p>}{events.length?<ol className="bgh-match-events">{events.slice(0,50).map((item,i)=><li key={String(item.id)+":"+i}>{item.player&&<strong>{item.player} </strong>}{item.text}</li>)}</ol>:<p>{t.emptyLog}</p>}</>}
- </dialog></>;
-}
-
-/** Standalone activity history for games with player information already on the board. */
-export function MatchActivityLog({events,language="en"}:{events:PublicMatchEvent[];language?:Language}){
- const [open,setOpen]=useState(false),dialog=useControlledDialog(open,()=>setOpen(false)),title=useId(),t=matchCopy(language);
- const label=t.activityLog;
- return <><button type="button" className="bgh-match-info-trigger" aria-haspopup="dialog" onClick={()=>setOpen(true)}>{label}</button>
- <dialog className="bgh-match-info bgh-activity-log" {...dialog} aria-labelledby={title} lang={language}>
-  <header><h2 id={title}>{label}</h2><button type="button" onClick={()=>setOpen(false)}>{t.close}</button></header>
-  {events.length?<ol className="bgh-match-events">{events.slice(0,50).map((item,i)=><li key={String(item.id)+":"+i}>{item.player&&<strong>{item.player} </strong>}{item.text}</li>)}</ol>:<p>{t.emptyLog}</p>}
+ const mode=activityOnly?"activity":"combined",showPlayers=!activityOnly&&tab==="players";
+ return <><button type="button" className="bgh-match-info-trigger" data-match-info-mode={mode} aria-haspopup="dialog" onClick={()=>setOpen(true)}>{activityOnly?t.activityLog:t.matchInfo}</button>
+ <dialog className="bgh-match-info" data-match-info-mode={mode} {...dialog} aria-labelledby={title} lang={language}>
+  <header><h2 id={title}>{activityOnly?t.activityLog:t.matchInformation}</h2><button type="button" onClick={()=>setOpen(false)}>{t.close}</button></header>
+  {!activityOnly&&<nav aria-label={t.matchInformation}><button type="button" aria-pressed={tab==="players"} onClick={()=>setTab("players")}>{t.players}</button><button type="button" aria-pressed={tab==="events"} onClick={()=>setTab("events")}>{t.actionLog}{events.length>0?" · "+events.length:""}</button></nav>}
+  {showPlayers?<><div className="bgh-player-choices">{players.map(p=><button key={p.id} type="button" aria-pressed={p.id===player?.id} onClick={()=>setSelected(p.id)}>{p.name}{p.active?" ●":""}</button>)}</div>
+  {player&&<article className="bgh-player-inspection"><h3>{player.name}{player.active&&<small>{t.currentTurn}</small>}{player.status&&<small>{player.status}</small>}</h3><dl>{player.stats.map((s,i)=><div key={i}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>{player.details}</article>}</>:<>{limitedLog&&<p className="bgh-log-note">{t.publicCardLogNote}</p>}{events.length?<ol className="bgh-match-events">{events.map((item,i)=><li key={String(item.id)+":"+i}>{item.player&&<strong>{item.player} </strong>}{item.text}</li>)}</ol>:<p>{t.emptyLog}</p>}</>}
  </dialog></>;
 }
 

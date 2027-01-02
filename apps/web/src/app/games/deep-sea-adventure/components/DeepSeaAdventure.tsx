@@ -1,4 +1,4 @@
-import {MatchInfo,TurnNotice,type PublicMatchEvent} from "../../../ui/MatchExperience";
+import {MatchInfo,TurnNotice,appendMatchEvent,type PublicMatchEvent} from "../../../ui/MatchExperience";
 import {abyssPublicPlayers} from "./abyssMatchInfo";
 import {describeActionEntry} from "../../../online/TurnDetails";
 import {presentationDuration} from "../../../experience/preferences";
@@ -99,7 +99,7 @@ export default function DeepSeaAdventure() {
   const logAction=(before:GameState,action:GameAction,total?:number)=>{
     const player=before.players[before.currentPlayerIndex];
     const entry={version:++eventSerial.current,player:player.name,type:action.type,total,turnBack:action.type==="DECLARE_DIRECTION"?action.turnBack:undefined};
-    setMatchEvents(old=>[{id:entry.version,player:entry.player,text:describeActionEntry(entry)},...old].slice(0,50));
+    setMatchEvents(old=>appendMatchEvent(old,{id:entry.version,player:entry.player,text:describeActionEntry(entry)}));
   };
   const [error, setError] =
     useState<string | null>(null);

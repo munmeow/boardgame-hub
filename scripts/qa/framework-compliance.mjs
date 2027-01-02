@@ -21,6 +21,15 @@ for(const id of ids){
  const item=manifest[id],source=read(item.lobby),backend=read(item.backend),match=read(item.match);
  assert.ok(match.includes('canUseHostMatchAction')||match.includes('RematchControl'),id+': shared host match-action guard required');
  assert.ok(match.includes('TurnNotice'),id+': shared turn notice required');
+ assert.ok(['combined','activity','private-phase'].includes(item.matchInfoMode),id+': reviewed match information policy required');
+ const infoCount=(match.match(/<MatchInfo\b/g)||[]).length;
+ if(item.matchInfoMode==='private-phase'){
+  assert.equal(id,'the-last-moon','Private-phase exception needs review');
+  assert.equal(infoCount,0,id+': private observations stay phase-owned');
+ }else{
+  assert.equal(infoCount,1,id+': exactly one public match info owner required');
+  assert.equal(match.includes('<MatchInfo mode="activity"'),item.matchInfoMode==='activity',id+': match information mode mismatch');
+ }
  const sharedLobby=read('apps/web/src/app/online/OnlineLobbyFrame.tsx');
  const lobbySource=item.lobbyComposition==='seat-lobby-content'?sharedLobby:source;
  if(item.lobbyComposition){
@@ -68,6 +77,12 @@ for(const file of ['SaltPepperLime','OnlineSPL']){
 }
 assert.ok(!/function\s+(QuickStart|SPLQuickStart|RailQuickStart)\s*\(/.test(guideApp),'Do not copy guide implementations back into App');
 assert.ok(guideApp.includes('pageTitle.setBase')&&matchExperience.includes('pageTitle.setAttention'),'Page title and turn attention must share one owner');
+assert.ok(!matchExperience.includes('MatchActivityLog'),'Standalone activity dialog has been consolidated into MatchInfo');
+assert.equal((matchExperience.match(/className="bgh-match-events"/g)||[]).length,1,'One public log renderer');
+assert.ok(!read('apps/web/src/app/games/vietnam-rail/VietnamRail.tsx').includes('vr-action-log'),'Rail action history must not duplicate MatchInfo');
+for(const path of ['games/deep-sea-adventure/components/DeepSeaAdventure.tsx','games/salt-pepper-lime/SaltPepperLime.tsx']){
+ assert.equal((read('apps/web/src/app/'+path).match(/<MatchInfo\b/g)||[]).length,1,path+': local game uses one public info owner');
+}
 // Existing compatibility imports must never turn into a second engine implementation.
 for(const [folder,pkg,modules] of [
  ['deep-sea-adventure','abyss-relay',['bot/bot','bot/simulation','engine/actions','engine/movement','engine/oxygen','engine/round','engine/scoring','engine/setup','engine/state','engine/treasure','engine/turn','rules/constants','types/index']],
