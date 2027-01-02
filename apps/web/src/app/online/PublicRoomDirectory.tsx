@@ -18,7 +18,7 @@ export function PublicRoomDirectory({directory}:{directory:Directory}){
  const hasData=directory.games.length>0;
  const selectedUnavailable=filter!=='all'&&counts[filter]===undefined;
  const complete=hasData&&missing.length===0;
- const countLabel=hasData?rooms.length+(rooms.length===1?(complete?' room open':' known open room'):(complete?' rooms open':' known open rooms')):'Room directory';
+ const countLabel=!hasData?'Room directory':paused?'Last update: '+rooms.length+(rooms.length===1?(complete?' open room':' known open room'):(complete?' open rooms':' known open rooms')):rooms.length+(rooms.length===1?(complete?' room open':' known open room'):(complete?' rooms open':' known open rooms'));
  return <section className="bgh-public-directory" aria-labelledby="bgh-directory-title">
   <div className="bgh-directory-header">
    <div><h2 id="bgh-directory-title">Public Rooms</h2><span className="bgh-directory-count" data-live={complete&&!paused}>{countLabel}</span></div>

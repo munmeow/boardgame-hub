@@ -1,4 +1,4 @@
-# Framework V5.4.1 — Shared UX audit and targeted entry improvements
+# Framework V5.4 — Shared UX audit, targeted improvements and closure
 Date: 2027-01-02 · Baseline: `a717e5470e501cd1a3a8862c55c5d07413c5ac81`
 
 ## Scope and evidence
@@ -85,3 +85,22 @@ Target shared Hub/lobby/guide/settings/inspection/result/dialog surfaces only. K
 UI/UX Pro Max local `COMPATIBILITY.md`, `SKILL.md`, `references/quick-reference.md` (especially responsive/touch/typography) and relevant web-transferable `references/pro-rules.md`; Impeccable `COMPATIBILITY.md`, `SKILL.md`, `reference/adapt.md`, `reference/polish.md`; Vercel `COMPATIBILITY.md`, `SKILL.md`, `references/command.md`. Static references only, project adapter/standards used in place of runtime; Emil N/A. Final static review: native anchors and focus handlers remain, no new state or hidden controls, no forced horizontal clipping; existing disabled/loading/error copy, room entry and dialog ownership untouched. Changes are source-based fixes, not measured no-overflow/device evidence.
 
 Baseline `2befb5bc`: 3/3 workflows and Vercel commit status success; V5.4.3 regression resolved by V5.4.4 CI. Current release CI/deploy independent; manual/browser/E2E QA NOT_RUN. Next V5.4.6 final scoped UX review.
+
+
+## V5.4.6 closure and handoff
+Final static source review (not detector output or measured rating). Inspect shared Hub/profile/directory/entry states, guide entry/locale, lobby policy and guest/host actions, all six game result consumers, existing motion cancellation and responsive contracts. Preserve the approved user workflow and game-specific presentation. Impeccable local COMPATIBILITY.md, SKILL.md, reference/audit.md and reference/polish.md; Vercel local COMPATIBILITY.md, SKILL.md and references/command.md. UI/UX Pro Max and Emil N/A for status/copy-only final corrections; no CLI/runtime, independent agents or manual browser QA.
+
+| Scope | Status | Evidence/disposition |
+|---|---|---|
+| V5.4.1 truthful Hub/room entry states | Code complete | Public directory distinguishes partial/unavailable; paused aggregate caption now explicitly refers to last update. |
+| V5.4.2 onboarding and EN/VI guides | Code complete | Existing nickname owner and guide language controls; six game guides, no parallel tutorial state. |
+| V5.4.3 interaction and navigation | Code complete | Existing readiness and room-session guards retained. Rail/Mosaic now supply same replay state to shared ResultsActions. Abyss scoreboard no longer conflates every disabled host action with host waiting; final-results reveal remains local and independent. Moon guest uses shared reason copy. SPL/Gemstone existing shared paths retained. |
+| V5.4.4 existing motion | Code complete | Layout/viewport cancellation and reduced-motion fixes; preserve custom game timing, no frame-rate claim. |
+| V5.4.5 shared responsive surfaces | Code complete | Saved-seat layout, shared panel offsets, reflow and text wrapping; no whole-board redesign. |
+| V5.4.6 final review | Code complete in this change set; CI/deploy independent | Regression assertions added for disabled reason and canonical LobbyReadinessNotice; no manual test execution or weakened gate. |
+
+Observed historical evidence: V5.4.1 `ced63964`, V5.4.2 `68d9a593`: 3/3 workflows + Vercel success. V5.4.3 `8e81eb3`: Vercel success, 2/3 CI, Framework Compliance failed on obsolete exact HTML assertion; V5.4.4 `2befb5bc` corrected it and 3/3 CI + Vercel success. V5.4.5 `ab152680`: 3/3 CI + Vercel success; Framework Compliance run 53313547955 passed build, compliance, fast gate and isolated six-game browser smoke. These results pertain to those SHAs only. Final commit requires its own CI/deploy observation; Render unchanged, not reverified. QA manual/browser/E2E NOT_RUN by request (existing automatic CI browser smoke separately observed).
+
+Final Vercel static disposition: preserve action labels/disabled guards, native button/link semantics, status explanations and existing language ownership; no new state or routes. Game ranking, next-dive/phase and rematch handlers stay authoritative; no added autoplay/retry. No in-scope source blocker identified after corrections; remaining rendered/mobile/zoom/long-name and all-phase match/reconnect/motion verification deferred, not claimed passed. QA next when authorized: real device widths 320/390/768/1440 and landscape, long labels/high seats, nickname/empty/partial/paused room list, saved-seat conflict/reconnect, EN/VI guide and single toolbar, host exemption/readiness, results/view board/rematch, motion interruptibility/reduced motion, private projections. Use isolated room DB, never production fixtures. No new accessibility or layout redesign initiative.
+
+V5.4 scope closure is code/static review only, not release acceptance. V5.5 follows the approved roadmap: active local recovery and pass-and-play privacy only where supported; inventory existing state/persistence and private handoff ownership before choosing changes. No match archives or blanket recovery for unsupported modes.

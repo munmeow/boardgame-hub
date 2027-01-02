@@ -1,7 +1,7 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { LobbyReadyLeave, LobbyStartButton } from "../online/LobbyActions";
+import { LobbyReadyLeave, LobbyStartButton, LobbyReadinessNotice } from "../online/LobbyActions";
 import { WaitingRoom } from "../online/WaitingRoom";
 import { MatchResults, ResultsActions } from "./MatchResults";
 
@@ -46,6 +46,14 @@ describe("shared Phase 3 views", () => {
     expect(render(h(LobbyReadyLeave,{...props,host:false}))).toContain('>Ready</button>');
     expect(render(h(LobbyStartButton,{host:false,canStart:true,disabled:false,onStart:vi.fn()}))).toBe("");
     expect(render(h(LobbyStartButton,{host:true,canStart:false,disabled:false,onStart:vi.fn()}))).toContain('disabled=""');
+  });
+  it("explains shared start readiness without requiring the host to ready", () => {
+    const ready={host:true,connected:true,busy:false,enough:true,withinCapacity:true,ready:true,minSeats:2};
+    expect(render(h(LobbyReadinessNotice,ready))).toBe("");
+    expect(render(h(LobbyReadinessNotice,{...ready,host:false}))).toContain("Waiting for the host.");
+    expect(render(h(LobbyReadinessNotice,{...ready,enough:false}))).toContain("At least 2 players");
+    expect(render(h(LobbyReadinessNotice,{...ready,ready:false}))).toContain("guests to be ready");
+    expect(render(h(LobbyReadinessNotice,{...ready,connected:false,busy:true,language:"vi"}))).toContain("Kết nối lại để tiếp tục.");
   });
   it("keeps accessible modal and inline result variants", () => {
     const legalModal = render(h(MatchResults, {

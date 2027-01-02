@@ -1,4 +1,6 @@
-# Boardgame Hub Framework V2 — migration roadmap
+# Boardgame Hub Framework V2 — migration roadmap (historical)
+
+Current roadmap and status: [Framework V5](framework-v5.md). The V2 branch/migration assumptions below are retained as historical context, not current deployment instructions.
 
 Base: production main at c166f71d2188c9b259ac818abfcf5237238c8d7c. All development on framework-refactor; no production switch until regression gates pass.
 

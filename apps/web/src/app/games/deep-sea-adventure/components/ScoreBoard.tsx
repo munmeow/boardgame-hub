@@ -1,4 +1,6 @@
 import {MatchResults,RankMark} from "../../../ui/MatchResults";
+import {matchActionUnavailableReason,type MatchActionState} from "../../../ui/matchActionPolicy";
+import {matchCopy} from "../../../ui/matchCopy";
 
 import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
@@ -24,6 +26,7 @@ interface Props {
   state: GameState;
   onNextRound: () => void;
   hostControlsDisabled?: boolean;
+  hostActionState?: MatchActionState;
   onRestart: () => void;
   restartLabel?: string;
   previousTreasureCounts: Record<string, number>;
@@ -225,6 +228,7 @@ export default function ScoreBoard({
   state,
   onNextRound,
   hostControlsDisabled = false,
+  hostActionState,
   onRestart,
   restartLabel = "↻ New game",
   previousTreasureCounts,
@@ -244,6 +248,12 @@ export default function ScoreBoard({
 
   const isFinal =
     isGameFinished && showFinalResults;
+  // The final-results reveal is a local presentation action, independent of host authority.
+  const hostActionDisabled=hostControlsDisabled&&(isFinal||!isGameFinished);
+  const reason=hostActionState?matchActionUnavailableReason(hostActionState):null;
+  const hostActionNotice=reason==='waitHost'&&!isFinal?'Waiting for host to start the next dive.':
+    reason==='rematchUnavailable'&&!isFinal?'Waiting for the current action to finish.':
+    matchCopy()[reason??'waitHost'];
 
   const rankings = getRankings(state);
 
@@ -486,6 +496,7 @@ export default function ScoreBoard({
 
         <footer className="dsa-result-footer">
           <button
+            type="button"
             className="dsa-result-primary-button"
             onClick={() => {
               if (isFinal) {
@@ -501,17 +512,16 @@ export default function ScoreBoard({
 
               onNextRound();
             }}
-            disabled={hostControlsDisabled && (isFinal || !isGameFinished)}
+            disabled={hostActionDisabled}
             autoFocus
           >
-            {hostControlsDisabled && (isFinal || !isGameFinished)
-              ? "Waiting for host…"
-              : isFinal
+            {isFinal
               ? restartLabel
               : isGameFinished
                 ? "View Final Results →"
                 : "Next Dive →"}
           </button>
+          {hostActionDisabled&&<p className="bgh-match-action-hint dsa-result-action-hint" role="status">{hostActionNotice}</p>}
         </footer>
       </MatchResults>
     </div>,

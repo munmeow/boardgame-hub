@@ -1,7 +1,7 @@
 import {createElement as h} from "react";
 import {renderToStaticMarkup as render} from "react-dom/server";
 import {describe,it,expect,vi} from "vitest";
-import {canUseHostMatchAction} from "./matchActionPolicy";
+import {canUseHostMatchAction,matchActionUnavailableReason} from "./matchActionPolicy";
 import {matchCopy} from "./matchCopy";
 import {RematchControl,ResultsActions} from "./MatchResults";
 import {isDialogBackdrop} from "./useControlledDialog";
@@ -75,6 +75,25 @@ describe("shared match framework",()=>{
   const html=render(h(ResultsActions,{className:"actions",replayDisabled:true,language:"vi",onViewBoard:vi.fn(),onPlayAgain:vi.fn()}));
   expect(html).toContain(matchCopy("vi").viewBoard);
   expect(html).toContain(matchCopy("vi").playAgain);
+ });
+ it("uses the same host guard and translated reason for every disabled replay state",()=>{
+  const cases=[
+   {state:{...host,connected:false},reason:"reconnectForRematch"},
+   {state:{...host,selfId:""},reason:"rematchNoSeat"},
+   {state:{...host,selfId:"guest"},reason:"waitHost"},
+   {state:{...host,busy:true},reason:"rematchPending"},
+   {state:{...host,paused:true},reason:"rematchPaused"},
+   {state:{...host,blocked:true},reason:"rematchUnavailable"},
+  ] as const;
+  for(const {state,reason} of cases){
+   expect(matchActionUnavailableReason(state)).toBe(reason);
+   expect(canUseHostMatchAction(state)).toBe(false);
+   const html=render(h(ResultsActions,{className:"actions",replayState:state,language:"vi",onViewBoard:vi.fn(),onPlayAgain:vi.fn()}));
+   expect(html).toContain('<button type="button">'+matchCopy("vi").viewBoard+'</button>');
+   expect(html).toContain('disabled="">'+matchCopy("vi").playAgain+'</button>');
+   expect(html).toContain('role="status">'+matchCopy("vi")[reason]+'</p>');
+  }
+  expect(matchActionUnavailableReason(host)).toBeNull();
  });
  it("only treats coordinates outside the dialog itself as backdrop",()=>{
   const dialog={getBoundingClientRect:()=>({left:10,right:90,top:10,bottom:90})} as unknown as HTMLDialogElement;

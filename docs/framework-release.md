@@ -1,4 +1,6 @@
-# Framework V2 · Release checklist
+# Framework V2 · Release checklist (historical)
+
+For current Framework V5 development and release policy, use [Framework V5](framework-v5.md), [QA & Release](standards/05-qa-release.md), and [the V5.4 audit closure](framework-v54-ux-audit.md#v546-closure-and-handoff). The branch and Preview descriptions below are historical, not the current Production state.
 
 The framework remains on `framework-refactor`; `main`, the live frontend and the production game server are not changed by the Preview gate. Treat a compiled Vercel deployment, GitHub CI, a local socket test and a production release as four different results.
 

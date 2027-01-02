@@ -1,4 +1,5 @@
-import {canUseHostMatchAction} from "../../ui/matchActionPolicy";
+import {canUseHostMatchAction,matchActionUnavailableReason} from "../../ui/matchActionPolicy";
+import {matchCopy} from "../../ui/matchCopy";
 import {useEffect,useRef} from 'react';
 import {MatchResults,ResultsActions} from '../../ui/MatchResults';
 import type {MoonRoom,MoonView,useMoonConnection} from './Lobby';
@@ -22,6 +23,7 @@ export function MoonResults({room,g,c,locale,online=false}:{room:MoonRoom;g:Moon
   return !role?[]:role==='werewolf'||role==='minion'?[t('Phe Ma sói','Werewolf team')]:role==='tanner'?[t('Thợ thuộc da','Tanner')]:[t('Phe Dân làng','Village team')];
  })));
  const replayState={hostId:room.host,selfId:room.self,connected:c.connected,busy:c.busy,paused:room.paused};
+ const replayReason=matchActionUnavailableReason(replayState);
  useEffect(()=>{const node=dialog.current;if(node&&!node.open)node.showModal();},[]);
  if(g.phase!=='finished')return null;
  return <><button ref={openButton} type="button" className="tlm-result-open" onClick={()=>{if(!dialog.current?.open)dialog.current?.showModal();}}>{t('Xem kết quả','View results')}</button>
@@ -31,7 +33,7 @@ export function MoonResults({room,g,c,locale,online=false}:{room:MoonRoom;g:Moon
  <ul className="tlm-result-list">{g.players.map((p,i)=><li key={p.id} data-winner={isWinner(g,i)}><span><strong>{p.name}</strong><small>{roleName(g.finalRoles?.[i],vi)}</small></span><span className="tlm-outcome" data-winner={isWinner(g,i)}>{isWinner(g,i)?t('Thắng','Winner'):t('Không thắng','Not a winner')}</span></li>)}</ul>
  <footer className="tlm-result-footer">{room.host===room.self?<ResultsActions className="tlm-result-actions" language={locale} onViewBoard={()=>dialog.current?.close()} onPlayAgain={()=>c.request('rematch')} replayState={replayState} replayDisabled={!canUseHostMatchAction(replayState)}/>:<button type="button" onClick={()=>dialog.current?.close()}>{t('Xem bàn chơi','View board')}</button>}
  <button type="button" disabled={!c.connected||c.busy} onClick={()=>c.request('leave')}>{t('Rời phòng','Leave room')}</button></footer>
- {online&&room.host!==room.self&&<p className="moon-result-wait">{t('Chủ phòng có thể mở ván chơi mới.','The host can start a new match.')}</p>}
+ {online&&room.host!==room.self&&<p className="moon-result-wait" role="status">{matchCopy(locale)[replayReason??"waitHost"]}</p>}
  {c.error&&<p role="status">{online?moonErrorText(c.error,locale):c.error}</p>}
  </MatchResults>
  </dialog></>;

@@ -71,6 +71,7 @@ function OnlineBoard({room,memberId,connected,busy,error,onRetry,onAction,onRest
   const member=room.members.find(m=>m.playerId===current?.id);
   const host=room.hostId===memberId;
   const blocked=busy||!connected||locked||animating;
+  const hostActionState={hostId:room.hostId,selfId:memberId,connected,busy,blocked};
   const yourTurn=me?.playerId===current?.id;
   const takenOver=room.takeoverPlayerId===current?.id;
   const dice=a?.kind==='roll'&&animating?a.dice:state.diceResult;
@@ -84,7 +85,7 @@ function OnlineBoard({room,memberId,connected,busy,error,onRetry,onAction,onRest
       {blocked?<p role="status">{!connected?'Reconnecting…':animating?'Playing animation…':'Waiting for server…'}</p>:takenOver?<p role="status">Bot is finishing this turn.</p>:yourTurn?<ActionPanel state={state} isBot={false} isRolling={false} onAction={onAction}/>:<p role="status">{member?.isBot?'Bot is thinking…':member?.connected?'Waiting for player…':'Player disconnected. Waiting for reconnect or bot takeover…'}</p>}</div>}
       {((error&&!isConnectionNotice(error))||room.botError)&&<RoomNotice>{(isConnectionNotice(error)?"":error)||room.botError}</RoomNotice>}
     </aside></div>
-    {!animating&&state.phase!=='playing'&&state.phase!=='setup'&&<ScoreBoard key={state.round} state={state} previousTreasureCounts={room.previousTreasureCounts} hostControlsDisabled={!canUseHostMatchAction({hostId:room.hostId,selfId:memberId,connected,busy,blocked})} onNextRound={()=>onAction({type:'NEXT_ROUND'})} onRestart={onRematch} restartLabel="Rematch"/>}
+    {!animating&&state.phase!=='playing'&&state.phase!=='setup'&&<ScoreBoard key={state.round} state={state} previousTreasureCounts={room.previousTreasureCounts} hostControlsDisabled={!canUseHostMatchAction(hostActionState)} hostActionState={hostActionState} onNextRound={()=>onAction({type:'NEXT_ROUND'})} onRestart={onRematch} restartLabel="Rematch"/>}
   </main>;
 }
 

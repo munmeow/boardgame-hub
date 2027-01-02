@@ -120,3 +120,9 @@ Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both 
 - Directory room rows use public-room icon/identity/occupancy/action tracks only when those fields exist. ResumeRooms opts into the two-column `bgh-directory-room--resume` variant; keep Reconnect a real link, not a duplicate session action.
 - Lobby identities, localized status and actions must reflow without zero-width player names; room metadata and user-provided names/labels wrap rather than hiding important information. Retain existing compact board constraints and game-specific scrolling.
 - The single MatchSettings panel in the Hub header uses `--bgh-header-height` for its narrow/low-viewport offset, with bounded internal scrolling; fixed-table docks stay game-owned. Keep native dialog close controls reachable on narrow/low screens. Preserve the existing responsive grid, breakpoints and theme tokens; verify affected viewports when QA is authorized.
+
+
+### V5.4.6 final UI contract
+- A disabled match action uses `matchActionUnavailableReason` from the same `MatchActionState` used for the host guard and `matchCopy` for EN/VI. Pass `replayState` to ResultsActions instead of only a boolean where the state is available. For game-owned intermediate results (Abyss next dive), translate contextual waiting/blocked reasons without changing authorization, timing or progression. View board or local result reveal remains independent of the host guard.
+- Paused directory data must be explicitly labelled as last update; no new polling/store. Preserve real reconnect links, guest readiness, existing locale preferences and game-specific guidance.
+- V5.4 code closure, CI status, Production status and QA acceptance are separate. See [UX audit](../framework-v54-ux-audit.md#v546-closure-and-handoff) and [current roadmap](../framework-v5.md).
