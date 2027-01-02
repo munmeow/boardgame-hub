@@ -108,7 +108,7 @@ button.tlm-card{cursor:pointer;min-height:44px;transition:transform 150ms,border
 .tlm-guide .tlm-guide-modes{display:flex;flex-wrap:wrap;gap:4px;border:0;overflow:visible}
 .tlm-guide .tlm-guide-modes button{flex:1 0 auto;border-radius:8px;min-height:44px;border:1px solid #355164}
 .tlm-guide .tlm-guide-modes button[aria-pressed=true]{background:#e8c97a;color:#10141f}
-.tlm-guide-art{width:clamp(46px,12vw,70px);aspect-ratio:2/3;object-fit:contain;flex:none}
+.tlm-guide-art{width:clamp(46px,12vw,70px);height:auto;aspect-ratio:2/3;object-fit:contain;flex:none}
 .tlm-guide .bgh-rule-copy p,.tlm-role-intro{line-height:1.5;color:#c7d7e5;overflow-wrap:anywhere}
 .tlm-guide .bgh-rules-header{flex-wrap:wrap}
 

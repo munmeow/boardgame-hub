@@ -14,7 +14,7 @@ import {useRequestedGuide,GuideLanguageSwitch,type RequestedGuideProps} from "./
 import "./games/mosaic/mosaic.css";
 const gems={diamond,sapphire,emerald,ruby,onyx,gold};
 type GemColor=keyof typeof gems;
-function GemStrip({colors,lang}:{colors:GemColor[];lang:Language}){return <span className="bgh-guide-gems">{colors.map((color,i)=><img key={i} src={gems[color]} alt={GEM_LABELS[lang][color]} />)}</span>}
+function GemStrip({colors,lang}:{colors:GemColor[];lang:Language}){return <span className="bgh-guide-gems">{colors.map((color,i)=><img key={i} src={gems[color]} alt={GEM_LABELS[lang][color]} width={26} height={26} decoding="async" />)}</span>}
 function Tiles({colors}:{colors:(Tile|"first")[]}){return <span className="bgh-guide-tiles">{colors.map((color,i)=><TileArt key={i} color={color}/>)}</span>}
 function Chip({children}:{children:ReactNode}){return <span className="bgh-guide-chip">{children}</span>}
 function Illustration({kind,index,lang}:{kind:GuideKind;index:number;lang:Language}){

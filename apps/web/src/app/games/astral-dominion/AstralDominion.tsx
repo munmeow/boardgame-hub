@@ -35,7 +35,7 @@ import {labels,GEM_LABELS,LANGUAGE_KEY,loadLanguage,turnLabel,handLabel,returnLa
 
 const BOARD_FIT={boardSelector:".ad-board",primarySelector:".ad-market",sampleSelector:".ad-market-cards .ad-deck",observeSelector:".ad-header,.ad-match-nav,.ad-players,.ad-market",rows:3};
 const GEM_IMAGES:Record<Energy,string>={diamond:diamondImage,ruby:rubyImage,sapphire:sapphireImage,emerald:emeraldImage,onyx:onyxImage,gold:goldImage};
-const GemArt=memo(function GemArt({color}:{color:Energy}){return <img className="ad-gem" data-gem={color} src={GEM_IMAGES[color]} alt="" aria-hidden="true" draggable={false} decoding="async"/>;});
+const GemArt=memo(function GemArt({color}:{color:Energy}){return <img className="ad-gem" data-gem={color} src={GEM_IMAGES[color]} alt="" width={18} height={18} aria-hidden="true" draggable={false} decoding="async"/>;});
 function Gem({color,count,lang}:{color:Energy;count?:number;lang:Language}){return <span className={"ad-energy ad-"+color} title={GEM_LABELS[lang][color]}><GemArt color={color}/>{count!==undefined&&<b>{count}</b>}<span className="ad-sr">{GEM_LABELS[lang][color]}</span></span>;}
 const DevelopmentFace=memo(function DevelopmentFace({card,lang,showCost=true}:{card:Structure;lang:Language;showCost?:boolean}){
  return <>

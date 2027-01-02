@@ -38,7 +38,7 @@ export function MoonOnlineGuide({id,request}:RequestedGuideProps){
       <div className="bgh-rules-grid">{roles.map((role,index)=>
        <article className="bgh-rule" key={role}>
         <div className="bgh-rule-heading">
-         <img className="tlm-guide-art" src={'/games/the-last-moon/cards/'+role+'.svg'} alt=""/>
+         <img className="tlm-guide-art" src={'/games/the-last-moon/cards/'+role+'.svg'} alt="" width={100} height={100} loading="lazy" decoding="async"/>
          <div className="bgh-rule-copy"><h3>{index<8?(index+1)+' · ':''}{roleNames[role][i]}</h3><p>{instructions[role][i]}</p></div>
         </div>
        </article>)}</div>
