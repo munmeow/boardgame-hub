@@ -12,13 +12,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import DeepSeaAdventure from "./games/deep-sea-adventure/components/DeepSeaAdventure";
 import "./hub.css";
 import PrivateRooms from "./online/PrivateRooms";
-import FullscreenButton from "./FullscreenButton";
+import {createPortal} from "react-dom";
+import {createToolbarDock} from "./ui/toolbarDock";
 import {PlayerProfile} from "./PlayerProfile";
 import {ResumeRooms} from "./online/ResumeRooms";
 import {PublicRoomDirectory} from "./online/PublicRoomDirectory";
 import {usePublicRoomDirectory} from "./online/usePublicRoomDirectory";
-import GameSoundButton from "./GameSoundButton";
-import {MatchSettings} from "./ui/MatchExperience";
+import {MatchToolbar} from "./ui/MatchExperience";
 import SpicyAid from "./tools/spicy/SpicyAid";
 import CardPlaytest from "./games/card-playtest/CardPlaytest";
 import SaltPepperLime from "./games/salt-pepper-lime/SaltPepperLime";
@@ -56,6 +56,12 @@ const gameCovers:Record<GameId,ReactNode>={
 };
 export default function App() {
   const [route, setRoute] = useState(() => window.location.hash);
+  // Keep one portal target for the lifetime of the app, including fixed-table transitions.
+  const [{container,dock}]=useState(()=>{
+    const container=document.createElement("div");
+    container.className="bgh-toolbar-portal";
+    return {container,dock:createToolbarDock(container)};
+  });
   const selected=resolveGameRoute(route);
   const gameId=selected?.game.id as GameId|undefined;
   const online=selected?.mode==="online";
@@ -88,9 +94,10 @@ export default function App() {
           <span className="bgh-logo" aria-hidden="true">◆</span>
           <span>Boardgame Hub</span>
         </a>
-        {selected && <div className="bgh-game-tools">{gameId&&gameId!=="salt-pepper-lime"&&<GameQuickStart gameId={gameId} toolbar/>}<GameSoundButton /><MatchSettings online={online}/><FullscreenButton /></div>}
+        {selected && <div className="bgh-toolbar-host" ref={dock.hub}/>}
       </header>
-      {gameId==="the-last-moon" ? (online?<LastMoon key="moon-online" inviteCode={route.split("/")[4]??""}/>:<LastMoonLocal key="moon-local"/>) : gameId==="astral-dominion" ? <AstralDominion key={online?"online":"local"} online={online}/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL/>:<SaltPepperLime/>) : spicyAid ? (
+      {gameId&&createPortal(<MatchToolbar online={online} rules={<GameQuickStart key={gameId} gameId={gameId} toolbar/>}/>,container)}
+      {gameId==="the-last-moon" ? (online?<LastMoon key="moon-online" inviteCode={route.split("/")[4]??""}/>:<LastMoonLocal key="moon-local"/>) : gameId==="astral-dominion" ? <AstralDominion key={online?"online":"local"} online={online}/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL toolbarHostRef={dock.table}/>:<SaltPepperLime toolbarHostRef={dock.table}/>) : spicyAid ? (
         <SpicyAid />
       ) : playtest ? (
         <CardPlaytest />

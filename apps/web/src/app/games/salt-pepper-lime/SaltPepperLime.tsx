@@ -1,5 +1,4 @@
-import {GameQuickStart} from "../../GameQuickStart";
-import {InTableSettings,MatchInfo,TurnNotice,useObservedMatchEvents,type PublicMatchEvent} from "../../ui/MatchExperience";
+import {MatchInfo,TurnNotice,useObservedMatchEvents,type PublicMatchEvent} from "../../ui/MatchExperience";
 import {useMatchPreferences} from "../../experience/preferences";
 import {readNickname} from "../../PlayerProfile";
 import {SharedLobby} from "../../components/lobby/SharedLobby";
@@ -27,7 +26,7 @@ function restore(): Save | null {
   } catch { return null; }
 }
 function persist(s: Save | null) { try { if(s) localStorage.setItem(STORAGE, JSON.stringify(s)); else localStorage.removeItem(STORAGE); } catch { /* unavailable */ } }
-export default function SaltPepperLime() {
+export default function SaltPepperLime({toolbarHostRef}:{toolbarHostRef?:(node:HTMLDivElement|null)=>void}={}) {
   const [save,setSave] = useState<Save|null>(restore);
   const [count,setCount] = useState(3);
   const [handSettings,setSettings] = useState(readSettings);
@@ -124,7 +123,7 @@ export default function SaltPepperLime() {
   function acknowledgeReveal(){if(!save||!resolved||stage!==4||moving||busy.current)return;busy.current=true;const next={...save,beforeChallenge:undefined,acknowledgedReveal:resolved.version};queueMotion(save.beforeChallenge??resolved,next);}
 
   return <main className="spl spl-game spl-v72 spl-v74 spl-v75" data-dealing={dealing} data-challenge-sequence={revealPending||choosingChallenge||moving}>
-    <header className="spl-header"><div><p className="spl-kicker">BLUFF · CHALLENGE · WIN</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><InTableSettings rules={<GameQuickStart gameId="salt-pepper-lime" toolbar/>}/><ExperienceSettings value={settings} onChange={setSettings}/><MatchInfo limitedLog players={game.players.map(p=>({id:p.id,name:p.name,active:actor===p.id,stats:[{label:"Hand",value:p.hand.length},{label:"Captured",value:p.captured.length},{label:"Trophies",value:p.trophies}]}))} events={matchEvents}/><button onClick={reset}>Back to lobby</button></div></header>
+    <header className="spl-header"><div><p className="spl-kicker">BLUFF · CHALLENGE · WIN</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header">{toolbarHostRef&&<div className="bgh-toolbar-host" ref={toolbarHostRef}/>}<ExperienceSettings value={settings} onChange={setSettings}/><MatchInfo limitedLog players={game.players.map(p=>({id:p.id,name:p.name,active:actor===p.id,stats:[{label:"Hand",value:p.hand.length},{label:"Captured",value:p.captured.length},{label:"Trophies",value:p.trophies}]}))} events={matchEvents}/><button onClick={reset}>Back to lobby</button></div></header>
     <TurnNotice turnKey={game.phase==="finished"?null:logScope+":"+actor+":"+game.version} eligible={canAct} name={visiblePlayer.name}/>
     <div className="spl-table-workspace"><SharedBoard players={game.players.map(p=>({id:p.id,name:p.name,title:`${p.name} · ${labelBot(save.botLevels?.[p.id]??'normal')}`,count:shownCount(p.id,p.hand.length),captured:p.captured.length,trophies:p.trophies}))} localId={visibleId} actor={actor} active={!dealing&&!moving} challenge={challenge} deckCount={Math.max(0,game.deck.length-1)+(dealt===null?0:game.players.length*6-dealt)} pileCount={game.pile.length} topClaim={top?.claim} trophiesLeft={game.trophiesLeft} worldEnd={game.endReason==='world-end'} reveal={revealPending?reveal:undefined} stage={stage} revealKey={resolved?.version??0} pileKey={top?.card.id??'empty'}/>
     </div>

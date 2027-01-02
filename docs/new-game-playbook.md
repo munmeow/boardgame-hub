@@ -340,3 +340,10 @@ Use `createRoomBotJobs` and its `timers` owner for turn-based scheduling, `cance
 
 ### V5.3.1 — in-match experience
 Register a guide with `GameQuickStart` and reuse the same content from library and toolbar. Keep native rule dialog inside the existing tool placement (fixed table may use InTableSettings). Integrate `TurnNotice` with authoritative own-seat eligibility; hidden-tab attention follows the same notification preference and does not expose secret role/player names. Extend `sharedRoomErrorText` and existing notice/status instead of adding a duplicate alert system. MatchResults/engine remain authoritative for recap; preserve each game's board layout and breakpoints.
+
+
+### V5.3.2 — Shared match toolbar
+
+- `App` owns exactly one `MatchToolbar` (Rules → Sound → Settings → Fullscreen) using `GameQuickStart`, the existing audio listener, match preferences and fullscreen control. Shared visual format lives in `ui/match-experience.css`.
+- Normal games render at the hub header; fixed boards provide a dock ref through `createToolbarDock`. SPL Local and Online share the same toolbar instance when entering/leaving the board; a fixed table takes precedence, and the covered hub header is hidden while SPL is playing. Do not mount another toolbar or duplicate controls. Hand settings, private phase information, game actions and board-specific responsive layouts remain game-owned.
+- Regression target: V5.3.1 browser smoke found SPL's header Settings intercepting the in-table Rules click at 390px. The automatic smoke checks one toolbar, stable node identity across the lobby/match transition, dock location for SPL, and Rules/Settings interaction at 390px and 1440px. CI result is recorded by the workflow, not assumed.

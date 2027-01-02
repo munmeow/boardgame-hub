@@ -1,6 +1,7 @@
 import {useEffect,useId,useRef,useState,type ReactNode} from "react";
 import {useMatchPreferences,setMatchPreferences} from "../experience/preferences";
-import {playGameSound,setGameSoundEnabled} from "../gameSound";
+import {playGameSound} from "../gameSound";
+import GameSoundButton from "../GameSoundButton";
 import FullscreenButton from "../FullscreenButton";
 import {pageTitle,shouldFlagTurn} from "../experience/pageTitle";
 import {matchCopy,type MatchLanguage} from "./matchCopy";
@@ -11,10 +12,9 @@ export type PublicPlayerInfo={id:string;name:string;active?:boolean;status?:stri
 export type PublicMatchEvent={id:string|number;player?:string;text:string};
 type Language=MatchLanguage;
 
-/** The fixed SPL table covers the hub header; these controls share its single audio listener. */
-export function InTableSettings({online=false,language="en",rules}:{online?:boolean;language?:Language;rules?:ReactNode}){
- const {sound}=useMatchPreferences();
- return <div className="bgh-inline-match-tools">{rules}<button type="button" aria-pressed={sound} onClick={()=>setGameSoundEnabled(!sound)}>{sound?matchCopy(language).soundOn:matchCopy(language).soundOff}</button><MatchSettings online={online} language={language}/><FullscreenButton/></div>;
+/** Single shared toolbar owner. Game-specific actions stay outside this component. */
+export function MatchToolbar({online=false,rules}:{online?:boolean;rules:ReactNode}){
+ return <div className="bgh-match-toolbar bgh-game-tools" data-match-toolbar="true">{rules}<GameSoundButton/><MatchSettings online={online}/><FullscreenButton/></div>;
 }
 
 export function MatchSettings({online=false,language="en"}:{online?:boolean;language?:Language}){

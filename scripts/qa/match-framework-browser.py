@@ -32,6 +32,10 @@ with sync_playwright() as p:
                 host.get_by_role("button", name="Create room", exact=True).click(timeout=20000)
                 lobby = host.locator(".bgh-room-waiting")
                 expect(lobby).to_be_visible(timeout=20000)
+                toolbar = host.locator("[data-match-toolbar]")
+                expect(toolbar).to_have_count(1)
+                expect(toolbar).to_be_visible()
+                toolbar.evaluate("(node) => { window.__qaToolbarNode = node; }")
                 code = lobby.locator(".bgh-room-top > div:first-child > h2").inner_text().strip()
                 start = lobby.get_by_role("button", name="Start match", exact=True)
                 expect(start).to_be_disabled()
@@ -49,6 +53,17 @@ with sync_playwright() as p:
                 for page in pages:
                     expect(page.locator(".bgh-room-waiting")).to_have_count(0, timeout=20000)
                     expect(page.locator(board)).to_be_visible(timeout=20000)
+                expect(toolbar).to_have_count(1)
+                expect(toolbar).to_be_visible()
+                assert toolbar.evaluate("(node) => node === window.__qaToolbarNode"), "Toolbar remounted during match entry"
+                expect(toolbar.locator(":scope > button")).to_have_count(3)
+                expect(toolbar.locator(":scope > details.bgh-match-settings")).to_have_count(1)
+                expect(toolbar.locator(".bgh-quick-rules-trigger")).to_have_count(1)
+                expect(toolbar.locator(".bgh-fullscreen")).to_have_count(1)
+                if game == "spl":
+                    expect(host.locator(".spl-experience-header [data-match-toolbar]")).to_have_count(1)
+                    expect(host.locator(".bgh-header [data-match-toolbar]")).to_have_count(0)
+                    expect(host.locator(".bgh-shell > .bgh-header")).to_be_hidden()
                 # Open the original guide from the in-match toolbar, never a second rule implementation.
                 rules = host.get_by_role("button", name="Rules", exact=True)
                 expect(rules).to_have_count(1)
@@ -72,6 +87,8 @@ with sync_playwright() as p:
                     expect(dialog).to_be_visible()
                     dialog.get_by_role("button", name="Close", exact=True).click()
                     expect(dialog).to_have_count(0)
+                toolbar.locator("summary").click()
+                expect(toolbar.locator(".bgh-match-settings-panel")).to_be_visible()
                 print(f"PASS {game} {width}px: {seats} isolated clients, ready/start"
                       + (", native match dialog" if game in ("abyss", "gemstone") else ""), flush=True)
             finally:

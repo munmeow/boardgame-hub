@@ -82,3 +82,10 @@ D08: `room-timers.mjs` owns keyed timer identity, scheduling replacement, cancel
 
 ## V5.3.1 implementation (2027-01-02)
 New experience capability: `GameQuickStart` moves and reuses existing library guides for in-match Rules; GuideTrigger is the shared entry presentation, not an alternate rule source. Existing global toolbar plus SPL InTableSettings are the only mount points. TurnNotice remains the only turn eligibility/sound/toast owner; pageTitle owns route title plus generic hidden-tab attention with owner-scoped cleanup. Existing RoomNotice/sharedRoomErrorText and SPL status render improved canonical action feedback. No second alert store/transport, no rule copy duplication, no changed board layout or new accessibility project. Existing MatchResults remains owner for future recap.
+
+
+### V5.3.2 — Shared match toolbar
+
+- `App` owns exactly one `MatchToolbar` (Rules → Sound → Settings → Fullscreen) using `GameQuickStart`, the existing audio listener, match preferences and fullscreen control. Shared visual format lives in `ui/match-experience.css`.
+- Normal games render at the hub header; fixed boards provide a dock ref through `createToolbarDock`. SPL Local and Online share the same toolbar instance when entering/leaving the board; a fixed table takes precedence, and the covered hub header is hidden while SPL is playing. Do not mount another toolbar or duplicate controls. Hand settings, private phase information, game actions and board-specific responsive layouts remain game-owned.
+- Regression target: V5.3.1 browser smoke found SPL's header Settings intercepting the in-table Rules click at 390px. The automatic smoke checks one toolbar, stable node identity across the lobby/match transition, dock location for SPL, and Rules/Settings interaction at 390px and 1440px. CI result is recorded by the workflow, not assumed.

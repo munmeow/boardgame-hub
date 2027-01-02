@@ -59,7 +59,13 @@ assert.ok(read('apps/server/src/bots/room-bot-jobs.mjs').includes('createRoomTim
 const guideApp=read('apps/web/src/app/App.tsx');
 const matchExperience=read('apps/web/src/app/ui/MatchExperience.tsx');
 assert.ok(guideApp.includes('GameQuickStart'),'Library and selectable game toolbar must reuse the guide owner');
-for(const file of ['SaltPepperLime','OnlineSPL'])assert.ok(read('apps/web/src/app/games/salt-pepper-lime/'+file+'.tsx').includes('rules={<GameQuickStart'),'Fixed table must mount the same guide through its existing tools');
+assert.equal((guideApp.match(/<MatchToolbar\b/g)||[]).length,1,'Only App may mount the match toolbar');
+assert.ok(guideApp.includes('createPortal(<MatchToolbar')&&guideApp.includes('createToolbarDock')&&guideApp.includes('rules={<GameQuickStart'),'App owns a single dockable toolbar and original guide');
+assert.ok(!matchExperience.includes('InTableSettings'),'Legacy duplicate toolbar must not exist');
+for(const file of ['SaltPepperLime','OnlineSPL']){
+ const source=read('apps/web/src/app/games/salt-pepper-lime/'+file+'.tsx');
+ assert.ok(source.includes('ref={toolbarHostRef}')&&!source.includes('InTableSettings')&&!source.includes('GameQuickStart'),'Fixed tables provide a dock, not a second toolbar or guide');
+}
 assert.ok(!/function\s+(QuickStart|SPLQuickStart|RailQuickStart)\s*\(/.test(guideApp),'Do not copy guide implementations back into App');
 assert.ok(guideApp.includes('pageTitle.setBase')&&matchExperience.includes('pageTitle.setAttention'),'Page title and turn attention must share one owner');
 // Existing compatibility imports must never turn into a second engine implementation.

@@ -9,9 +9,27 @@ import {sharedRoomErrorText} from "../online/roomErrorText";
 import {normalizeMatchPreferences} from "../experience/preferences";
 import {createPageTitleController,shouldFlagTurn} from "../experience/pageTitle";
 import {GuideTrigger,guideDialogId} from "./GuideTrigger";
+import {createToolbarDock} from "./toolbarDock";
 import {RoomNotice} from "./CommonDialogs";
 const host={hostId:"a",selfId:"a",connected:true};
 describe("shared match framework",()=>{
+ it("moves the same toolbar to the fixed table and back, giving the table precedence",()=>{
+  const node={parentNode:null as unknown,remove(){this.parentNode=null;}};
+  const makeHost=()=>({appendChild(child:typeof node){child.parentNode=this;}});
+  const hub=makeHost(),table=makeHost(),dock=createToolbarDock(node as unknown as HTMLElement);
+  dock.hub(hub as unknown as HTMLDivElement);
+  expect(node.parentNode).toBe(hub);
+  dock.table(table as unknown as HTMLDivElement);
+  expect(node.parentNode).toBe(table);
+  dock.hub(null);
+  expect(node.parentNode).toBe(table);
+  dock.hub(hub as unknown as HTMLDivElement);
+  expect(node.parentNode).toBe(table);
+  dock.table(null);
+  expect(node.parentNode).toBe(hub);
+  dock.hub(null);
+  expect(node.parentNode).toBeNull();
+ });
  it("guards host controls independently of game rules",()=>{
   expect(canUseHostMatchAction(host)).toBe(true);
   for(const patch of [{connected:false},{busy:true},{paused:true},{blocked:true},{selfId:"guest"},{selfId:""}])

@@ -82,3 +82,10 @@ Mọi game dùng `/<protocol>`, `<protocol>:<event>`, `code` cho yêu cầu có 
 
 ### V5.3.1 — shared experience
 `GameQuickStart` là entry point của nội dung hướng dẫn hiện có; dùng `GuideTrigger` cho nút How to play (library) hoặc Rules (toolbar). Không tạo bản luật thứ hai trong trận. Game có bàn fixed che header dùng `InTableSettings` như SPL, không mở thêm thanh công cụ. `TurnNotice` sở hữu nhắc lượt; `pageTitle` sở hữu title và chỉ đánh dấu tab ẩn khi người chơi Online tới lượt, dùng preference hiện có, không hiện tên/vai trò bí mật. `sharedRoomErrorText` và `RoomNotice` mở rộng phản hồi action, không đổi error code, không thêm popup cạnh tranh. Kết quả vẫn dùng MatchResults và dữ liệu engine.
+
+
+### V5.3.2 — Shared match toolbar
+
+- `App` owns exactly one `MatchToolbar` (Rules → Sound → Settings → Fullscreen) using `GameQuickStart`, the existing audio listener, match preferences and fullscreen control. Shared visual format lives in `ui/match-experience.css`.
+- Normal games render at the hub header; fixed boards provide a dock ref through `createToolbarDock`. SPL Local and Online share the same toolbar instance when entering/leaving the board; a fixed table takes precedence, and the covered hub header is hidden while SPL is playing. Do not mount another toolbar or duplicate controls. Hand settings, private phase information, game actions and board-specific responsive layouts remain game-owned.
+- Regression target: V5.3.1 browser smoke found SPL's header Settings intercepting the in-table Rules click at 390px. The automatic smoke checks one toolbar, stable node identity across the lobby/match transition, dock location for SPL, and Rules/Settings interaction at 390px and 1440px. CI result is recorded by the workflow, not assumed.
