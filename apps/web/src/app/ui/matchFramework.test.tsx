@@ -114,6 +114,13 @@ describe("shared match framework",()=>{
   expect(render(h(GuideTrigger,{dialogId:original,onOpen:vi.fn()}))).toContain(">How to play</button>");
   expect(toolbar).not.toBe(original);
  });
+ it("reports a pending guide without referencing a dialog that has not mounted",()=>{
+  const html=render(h(GuideTrigger,{toolbar:true,busy:true,onOpen:vi.fn()}));
+  expect(html).toContain('aria-busy="true"');
+  expect(html).toContain('aria-disabled="true"');
+  expect(html).not.toContain('aria-controls=');
+  expect(html).toContain('Loading…');
+ });
  it("uses a single tab-title owner and clears only the departing turn notice",()=>{
   const write=vi.fn(),title=createPageTitleController(write),a=Symbol(),b=Symbol();
   title.setBase("Abyss Relay | Boardgame Hub");

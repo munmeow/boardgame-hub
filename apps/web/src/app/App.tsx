@@ -1,17 +1,10 @@
-import {LastMoon} from "./games/the-last-moon/Match";
-import {LastMoonLocal} from "./games/the-last-moon/Local";
 import {GameQuickStart} from "./GameQuickStart";
 import {pageTitle} from "./experience/pageTitle";
 import {GAMES,resolveGameRoute,type GameId} from "@boardgame-hub/game-core";
-import {gemstoneServerUrl} from "./games/astral-dominion/useGemstoneOnline";
-import AstralDominion from "./games/astral-dominion/AstralDominion";
-import Mosaic from "./games/mosaic/Mosaic";
-import RailAndTicket from "./games/vietnam-rail/VietnamRail";
-import OnlineSPL from "./games/salt-pepper-lime/OnlineSPL";
-import { useEffect, useState, type ReactNode } from "react";
-import DeepSeaAdventure from "./games/deep-sea-adventure/components/DeepSeaAdventure";
+import {gemstoneServerUrl} from "./games/astral-dominion/serverUrl";
+import {lazy,Suspense,useEffect,useState,type ReactNode} from "react";
+import {RouteLoadBoundary,RouteLoading} from "./ui/RouteLoadBoundary";
 import "./hub.css";
-import PrivateRooms from "./online/PrivateRooms";
 import {createPortal} from "react-dom";
 import {createToolbarDock} from "./ui/toolbarDock";
 import {PlayerProfile} from "./PlayerProfile";
@@ -19,9 +12,18 @@ import {ResumeRooms} from "./online/ResumeRooms";
 import {PublicRoomDirectory} from "./online/PublicRoomDirectory";
 import {usePublicRoomDirectory} from "./online/usePublicRoomDirectory";
 import {MatchToolbar} from "./ui/MatchExperience";
-import SpicyAid from "./tools/spicy/SpicyAid";
-import CardPlaytest from "./games/card-playtest/CardPlaytest";
-import SaltPepperLime from "./games/salt-pepper-lime/SaltPepperLime";
+
+const LastMoon=lazy(()=>import("./games/the-last-moon/Match").then(module=>({default:module.LastMoon})));
+const LastMoonLocal=lazy(()=>import("./games/the-last-moon/Local").then(module=>({default:module.LastMoonLocal})));
+const AstralDominion=lazy(()=>import("./games/astral-dominion/AstralDominion"));
+const Mosaic=lazy(()=>import("./games/mosaic/Mosaic"));
+const RailAndTicket=lazy(()=>import("./games/vietnam-rail/VietnamRail"));
+const OnlineSPL=lazy(()=>import("./games/salt-pepper-lime/OnlineSPL"));
+const DeepSeaAdventure=lazy(()=>import("./games/deep-sea-adventure/components/DeepSeaAdventure"));
+const PrivateRooms=lazy(()=>import("./online/PrivateRooms"));
+const SpicyAid=lazy(()=>import("./tools/spicy/SpicyAid"));
+const CardPlaytest=lazy(()=>import("./games/card-playtest/CardPlaytest"));
+const SaltPepperLime=lazy(()=>import("./games/salt-pepper-lime/SaltPepperLime"));
 
 const SPICY_AID_ROUTE = "#/tools/spicy";
 const PLAYTEST_ROUTE = "#/games/card-playtest";
@@ -97,6 +99,8 @@ export default function App() {
         {selected && <div className="bgh-toolbar-host" ref={dock.hub}/>}
       </header>
       {gameId&&createPortal(<MatchToolbar online={online} rules={<GameQuickStart key={gameId} gameId={gameId} toolbar/>}/>,container)}
+      <RouteLoadBoundary key={selected?selected.game.id+":"+selected.mode:route}>
+      <Suspense fallback={<RouteLoading/>}>
       {gameId==="the-last-moon" ? (online?<LastMoon key="moon-online" inviteCode={route.split("/")[4]??""}/>:<LastMoonLocal key="moon-local"/>) : gameId==="astral-dominion" ? <AstralDominion key={online?"online":"local"} online={online}/> : gameId==="mosaic" ? <Mosaic key={online?"online":"local"} online={online}/> : gameId==="rail-and-ticket" ? <RailAndTicket key={online?"online":"local"} initialMode={online?"online":"normal"}/> : gameId==="abyss-relay" ? (online?<PrivateRooms/>:<DeepSeaAdventure/>) : gameId==="salt-pepper-lime" ? (online?<OnlineSPL toolbarHostRef={dock.table}/>:<SaltPepperLime toolbarHostRef={dock.table}/>) : spicyAid ? (
         <SpicyAid />
       ) : playtest ? (
@@ -131,6 +135,8 @@ export default function App() {
           <footer className="bgh-footer">Boardgame Hub · Online multiplayer.</footer>
         </main>
       )}
+      </Suspense>
+      </RouteLoadBoundary>
     </div>
   );
 }

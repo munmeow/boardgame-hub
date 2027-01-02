@@ -245,3 +245,15 @@ html:has(.bgh-shell){scrollbar-gutter:stable}
 .bgh-rules-header .bgh-guide-controls{max-width:100%}
 .bgh-rule-copy h3,.bgh-rule-copy p,.bgh-rule-detail{overflow-wrap:anywhere}
 @media(pointer:coarse){.bgh-guide-language button{min-height:44px}}
+
+/* Library artwork must render before the game chunk loads. */
+.ad-hub-cover{background:radial-gradient(circle at center,#65517f,#14213c 55%,#0b1020);color:#efd6a7}
+.ad-hub-cover .ad-hub-star{font-size:var(--bgh-text-60);text-shadow:0 0 30px #d8adff}
+
+.ad-hub-cover{background:radial-gradient(ellipse,#836348 0,#4d2b34 50%,#25181e);color:#efd3a0}
+.ad-hub-cover .ad-hub-star{font-size:var(--bgh-text-64);text-shadow:0 0 20px #efce93}
+
+/* Library artwork must render before the game chunk loads. */
+.bgh-cover--mosaic{background:linear-gradient(135deg,#285052,#947a4d)}
+.mo-cover-grid{display:grid;grid-template-columns:repeat(3,22px);gap:5px;transform:rotate(-12deg)}
+.mo-cover-grid i{width:22px;height:22px;border-radius:3px;background:var(--tile);border:1px solid #fff6}

@@ -124,3 +124,6 @@ Runtime baseline `c71aabac`: three workflows success; Framework Compliance logs 
 
 ## V5.6.1 — Performance and asset inventory (2027-01-03)
 Baseline `0b57be96` passed all three CI workflows. Existing CI Vite output: entry JavaScript 771.99 kB (241.74 gzip), CSS 341.81 kB (62.20 gzip), plus separate browser chunk 23.45 kB (8.85 gzip); >500 kB chunk warning. See [performance audit](framework-v56-performance-audit.md) for all six consumers, static asset inventory, guide transitive imports, recorded narrator fan-out and ordered V5.6.2–5 plan. No runtime, asset, CI/CD or game-rule changes; manual QA deferred. Next V5.6.2 route/guide loading.
+
+## V5.6.2 — On-demand routes and guides (2027-01-03)
+Baseline `baee4a95` passed three workflows and Vercel commit status success. All 11 route entries use dynamic imports, localized Suspense and shared RoomNotice error feedback; Hub and toolbar portal stay mounted. GuideTrigger stays visible before rich guide loading; original dialog IDs, content, locale and reopen lifecycle survive. Hub owns Gemstone/Mosaic covers and consumes a lightweight Gemstone server URL leaf. No eager preload of every game, no game rules or CI/CD changes. [Performance audit](framework-v56-performance-audit.md#v562--on-demand-route-and-guide-loading-2027-01-03). CI artifact size comparison pending; manual QA deferred. Next V5.6.3 media/font.

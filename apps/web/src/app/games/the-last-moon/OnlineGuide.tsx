@@ -1,5 +1,5 @@
-import {useRef,useState} from 'react';
-import {GuideTrigger,guideDialogId,GuideLanguageSwitch} from '../../ui/GuideTrigger';
+import {useEffect,useRef,useState} from 'react';
+import {useRequestedGuide,GuideLanguageSwitch,type RequestedGuideProps} from '../../ui/GuideTrigger';
 import {roleNames,type MoonLocale,type Role} from './RoleCard';
 import {instructions,guideSections,sectionLabels,roleIntro} from './guideContent';
 
@@ -7,18 +7,18 @@ type Section=keyof typeof sectionLabels;
 const sections=Object.keys(sectionLabels) as Section[];
 const roles=["werewolf","minion","mason","seer","robber","troublemaker","drunk","insomniac","hunter","tanner","villager"] satisfies Role[];
 
-export function MoonOnlineGuide({toolbar=false}:{toolbar?:boolean}={}){
- const dialog=useRef<HTMLDialogElement>(null);
+export function MoonOnlineGuide({id,request}:RequestedGuideProps){
+ const dialog=useRequestedGuide(request);
  const body=useRef<HTMLDivElement>(null);
  const [locale,setLocale]=useState<MoonLocale>('vi');
  const [section,setSection]=useState<Section>('quick');
- const vi=locale==='vi',i=vi?0:1,id=guideDialogId('the-last-moon-online-guide',toolbar);
+ const vi=locale==='vi',i=vi?0:1;
  function select(next:Section){
   setSection(next);
   body.current?.scrollTo(0,0);
  }
+ useEffect(()=>{setSection('quick');body.current?.scrollTo(0,0);},[request]);
  return <>
-  <GuideTrigger toolbar={toolbar} dialogId={id} onOpen={()=>{select('quick');dialog.current?.showModal()}}/>
   <dialog ref={dialog} id={id} className="bgh-rules bgh-library-guide tlm-guide" lang={locale}
    aria-labelledby={id+'-title'} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
    <header className="bgh-rules-header">
