@@ -132,3 +132,7 @@ Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both 
 - `experience/localSnapshot.ts`: `readLocalSnapshot` returns restored/missing/invalid/unavailable; `snapshotValue` adapts existing nullable call sites; `writeLocalSnapshot` safely writes one committed snapshot or explicitly clears it. Never clear on a failed read. UI status/notice policy is separate.
 - Abyss and SPL own their `localSave.ts` validators, Gemstone retains its `localMatch.ts` versioned codec. Existing keys, committed-before-presentation boundaries, optional legacy data and latest finished-state policy remain unchanged. No automatic serialization of UI selection, event animation, or storing a separate archive.
 - Rail and Mosaic have existing statistics only; Moon is intentionally in-memory. Do not extend Local recovery or reuse online ResumeRooms without approved scope. See [Local recovery audit](../framework-v55-local-recovery-audit.md).
+
+### V5.5.3 — Existing private handoff
+
+The Last Moon Local owns the ephemeral `privateHandoff.ts` authorization gate, not the shared online reconnect UI. Revoke an opened seat on hide/background/transfer/exit; require explicit opening with a new scoped ticket; retain committed same-seat acknowledgement, hide later phases and unmount private DOM. No storage, public MatchInfo or telemetry for hidden information. Do not add a generic handoff owner to other games without a supported privacy policy.

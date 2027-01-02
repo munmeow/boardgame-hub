@@ -1,4 +1,6 @@
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {flushSync} from 'react-dom';
+import {acknowledgedPrivateView,createPrivateHandoff,type PrivateTicket} from './privateHandoff';
 import {NightCycle} from './NightCycle';
 import {nightSchedule,engine,createEngine,defaultDeck,validateDeck,closeNightSlot,botAction,type State,type Role} from '@boardgame-hub/the-last-moon';
 import {MoonMatch,LANGUAGE_KEY,loadLocale} from './Match';
@@ -51,50 +53,62 @@ export function LastMoonLocal(){
  const selectedDeck=customDeck??defaultDeck(seats.length);
  const validDeck=validateDeck(seats.length,selectedDeck);
  const setupSeats=(total:number,human:number)=>{setCustomDeck(null);setSeats(Array.from({length:total},(_,i)=>({id:'local-'+nextSeat.current++,name:'',bot:i>=human})));};
- const [roster,setRoster]=useState<Seat[]>([]),[round,setRound]=useState<Round|null>(null),[opened,setOpened]=useState(false),[error,setError]=useState('');
+ const [roster,setRoster]=useState<Seat[]>([]),[round,setRound]=useState<Round|null>(null),[ticket,setTicket]=useState<PrivateTicket|null>(null),[error,setError]=useState('');
  const [confirmExit,setConfirmExit]=useState(false);
+ const [handoff]=useState(createPrivateHandoff);
  const motionStyle=useMoonMotionStyle();
  useMoonPhaseCue(round?'local:'+round.number:null,round?.phase??null);
  const handoffButton=useRef<HTMLButtonElement>(null);
  const humans=humanSeats(roster),current=round?humans[round.cursor]:undefined;
+ const scope=round&&current&&!round.group&&round.phase!=='finished'&&!confirmExit?JSON.stringify([round.number,round.phase,round.slot,current.id]):null;
+ const opened=!!ticket&&ticket.scope===scope;
+ const hide=useCallback(()=>{if(handoff.close()){setTicket(null);setError('');}},[handoff]);
  const displayName=(s:Seat,i:number)=>s.name.trim()||((s.bot?t('Máy','Bot'):t('Người chơi','Player'))+' '+(i+1));
  const language=(next:MoonLocale)=>{setLocale(next);try{localStorage.setItem(LANGUAGE_KEY,next);}catch{/* optional */}};
- // Unmount private DOM on backgrounding. It can only be shown again by explicit confirmation.
+ // Revoke immediately on a native background event, before a stale action callback
+ // can run. Commit the unmount synchronously before the page is hidden/cached.
  useEffect(()=>{
-  const hide=()=>setOpened(false);
-  const visibility=()=>{if(document.hidden)hide();};
-  window.addEventListener('blur',hide);window.addEventListener('pagehide',hide);document.addEventListener('visibilitychange',visibility);
-  return()=>{window.removeEventListener('blur',hide);window.removeEventListener('pagehide',hide);document.removeEventListener('visibilitychange',visibility);};
- },[]);
- useEffect(()=>{if(!opened)return;const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpened(false);};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[opened]);
+  const conceal=()=>{if(handoff.close())flushSync(()=>{setTicket(null);setError('');});};
+  const focusHandoff=()=>{if(!document.hidden)handoffButton.current?.focus({preventScroll:true});};
+  const visibility=()=>{if(document.hidden)conceal();else focusHandoff();};
+  const restored=(event:PageTransitionEvent)=>{if(event.persisted){conceal();focusHandoff();}};
+  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')conceal();};
+  window.addEventListener('blur',conceal);window.addEventListener('focus',focusHandoff);window.addEventListener('pagehide',conceal);window.addEventListener('pageshow',restored);
+  window.addEventListener('keydown',escape);document.addEventListener('visibilitychange',visibility);
+  return()=>{handoff.close();window.removeEventListener('blur',conceal);window.removeEventListener('focus',focusHandoff);window.removeEventListener('pagehide',conceal);window.removeEventListener('pageshow',restored);window.removeEventListener('keydown',escape);document.removeEventListener('visibilitychange',visibility);};
+ },[handoff]);
  const safe=(fn:()=>void)=>{try{fn();setError('');}catch{setError(t('Không thể tiếp tục thao tác.','Unable to continue this action.'));}};
  const launch=()=>safe(()=>{
   if(seats.length<3||seats.length>10||!humanSeats(seats).length||!validDeck)return;
   const clean=seats.map((s,i)=>({...s,name:displayName(s,i)}));
   const next=start(clean,1,selectedDeck);
-  setRoster(clean);setRound(next);setOpened(false);
+  hide();setRoster(clean);setRound(next);
  });
  const reveal=()=>safe(()=>{
-  if(!round||!current)return;
+  if(!round||!current||!scope||document.hidden)return;
   const view=round.view??engine.viewFor(round.state,current.id);
-  setRound({...round,view});setOpened(true);
+  if(view.viewer!==current.id)return;
+  const nextTicket=handoff.open(scope);
+  if(!nextTicket)return;
+  setRound({...round,view});setTicket(nextTicket);
  });
  const submit=(action:unknown)=>safe(()=>{
-  if(!round||!current||!opened||!round.view?.canAct||!engine.isLegalAction(round.state,current.id,action))return;
+  if(!round||!current||!opened||!handoff.canSubmit(ticket,scope)||round.view?.viewer!==current.id||!round.view.canAct||!engine.isLegalAction(round.state,current.id,action))return;
   const state=engine.applyAction(round.state,current.id,action,rng);
-  // Do not reveal a later phase or the next seat after a successful action.
-  const same=state.phase===round.phase&&state.step===round.slot;
-  const view:MoonView={...(same?engine.viewFor(state,current.id):round.view),canAct:false};
+  // A successful action must never show a later phase or a different seat.
+  const view=acknowledgedPrivateView(state,round.view,round.phase,round.slot);
+  if(!handoff.commit(ticket,scope))return;
   setRound({...round,state,view});
  });
  const pass=()=>safe(()=>{
-  if(!round||!opened||!round.view||round.view.canAct)return;
-  if(round.cursor+1<humans.length){setRound({...round,cursor:round.cursor+1,view:null});setOpened(false);return;}
+  if(!round||!opened||!handoff.allows(ticket,scope)||!round.view||round.view.canAct)return;
+  hide();
+  if(round.cursor+1<humans.length){setRound({...round,cursor:round.cursor+1,view:null});return;}
   const next=round.phase==='night'?closeNightSlot(round.state,rng):round.state;
-  setRound(beginSegment(next,roster,round.number));setOpened(false);
+  setRound(beginSegment(next,roster,round.number));
  });
- const leave=()=>{setRound(null);setRoster([]);setOpened(false);setError('');setConfirmExit(false);};
- const rematch=()=>safe(()=>{if(round){setRound(start(roster,round.number+1,round.state.cards.map(card=>card.role)));setOpened(false);}});
+ const leave=()=>{hide();setRound(null);setRoster([]);setError('');setConfirmExit(false);};
+ const rematch=()=>safe(()=>{if(round){hide();setRound(start(roster,round.number+1,round.state.cards.map(card=>card.role)));}});
  const names=(phase:State['phase'])=>phase==='reveal'?t('Chuẩn bị','Preparation'):phase==='night'?t('Ban đêm','Night'):phase==='discussion'?t('Thảo luận','Discussion'):phase==='vote'?t('Bỏ phiếu','Voting'):t('Kết quả','Results');
  // Use public handoff milestones only, independent of which seats can act.
  const localProgress=round?.phase==='night'
@@ -104,9 +118,9 @@ export function LastMoonLocal(){
  // Announce public phases only, never a seat name, role, action, or handoff.
  const publicLine=round?.phase==='reveal'?t('Hãy chuẩn bị bắt đầu.','Get ready to begin.'):round?.phase==='night'?t('Bắt đầu giai đoạn ban đêm.','The night phase begins.'):round?.phase==='discussion'?t('Trời đã sáng. Hãy cùng thảo luận.','The sun rises. Discuss together.'):round?.phase==='vote'?t('Hãy xác nhận lựa chọn riêng.','Confirm your choice privately.'):t('Trận đấu đã kết thúc.','The match is over.');
  // Handoffs never retain scroll position from the preceding private screen.
- useEffect(()=>{window.scrollTo(0,0);if(!opened)handoffButton.current?.focus({preventScroll:true});},[round?.number,round?.phase,round?.slot,round?.cursor,opened,confirmExit,round?.group]);
+ useEffect(()=>{window.scrollTo(0,0);if(!opened&&!document.hidden)handoffButton.current?.focus({preventScroll:true});},[round?.number,round?.phase,round?.slot,round?.cursor,opened,confirmExit,round?.group]);
  return <main className="tlm-shell tlm-local" lang={locale} style={motionStyle}>
- <div className="tlm-toolbar"><strong>The Last Moon · Pass &amp; Play</strong><div className="tlm-toolbar-actions"><div className="bgh-guide-language" aria-label={t('Ngôn ngữ','Language')}><button type="button" aria-pressed={!vi} onClick={()=>language('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>language('vi')}>VI</button></div>{round&&!finished&&<button type="button" onClick={()=>{setOpened(false);setConfirmExit(true);}}>{t('Thoát','Exit')}</button>}</div></div>
+ <div className="tlm-toolbar"><strong>The Last Moon · Pass &amp; Play</strong><div className="tlm-toolbar-actions"><div className="bgh-guide-language" aria-label={t('Ngôn ngữ','Language')}><button type="button" aria-pressed={!vi} onClick={()=>language('en')}>EN</button><button type="button" aria-pressed={vi} onClick={()=>language('vi')}>VI</button></div>{round&&!finished&&<button type="button" onClick={()=>{hide();setConfirmExit(true);}}>{t('Thoát','Exit')}</button>}</div></div>
  {round&&<aside className="tlm-narrator tlm-local-narrator" data-phase={round.phase}>
   {(round.phase==='night'||round.phase==='discussion')&&<NightCycle locale={locale} localProgress={localProgress} dawn={round.phase==='discussion'}/>}
   <div><p role="status">{publicLine}</p><MoonVoiceControls line={publicLine} announcementKey={'local:'+round.number+':'+round.phase} locale={locale}/></div></aside>}
@@ -114,12 +128,12 @@ export function LastMoonLocal(){
  <div className="tlm-setup-presets"><button type="button" onClick={()=>setupSeats(4,1)}>{t("1 người + 3 Bot","Solo + 3 bots")}</button><button type="button" onClick={()=>setupSeats(4,4)}>{t("4 người cùng máy","4 humans")}</button><button type="button" onClick={()=>setupSeats(6,3)}>{t("3 người + 3 Bot","3 humans + 3 bots")}</button></div>
  <div className="tlm-local-seats">{seats.map((s,i)=><div className="tlm-local-seat" key={s.id}><label>{t('Tên ghế','Seat name')} {i+1}<input maxLength={24} value={s.name} placeholder={displayName(s,i)} onChange={e=>setSeats(old=>old.map(x=>x.id===s.id?{...x,name:e.target.value}:x))}/></label><label>{t('Điều khiển','Controlled by')}<select value={s.bot?'bot':'human'} onChange={e=>setSeats(old=>old.map(x=>x.id===s.id?{...x,bot:e.target.value==='bot'}:x))}><option value="human">{t('Người chơi','Human')}</option><option value="bot">{t('Bot cơ bản','Basic bot')}</option></select></label><button type="button" disabled={seats.length<=3} onClick={()=>{setCustomDeck(null);setSeats(old=>old.filter(x=>x.id!==s.id));}}>{t('Xóa','Remove')}</button></div>)}</div>
  <button type="button" disabled={seats.length>=10} onClick={()=>{const id='local-'+nextSeat.current++;setCustomDeck(null);setSeats(old=>[...old,{id,name:'',bot:false}]);}}>{t('Thêm ghế','Add seat')}</button><strong>{humanSeats(seats).length} {t('người','humans')} · {seats.length-humanSeats(seats).length} Bot</strong><LocalDeckEditor seats={seats.length} value={customDeck} onChange={setCustomDeck} locale={locale}/><button type="button" className="tlm-start" disabled={!humanSeats(seats).length||!validDeck} onClick={launch}>{t('Bắt đầu','Start')}</button></section>:
- confirmExit?<section className="tlm-handoff"><h2>{t('Kết thúc trận hiện tại?','End the current match?')}</h2><button type="button" onClick={leave}>{t('Thoát trận','End match')}</button><button type="button" onClick={()=>setConfirmExit(false)}>{t('Tiếp tục','Continue')}</button></section>:
+ confirmExit?<section className="tlm-handoff"><h2>{t('Kết thúc trận hiện tại?','End the current match?')}</h2><button type="button" onClick={leave}>{t('Thoát trận','End match')}</button><button type="button" onClick={()=>setConfirmExit(false)}>{t('Quay lại trận','Return to match')}</button></section>:
  finished?(()=>{const g=engine.viewFor(round.state,humans[0].id);return <MoonMatch key={'local-results-'+round.number} room={makeRoom(round,roster,g)} game={g} locale={locale} local connection={{connected:true,busy:false,error,request:event=>{if(event==='rematch')rematch();if(event==='leave')leave();}}}/>;})():
  round.group?<BotDiscussion key={'discussion-'+round.number} views={roster.filter(seat=>seat.bot).map(seat=>engine.viewFor(round.state,seat.id))} locale={locale} onContinue={()=>setRound({...round,group:false})}/>:
- !opened||!round.view?<section className="tlm-handoff tlm-privacy-handoff"><p>{names(round.phase)} · {round.cursor+1}/{humans.length}</p><h2>{t('Chuyển thiết bị cho','Pass the device to')} {current?.name}</h2><p>{t('Chỉ người được chỉ định nhìn màn hình và xác nhận khi đã sẵn sàng.','Only the designated player should look at the screen and confirm when ready.')}</p><button type="button" ref={handoffButton} onClick={reveal}>{t('Tôi đã sẵn sàng','I am ready')}</button></section>:
+ !opened||!round.view?<section className="tlm-handoff tlm-privacy-handoff"><p>{names(round.phase)} · {round.cursor+1}/{humans.length}</p><h2>{t('Chuyển thiết bị cho','Pass the device to')} {current?.name}</h2><p>{t('Chỉ người được chỉ định nhìn màn hình. Khi đã nhận thiết bị, hãy mở màn hình riêng.','Only the designated player should look. Open the private screen when you have the device.')}</p><button type="button" ref={handoffButton} onClick={reveal}>{t('Mở màn hình riêng','Open private screen')}</button></section>:
  <><MoonMatch key={round.number+':'+round.phase+':'+round.slot+':'+current?.id} room={makeRoom(round,roster,round.view)} game={round.view} locale={locale} local connection={{connected:true,busy:false,error,request:(event,data)=>{if(event==='action')submit(data?.action);}}}/>
- <div className="tlm-local-pass" aria-label={t('Điều khiển màn hình riêng','Private screen controls')}>{!round.view.canAct&&<span role="status" className="tlm-pass-status">{t('Sẵn sàng chuyển thiết bị','Ready to pass')}</span>}<button type="button" onClick={()=>setOpened(false)}>{t('Che thông tin','Hide screen')}</button><button type="button" disabled={round.view.canAct} onClick={pass}>{t('Hoàn tất và chuyển thiết bị','Done and pass device')}</button></div></>}
+ <div className="tlm-local-pass" aria-label={t('Điều khiển màn hình riêng','Private screen controls')}>{!round.view.canAct&&<span role="status" className="tlm-pass-status">{t('Sẵn sàng chuyển thiết bị','Ready to pass')}</span>}<button type="button" onClick={hide}>{t('Che thông tin','Hide screen')}</button><button type="button" disabled={round.view.canAct} onClick={pass}>{t('Hoàn tất và chuyển thiết bị','Done and pass device')}</button></div></>}
  {error&&<p className="tlm-local-error" role="alert">{error}</p>}
  </main>;
 }
