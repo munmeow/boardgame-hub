@@ -11,6 +11,8 @@ test('malformed requests and credentials rejected',()=>{
 test('action schema rejects malformed rank and stale-shaped version',()=>{
  const d={code:'AABBCCDD',match:1,revision:0,action:{type:'PLAY',cardId:'salt-1-1',claim:{number:1,flavor:'salt'}}};
  assert.equal(validRequest('spl:action',d),true);
+ assert.equal(validRequest('spl:action',{...d,match:undefined,matchId:1}),false);
+ assert.equal(validRequest('spl:challenge:begin',{code:d.code,match:d.match,revision:d.revision}),true);
  assert.equal(validRequest('spl:act',d),false);
  assert.equal(validRequest('spl:action',{...d,code:undefined}),false);
  assert.equal(validRequest('spl:action',{...d,revision:'0'}),false);

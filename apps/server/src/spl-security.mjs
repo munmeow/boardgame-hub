@@ -17,7 +17,7 @@ export function validRequest(event, d) {
     case 'spl:remove': return hex(d.id, 24);
     case 'spl:challenge:begin': return integer(d.match) && integer(d.revision);
     case 'spl:action': {
-      if (!integer(d.matchId) || !integer(d.revision) || !object(d.action)) return false;
+      if (!integer(d.match) || !integer(d.revision) || !object(d.action)) return false;
       const a = d.action;
       if (a.type === 'DRAW' || a.type === 'ALLOW') return true;
       if (a.type === 'CHALLENGE') return ['number','flavor'].includes(a.aspect);
