@@ -1,4 +1,4 @@
-import {registerSeatSocket} from './room-seat-socket.mjs';
+import {registerSeatSocket,publishSeatViews} from './room-seat-socket.mjs';
 import {splFields} from './room-lifecycle-policy.mjs';
 import {applyRoomSettings} from './room-settings.mjs';
 import {systemClock, validatePlayerName, validateRoomVisibility, validateTurnSeconds, PersistentSeatRooms} from './room-lifecycle.mjs';
@@ -71,7 +71,7 @@ export function registerSpl(io,path){
  const ns=io.of('/spl'),store=new SplRooms({path}),jobs=new Map(),limits=new RequestLimits();
  const botJobs=createRoomBotJobs(gameBotWorkers);
  const hasHuman=(r)=>r.members.some(m=>!m.bot&&m.socket);
- function publish(r){for(const m of r.members)if(m.socket){const socket=ns.sockets.get(m.socket);if(socket)socket.emit('spl:state',store.view(r,m));}schedule(r);}
+ function publish(r){publishSeatViews(ns,'spl',store,r);schedule(r)}
  function schedule(r,minDelay=20){
   clearTimeout(jobs.get(r.code));jobs.delete(r.code);
   if(botJobs.hasCurrent(r.code)||!r.state||!hasHuman(r))return;

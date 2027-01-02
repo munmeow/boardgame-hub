@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import {useCountdownSeconds} from './TurnClock';
+const monotonicNow=()=>performance.now();
 
 export type ActionEntry = {
   version: number;
@@ -10,18 +12,8 @@ export type ActionEntry = {
 };
 
 export function TurnTimer({ milliseconds }: { milliseconds: number }) {
-  const [endsAt] = useState(() => performance.now() + milliseconds);
-  const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil(milliseconds / 1000)));
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000));
-      setSeconds(remaining);
-      if (remaining === 0) window.clearInterval(timer);
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [endsAt]);
-
+  const [endsAt] = useState(() => monotonicNow() + milliseconds);
+  const seconds=useCountdownSeconds(endsAt,monotonicNow);
   return <span className="dsa-turn-timer" data-urgent={seconds <= 10} role="timer">{seconds}s left</span>;
 }
 
@@ -39,18 +31,3 @@ export function describeActionEntry(entry: ActionEntry) {
   }
 }
 
-export function ActionLog({ entries, open, onOpenChange }: { entries: ActionEntry[]; open: boolean; onOpenChange: (open: boolean) => void }) {
-  if (entries.length === 0) return null;
-  return (
-    <details className="dsa-action-log" open={open} onToggle={event => onOpenChange(event.currentTarget.open)}>
-      <summary>Action log</summary>
-      <ol>
-        {entries.slice().reverse().map(entry => (
-          <li key={entry.version}>
-            <strong>{entry.player}</strong> {describeActionEntry(entry)}{entry.automated && ' (bot)'}
-          </li>
-        ))}
-      </ol>
-    </details>
-  );
-}

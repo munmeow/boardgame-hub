@@ -20,7 +20,15 @@ function registerConnection(ns,key,store,wire,configure) {
   });
 }
 
-export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{},wire}={}) {
+/** Every recipient receives its own authoritative projection, never the full room. */
+export function publishSeatViews(ns,key,store,room){
+ for(const member of room.members){
+  if(!member.socket)continue;
+  ns.sockets.get(member.socket)?.emit(key+':state',store.view(room,member));
+ }
+}
+
+export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{},wire,extraActions={}}={}) {
   if(wire)return registerConnection(ns,key,store,wire,wire.configure);
   registerConnection(ns,key,store,null,({socket,handle,current:lookup,replace})=>{
     const enter=(r,m)=>{
@@ -69,6 +77,10 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{},wire}=
       return {room:store.view(r,m)};
     });
     handle('leave',d=>{const [r,m]=current(d);store.disconnect(r,m,true);publish(r); return {};});
+    for(const [event,action] of Object.entries(extraActions)){
+      if(Object.hasOwn(handlers,event)||['create','list','join','resume','sync','leave'].includes(event))throw Error('Duplicate seat event: '+event);
+      handle(event,d=>{const [r,m]=current(d);if(action(r,m,d)!==false)publish(r);return {room:store.view(r,m)};});
+    }
     return ()=>{
       for(const r of store.rooms.values()) {
         const m=r.members.find(m=>m.socket===socket.id);

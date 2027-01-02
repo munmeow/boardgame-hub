@@ -1,7 +1,7 @@
 import {gameBotWorkers} from './bots/worker-pool.mjs';
 import {createRoomBotJobs} from './bots/room-bot-jobs.mjs';
 import {PersistentSeatRooms} from './room-lifecycle.mjs';
-import {registerSeatSocket} from './room-seat-socket.mjs';
+import {registerSeatSocket,publishSeatViews} from './room-seat-socket.mjs';
 import * as engine from '@boardgame-hub/mosaic/engine';
 import * as bots from '@boardgame-hub/mosaic/bot';
 const {setupGame,draftTiles,legalActions}=engine;
@@ -23,7 +23,7 @@ export class MosaicRooms extends PersistentSeatRooms{
 }
 export function registerMosaic(io,path,options){
  const ns=io.of('/mosaic'),store=new MosaicRooms(path,options),jobs=new Map(),bots=createRoomBotJobs(gameBotWorkers);
- function publish(r){for(const m of r.members)if(m.socket)ns.sockets.get(m.socket)?.emit('mosaic:state',store.view(r,m));schedule(r)}
+ function publish(r){publishSeatViews(ns,'mosaic',store,r);schedule(r)}
  function schedule(r){
   clearTimeout(jobs.get(r.code));jobs.delete(r.code);
   const pending=bots.hasCurrent(r.code);

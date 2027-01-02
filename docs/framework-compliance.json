@@ -22,21 +22,24 @@
     "transport": "apps/web/src/app/games/vietnam-rail/useRailOnline.ts",
     "backend": "apps/server/src/rail-rooms.mjs",
     "match": "apps/web/src/app/games/vietnam-rail/VietnamRail.tsx",
-    "backendContract": "room-lifecycle-v5"
+    "backendContract": "room-lifecycle-v5",
+    "lobbyComposition": "seat-lobby-content"
   },
   "mosaic": {
     "lobby": "apps/web/src/app/games/mosaic/MosaicOnlineLobby.tsx",
     "transport": "apps/web/src/app/games/mosaic/useMosaicOnline.ts",
     "backend": "apps/server/src/mosaic-rooms.mjs",
     "match": "apps/web/src/app/games/mosaic/Mosaic.tsx",
-    "backendContract": "room-lifecycle-v5"
+    "backendContract": "room-lifecycle-v5",
+    "lobbyComposition": "seat-lobby-content"
   },
   "astral-dominion": {
     "lobby": "apps/web/src/app/games/astral-dominion/GemstoneLobby.tsx",
     "transport": "apps/web/src/app/games/astral-dominion/useGemstoneOnline.ts",
     "backend": "apps/server/src/gemstone-rooms.mjs",
     "match": "apps/web/src/app/games/astral-dominion/AstralDominion.tsx",
-    "backendContract": "room-lifecycle-v5"
+    "backendContract": "room-lifecycle-v5",
+    "lobbyComposition": "seat-lobby-content"
   },
   "the-last-moon": {
     "lobby": "apps/web/src/app/games/the-last-moon/Lobby.tsx",

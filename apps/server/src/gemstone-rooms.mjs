@@ -3,7 +3,7 @@ import {createRoomBotJobs} from './bots/room-bot-jobs.mjs';
 import {difficulties,chooseBotAction} from '../dist/gemstone/bot.js';
 import { randomInt } from 'node:crypto';
 import { PersistentSeatRooms } from './room-lifecycle.mjs';
-import { registerSeatSocket } from './room-seat-socket.mjs';
+import {registerSeatSocket,publishSeatViews} from './room-seat-socket.mjs';
 // Build the shared engine to JavaScript before starting the server (including Node 22.16).
 import {astralEngine,available,excessTokens,results,score} from '../dist/gemstone/engine.js';
 
@@ -60,10 +60,7 @@ export class GemstoneRooms extends PersistentSeatRooms {
 export function registerGemstone(io,path,options){
  const ns=io.of('/gemstone'),store=new GemstoneRooms(path,options),jobs=new Map(),bots=createRoomBotJobs(gameBotWorkers);
  const thinkingMs=options?.thinkingMs??650;
- function publish(r){
-  for(const m of r.members)if(m.socket)ns.to(m.socket).emit('gemstone:state',store.view(r,m));
-  schedule(r);
- }
+ function publish(r){publishSeatViews(ns,'gemstone',store,r);schedule(r)}
  function schedule(r){
   clearTimeout(jobs.get(r.code));jobs.delete(r.code);
   const pending=bots.hasCurrent(r.code);

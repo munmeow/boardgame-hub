@@ -1,6 +1,6 @@
 import {randomBytes,randomInt} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
-import {registerSeatSocket} from './room-seat-socket.mjs';
+import {registerSeatSocket,publishSeatViews} from './room-seat-socket.mjs';
 import {PersistentSeatRooms,validateRoomVisibility} from './room-lifecycle.mjs';
 import {engine,createEngine,validateOnlineDeck,defaultOnlineDeck,nightSchedule,closeNightSlot,botAction} from '../../../packages/the-last-moon/dist/index.js';
 import {nightCue,actionMs,nightTimeline} from './the-last-moon-narration.mjs';
@@ -169,19 +169,11 @@ export class LastMoonRooms extends PersistentSeatRooms {
 
 export function registerLastMoon(io,options){
  const ns=io.of('/the-last-moon'),store=new LastMoonRooms(options);
- const publish=r=>{store.pump(r,{allowAi:false});for(const m of r.members)if(m.socket)ns.sockets.get(m.socket)?.emit('the-last-moon:state',store.view(r,m));};
- registerSeatSocket(ns,'the-last-moon',store,{publish});
- ns.on('connection',socket=>{
-  socket.on('the-last-moon:chat',(d,ack)=>{
-   if(typeof ack!=='function')return;
-   try{const r=store.get(d.code),m=store.member(r,socket.id);const added=store.chat(r,m,d.message,d.clientId,d.match);if(added)publish(r);ack({ok:true,room:store.view(r,m)});}catch(e){ack({ok:false,error:e.message});}
-  });
-  socket.on('the-last-moon:configure',(d,ack)=>{
-   if(typeof ack!=='function')return;
-   try{const r=store.get(d.code),m=store.member(r,socket.id);store.configure(r,m,d.deck);publish(r);ack({ok:true,room:store.view(r,m)});}
-   catch(e){ack({ok:false,error:e.message});}
-  });
- });
+ const publish=r=>{store.pump(r,{allowAi:false});publishSeatViews(ns,'the-last-moon',store,r);};
+ registerSeatSocket(ns,'the-last-moon',store,{publish,extraActions:{
+  chat:(r,m,d)=>!!store.chat(r,m,d.message,d.clientId,d.match),
+  configure:(r,m,d)=>{store.configure(r,m,d.deck);},
+ }});
  const timer=setInterval(()=>store.sweep({publish}),250);timer.unref();
  const close=store.close.bind(store);store.close=()=>{clearInterval(timer);close();};return store;
 }

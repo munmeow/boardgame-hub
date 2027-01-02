@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {registerSeatSocket} from '../src/room-seat-socket.mjs';
+import {registerSeatSocket,publishSeatViews} from '../src/room-seat-socket.mjs';
 
 function fixture(){
  const sockets=new Map();
@@ -49,4 +49,24 @@ test('compatibility registration preserves SPL namespace prefix and namespace-on
  const old=connect('old'),next=connect('next');
  assert.deepEqual(next.request('spl:resume',{previous:'old'}),{ok:true});
  assert.deepEqual(old.events,[['spl:replaced'],['disconnect',false]]);
+});
+
+test('shared publish sends only recipient-specific views to connected sockets',()=>{
+ const deliveries=[];
+ const ns={sockets:new Map(['a','b'].map(id=>[id,{emit:(event,view)=>deliveries.push({id,event,view})}]))};
+ const room={members:[{id:'seat-a',socket:'a'},{id:'seat-b',socket:'b'},{id:'offline',socket:'missing'},{id:'bot'}]};
+ const store={view:(_room,member)=>({privateFor:member.id})};
+ publishSeatViews(ns,'test',store,room);
+ assert.deepEqual(deliveries,[{id:'a',event:'test:state',view:{privateFor:'seat-a'}},{id:'b',event:'test:state',view:{privateFor:'seat-b'}}]);
+});
+test('game-specific seat actions share member authorization, ACK and publish policy',()=>{
+ const {ns,connect}=fixture(),room={code:'ABC123',members:[]};let broadcasts=0;
+ const store={now:()=>100,get:()=>room,member:(_r,socket)=>{if(socket!=='allowed')throw Error('Not a room member');return {id:'member'};},view:(_r,m)=>({self:m.id})};
+ registerSeatSocket(ns,'test',store,{publish:()=>broadcasts++,extraActions:{chat:(_r,_m,d)=>d.newMessage}});
+ const denied=connect('denied'),allowed=connect('allowed');
+ assert.deepEqual(denied.request('test:chat',{code:room.code,newMessage:true}),{ok:false,error:'Not a room member'});
+ assert.deepEqual(allowed.request('test:chat',{code:room.code,newMessage:false}),{ok:true,room:{self:'member'}});
+ assert.equal(broadcasts,0);
+ assert.deepEqual(allowed.request('test:chat',{code:room.code,newMessage:true}),{ok:true,room:{self:'member'}});
+ assert.equal(broadcasts,1);
 });

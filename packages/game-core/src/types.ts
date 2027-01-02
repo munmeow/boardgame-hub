@@ -1,4 +1,5 @@
 export const BOT_LEVELS = ["easy", "normal", "hard", "expert"] as const;
+export const TURN_SECONDS = Object.freeze([0,30,45,60,90,120] as const);
 export type BotDifficulty = typeof BOT_LEVELS[number];
 export type PlayerId = string;
 export type RNG = () => number;

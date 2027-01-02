@@ -18,7 +18,7 @@ import {isConnectionNotice} from "../../online/connectionStatusModel";
 import {RailOnlineLobby} from "./RailOnlineLobby";
 import {useRailOnline} from "./useRailOnline";
 import {useScoreSequence,type DrawEvent} from "./RailEffects";
-import {playCue} from "../salt-pepper-lime/Experience";
+import {playGameSound as playCue} from "../../gameSound";
 const playerDefaults = [["You","#39b9dd"],["Player 2","#ef6967"],["Player 3","#9bd45c"],["Player 4","#f0c44f"],["Player 5","#b78af0"]];
 const shapes = routes.map((_,i)=>geometry(i));
 function TrainArt({card}:{card:Card}) {

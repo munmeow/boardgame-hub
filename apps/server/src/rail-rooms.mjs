@@ -1,7 +1,7 @@
 import {gameBotWorkers} from './bots/worker-pool.mjs';
 import {createRoomBotJobs} from './bots/room-bot-jobs.mjs';
 import {PersistentSeatRooms} from './room-lifecycle.mjs';
-import {registerSeatSocket} from './room-seat-socket.mjs';
+import {registerSeatSocket,publishSeatViews} from './room-seat-socket.mjs';
 import * as engine from '@boardgame-hub/rail-and-ticket/engine';
 import * as bots from '@boardgame-hub/rail-and-ticket/bot';
 const {setup,finalResults}=engine;
@@ -20,7 +20,7 @@ export class RailRooms extends PersistentSeatRooms{
 }
 export function registerRail(io,path,options){
  const ns=io.of('/rail'),store=new RailRooms(path,options),jobs=new Map(),botJobs=createRoomBotJobs(gameBotWorkers);
- function publish(r){for(const m of r.members){if(m.socket)ns.sockets.get(m.socket)?.emit('rail:state',store.view(r,m))}schedule(r)}
+ function publish(r){publishSeatViews(ns,'rail',store,r);schedule(r)}
  function schedule(r){
   clearTimeout(jobs.get(r.code));jobs.delete(r.code);
   const pending=botJobs.hasCurrent(r.code);

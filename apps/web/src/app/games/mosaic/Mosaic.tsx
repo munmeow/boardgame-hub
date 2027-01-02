@@ -2,7 +2,7 @@ import {canUseHostMatchAction} from "../../ui/matchActionPolicy";
 import {ConfirmDialog,RoomNotice} from '../../ui/CommonDialogs';
 import {MatchInfo,TurnNotice,useObservedMatchEvents} from "../../ui/MatchExperience";
 import {useMatchPreferences,presentationDuration} from "../../experience/preferences";
-import {playCue} from "../salt-pepper-lime/Experience";
+import {playGameSound as playCue} from "../../gameSound";
 import {TurnClock} from "../../online/TurnClock";
 import {dispatchMatchAction} from "../../online/matchController";
 import {MatchResults,ResultsActions,ResultHeading,RankMark} from "../../ui/MatchResults";

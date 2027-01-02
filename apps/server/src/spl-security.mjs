@@ -1,3 +1,4 @@
+import {TURN_SECONDS} from '../../../packages/game-core/dist/index.js';
 // Bound unauthenticated traffic without trusting client-supplied forwarding headers.
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const hex = (value, length) => typeof value === 'string' && value.length === length && /^[0-9a-f]+$/i.test(value);
@@ -6,7 +7,7 @@ const name = value => typeof value === 'string' && value.trim().length > 0 && va
 export function validRequest(event, d) {
   if (!object(d)) return false;
   switch (event) {
-    case 'spl:create': return name(d.name) && (d.visibility===undefined || ['private','public'].includes(d.visibility)) && (d.turnSeconds===undefined||[0,30,45,60,90,120].includes(d.turnSeconds));
+    case 'spl:create': return name(d.name) && (d.visibility===undefined || ['private','public'].includes(d.visibility)) && (d.turnSeconds===undefined||TURN_SECONDS.includes(d.turnSeconds));
     case 'spl:join': return name(d.name) && hex(d.code, 8);
     case 'spl:resume': return hex(d.code, 8) && hex(d.token, 64);
     case 'spl:settings': return ['public','private'].includes(d.visibility)&&typeof d.name==='string'&&d.name.length<=40&&!/[\x00-\x1f\x7f]/.test(d.name);

@@ -54,3 +54,15 @@ No duplicate implementation found in reviewed canonical public directory ownersh
 
 ## Follow-up order
 D01 first (mechanical re-exports and guard); D02–D04 next (lobby/metadata/wire without changing rules); D05–D06 after UX and state mapping review; D07–D09 only once per-game policies and compatibility are explicitly accounted for. Do not schedule an open-ended rewrite of games already delivered. QA remains separate from code implementation.
+
+## V5.2.3 implementation (2027-01-02)
+Baseline `9d36c3fe` passed all three GitHub Actions workflows. This increment implements the following audit items:
+- D02/D03: Rail, Mosaic and Gemstone use the same SeatLobbyContent composing existing RoomEntry, WaitingRoom, LobbyActions and lobbyPolicyFor. Abyss, SPL and Moon keep special actions/setup but all use OnlineLobbyFrame and useLobbyEntry. Game metadata, invite route, code length, limits and one TURN_SECONDS constant come from game-core; Moon still has no selectable turn clock.
+- D05: Abyss exposes its existing public action log in MatchInfo only; removes the duplicate in-table details. TurnClock and the Abyss seconds display share remainingSeconds/useCountdownSeconds, retaining each clock anchor and formatting.
+- D06: MoonWaiting is the sole deck-aware readiness/start feedback; SeatStatus only reports connection/takeover. No deck or engine rule change.
+- D07: SPL saves only hand sort and local bot delay; sound/motion remain in global preferences. Rail/Mosaic/Gemstone consume gameSound directly rather than importing the SPL experience module.
+- D08 partial: publishSeatViews handles per-recipient private projection for five namespaced games. Abyss keeps its public room broadcast. Timers, pump, expiry and bot policies remain unchanged. Moon chat/configure register as extraActions on the shared seat binder, preserving existing event names and ACKs; the common request rate limiter and member validation now apply too.
+- D04 partial: canonical extension registration avoids separate per-game connection listeners. Existing Abyss/SPL wire maps remain; do not remove compatibility until their distinct mutation contracts and old-client behavior are covered.
+- D09 remains review-only: differing adapter/view formats must be compared before consolidation. Do not alter hidden information or scoring just to reduce LOC.
+
+Added regression cases for lobby routes/countdown, private projection delivery and extra-action authorization/idempotent publication. New CI and production status pending; no manual tests run. No new storage keys, gameplay modes or DB schema introduced.

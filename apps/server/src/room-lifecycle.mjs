@@ -1,3 +1,5 @@
+import {TURN_SECONDS} from '../../../packages/game-core/dist/index.js';
+export {TURN_SECONDS};
 import {seatFields} from './room-lifecycle-policy.mjs';
 import {RoomLifecycle} from './room-lifecycle-core.mjs';
 import {applyRoomSettings} from './room-settings.mjs';
@@ -15,7 +17,6 @@ export function validatePlayerName(name, message = 'Name must be 1–24 characte
 export function validateRoomVisibility(visibility) {
   if (visibility !== 'private' && visibility !== 'public') throw Error('Invalid visibility');
 }
-export const TURN_SECONDS = Object.freeze([0,30,45,60,90,120]);
 export function validateTurnSeconds(value, fallback=0, allowUnlimited=true) {
   if(value===undefined)return fallback;
   if(!TURN_SECONDS.includes(value)||(!allowUnlimited&&value===0))throw Error('Invalid turn limit');

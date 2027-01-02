@@ -59,3 +59,10 @@ CI đối chiếu registry với `packages/<id>/framework-integration.json` (gam
 
 ## Kiểm tra chống lặp tính năng
 Trước khi sửa/thêm capability, đọc [Feature ownership audit](../framework-feature-audit.md) và tra source export/call sites hiện tại. Mỗi capability có một chủ sở hữu canonical; ưu tiên reuse hoặc mở rộng API tương thích. Adapter game chỉ chuyển dữ liệu, theme, nội dung hoặc quy tắc đặc thù. Không tạo engine, state, transport, timer, storage hoặc UI tương đương thứ hai chỉ vì game khác đang có wrapper riêng. Phân biệt kiểm tra bảo vệ ở client/server và projection riêng với logic trùng lặp sai. CI kiểm tra re-export của các đường dẫn engine legacy đã biết; các overlap khác cần review nguồn và regression thực tế.
+
+### V5.2.3 — owner map update
+- OnlineLobbyFrame + useLobbyEntry: bắt buộc dùng cho lobby; metadata code/capacity/invite từ registry, TURN_SECONDS từ game-core; không tạo state nhập phòng hoặc route mapping riêng nếu không có nhu cầu đặc thù đã duyệt.
+- SeatLobbyContent: mặc định cho game dùng chuẩn seated lobby (RoomEntry, WaitingRoom, LobbyActions, lobbyPolicyFor); custom deck hoặc wire cũ có thể lắp primitives trên cùng frame và draft hook. Kiểm tra compliance qua composition, không bắt wrapper import lại từng component.
+- TurnClock/useCountdownSeconds: đồng hồ lượt theo deadline với format riêng; pha bắt buộc và animation hold vẫn do game quyết định. MatchInfo hoặc MatchActivityLog là owner cho nhật ký công khai, không thêm widget đọc cùng tập sự kiện.
+- gameSound (playGameSound/unlockGameAudio) là owner cue âm thanh; không import Experience.tsx của game khác. Preferences chung quản lý âm lượng, bật/tắt, motion; thiết lập riêng chỉ cho khả năng đặc thù.
+- publishSeatViews: chỉ emit viewFor của ghế tới socket tương ứng; không dùng broadcast cho hidden state. registerSeatSocket extraActions: tác vụ ngoài canonical handler (chat/deck setup) phải dùng cùng ACK/member lookup/rate-limit, giữ game-specific validation. Không mở listener song song.

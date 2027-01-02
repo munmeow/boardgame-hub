@@ -1,14 +1,15 @@
 import {RematchControl} from "../../ui/MatchResults";
-import {getGame,lobbyPolicyFor} from '@boardgame-hub/game-core';
+import {TURN_SECONDS,lobbyPolicyFor} from '@boardgame-hub/game-core';
 import {LobbyReadyLeave,LobbyStartButton,LobbyBotControls} from '../../online/LobbyActions';
-import {ConfirmButton,RoomNotice} from '../../ui/CommonDialogs';
+import {ConfirmButton} from '../../ui/CommonDialogs';
 import {InTableSettings,MatchInfo,TurnNotice,useObservedMatchEvents} from "../../ui/MatchExperience";
 import {useMatchPreferences} from "../../experience/preferences";
 import {ConnectionStatus} from "../../online/ConnectionStatus";
 import {isConnectionNotice} from "../../online/connectionStatusModel";
 import {useRoomConnection} from "../../online/useRoomConnection";
 import {WaitingRoom} from "../../online/WaitingRoom";
-import {readNickname} from "../../PlayerProfile";
+import {useLobbyEntry} from "../../online/lobbyEntry";
+import {OnlineLobbyFrame} from "../../online/OnlineLobbyFrame";
 import {useEffect,useState,type CSSProperties} from 'react';
 import { legalClaims, matchesClaim, BOT_LEVELS, type Flavor, type PlayerView as EnginePlayerView, type Action, type BotLevel, type results } from '@boardgame-hub/salt-pepper-lime';
 import { CardBack, CardFace, TrophyCard } from './GeometricCards';
@@ -33,8 +34,8 @@ type Room={stats?:MatchStats|null;previousDeckCount?:number;timeline?:Timeline|n
 export default function OnlineSPL(){
  const net=useRoomConnection<Room&{match:number}>('spl',true);
  const {room,memberId:id,connected,error,busy,publicRooms,request:send,retry:retryConnection}=net;
- const [name,setName]=useState(readNickname),[code,setCode]=useState(()=>window.location.hash.split('/')[4]||''),[level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
- const [visibility,setVisibility]=useState<Visibility>('private');
+ const {game:limits,name,setName,code,setCode,visibility,setVisibility,codeLength,invitePath}=useLobbyEntry('salt-pepper-lime');
+ const [level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
  const [handSettings,setSettings]=useState(readSettings);
  const prefs=useMatchPreferences();const settings={...handSettings,sound:prefs.sound};
  useEffect(()=>writeSettings(handSettings),[handSettings]);
@@ -90,7 +91,7 @@ export default function OnlineSPL(){
  const challengeMessage=revealStage===0?`${label(challenger)} challenges!`:revealStage===1?`${label(challenger)} challenges the ${reveal?.challenge}!`:'Revealing card…';
  const total=game.players.length*6;const dealtCount=dealing?timeline.steps.filter(s=>s.offset+s.duration<=elapsed).length:total;
  return <main className="spl spl-game spl-v72 spl-v74 spl-v75 spl-online-match" data-dealing={dealing} data-challenge-sequence={showReveal||!!room.choosing||moving}>
- <header className="spl-header"><div><p className="spl-kicker">ONLINE · ROOM {room.code}</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><InTableSettings online/><ExperienceSettings value={settings} onChange={setSettings} online/><MatchInfo limitedLog players={game.players.map(p=>({id:p.id,name:p.name,active:p.id===actor,stats:[{label:"Hand",value:p.handCount},{label:"Captured",value:p.captured},{label:"Trophies",value:p.trophies}]}))} events={matchEvents}/>{connected&&<ConnectionStatus connected error={error}/>}<ConfirmButton disabled={busy||!connected} title="Leave match?" description="Your current seat will be released according to game rules." confirmLabel="Leave room" onConfirm={()=>send('leave')}>Leave room</ConfirmButton></div></header>
+ <header className="spl-header"><div><p className="spl-kicker">ONLINE · ROOM {room.code}</p><h1>Salt, Pepper, Lime</h1></div><div className="spl-experience-header"><InTableSettings online/><ExperienceSettings value={handSettings} onChange={setSettings} online/><MatchInfo limitedLog players={game.players.map(p=>({id:p.id,name:p.name,active:p.id===actor,stats:[{label:"Hand",value:p.handCount},{label:"Captured",value:p.captured},{label:"Trophies",value:p.trophies}]}))} events={matchEvents}/>{connected&&<ConnectionStatus connected error={error}/>}<ConfirmButton disabled={busy||!connected} title="Leave match?" description="Your current seat will be released according to game rules." confirmLabel="Leave room" onConfirm={()=>send('leave')}>Leave room</ConfirmButton></div></header>
  {!connected&&<ConnectionStatus connected={connected} restoring busy={busy} error={error} onRetry={retryConnection}/>}
  <TurnNotice turnKey={finished?null:logScope+":"+actor+":"+game.version} eligible={own&&connected&&!locked&&!room.choosing} online name={local.name}/>
  <div className="spl-table-workspace"><SharedBoard players={game.players.map(p=>{const m=room.members.find(x=>x.id===p.id);return {id:p.id,name:p.name,title:m?.bot?`${p.name} · ${(m.level??'normal').replace(/^./,c=>c.toUpperCase())}`:p.name,count:handCount(p.id,p.handCount),captured:p.captured,trophies:p.trophies,connection:m&&!m.bot&&!m.connected?(m.takeover?'Bot takeover':'Disconnected'):undefined}})} localId={id} actor={actor} active={!locked} challenge={challenge} deckCount={dealing?room.deckCount+total-dealtCount:locked?(room.previousDeckCount??room.deckCount):room.deckCount} pileCount={game.pileCount} topClaim={game.topClaim} trophiesLeft={game.trophiesLeft} worldEnd={game.endReason==='world-end'} reveal={showReveal?reveal:undefined} stage={revealStage} revealKey={revealKey} pileKey={game.pileCount?`${game.pileCount}:${game.topClaim?.number}:${game.topClaim?.flavor}`:'empty'}/>
@@ -103,12 +104,10 @@ export default function OnlineSPL(){
  {step?.kind==='result'&&reveal&&<SharedChallengeResult name={label(challenger)} own={challenger===id} success={success}/>}
  </main>;}
  const lobbyDisabled=busy||!connected;
- const limits=getGame('salt-pepper-lime');
+ 
  const {self:me,isHost:host,canStart}=lobbyPolicyFor(room?.members??[],room?.host,id,limits.minPlayers,limits.maxPlayers);
- return <main className="bgh-rooms spl-online">
-   <header className="bgh-room-heading"><p className="bgh-eyebrow">SALT, PEPPER, LIME · ONLINE</p><h1>Online rooms</h1><ConnectionStatus connected={connected} restoring={!!room||!!net.savedSessionCode} busy={busy} error={error} onRetry={retryConnection}/></header>
-   {error&&!isConnectionNotice(error)&&<RoomNotice>{error}</RoomNotice>}
-   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={8} connected={connected} disabled={lobbyDisabled||!!net.savedSessionCode} rooms={publicRooms} turnOptions={[0,30,45,60,90,120]} onCreate={turnSeconds=>send('create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>send('join',{code:roomCode,name:name.trim()})} extra={<>{net.savedSessionCode&&<ConfirmButton title="Clear saved session?" description="You will forget this room's saved seat and cannot reconnect using this session." confirmLabel="Clear session" onConfirm={net.forgetSavedSession}>Clear saved session</ConfirmButton>}</>}/>:<WaitingRoom code={room.code} roomName={room.roomName} settingsDisabled={lobbyDisabled} onSettings={host?settings=>send('settings',settings):undefined} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={"/games/salt-pepper-lime/online/"+room.code} maxSeats={limits.maxPlayers} hideEmptyNotice players={room.members.map(m=>({
+ return <OnlineLobbyFrame gameName={limits.name} themeClass="spl-online" status={<ConnectionStatus connected={connected} restoring={!!room||!!net.savedSessionCode} busy={busy} error={error} onRetry={retryConnection}/>} error={isConnectionNotice(error)?undefined:error}>
+   {!room?<RoomEntry name={name} onName={setName} code={code} onCode={setCode} visibility={visibility} onVisibility={setVisibility} codeLength={codeLength} maxSeats={limits.maxPlayers} connected={connected} disabled={lobbyDisabled||!!net.savedSessionCode} rooms={publicRooms} turnOptions={TURN_SECONDS} onCreate={turnSeconds=>send('create',{name:name.trim(),visibility,turnSeconds})} onJoin={roomCode=>send('join',{code:roomCode,name:name.trim()})} extra={<>{net.savedSessionCode&&<ConfirmButton title="Clear saved session?" description="You will forget this room's saved seat and cannot reconnect using this session." confirmLabel="Clear session" onConfirm={net.forgetSavedSession}>Clear saved session</ConfirmButton>}</>}/>:<WaitingRoom code={room.code} roomName={room.roomName} settingsDisabled={lobbyDisabled} onSettings={host?settings=>send('settings',settings):undefined} visibility={room.visibility} turnSeconds={room.turnSeconds} invitePath={invitePath(room.code)} maxSeats={limits.maxPlayers} hideEmptyNotice players={room.members.map(m=>({
    id:m.id,name:m.name,isHost:m.id===room.host,isBot:m.bot,self:m.id===id,connected:m.connected,ready:m.ready||m.id===room.host,
    role:m.bot?(m.level??"normal").replace(/^./,c=>c.toUpperCase())+" Bot":m.id===room.host?"Host":"Player",
    actions:host&&m.id!==id&&!game&&<>{m.bot?<button className="bgh-kick-button" disabled={lobbyDisabled} onClick={()=>send("remove",{id:m.id})}>Remove</button>:<ConfirmButton className="bgh-kick-button" disabled={lobbyDisabled} title={"Kick "+m.name+"?"} description="This player will be removed from the room." confirmLabel="Kick" onConfirm={()=>send("remove",{id:m.id})}>Kick</ConfirmButton>}</>,
@@ -116,7 +115,7 @@ export default function OnlineSPL(){
      {game?<p>Synchronizing your seat…</p>:<><LobbyReadyLeave host={host} self={me} disabled={lobbyDisabled} onReady={ready=>send('ready',{ready})} onLeave={()=>send('leave')}/>
      {host&&<><LobbyBotControls levels={BOT_LEVELS} level={level} onLevel={setLevel} disabled={lobbyDisabled} full={room.members.length>=limits.maxPlayers} onAdd={()=>send('bot',{level})}/><LobbyStartButton host={host} canStart={canStart} disabled={lobbyDisabled} onStart={()=>send('start')}/></>}</>}
    </WaitingRoom>}
- </main>;
+ </OnlineLobbyFrame>;
 }
 
 

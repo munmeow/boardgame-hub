@@ -1,6 +1,6 @@
 import {useMatchPreferences} from "../../experience/preferences";
 import {useEffect,useRef} from "react";
-import {playCue,unlockCue} from "../salt-pepper-lime/Experience";
+import {playGameSound as playCue,unlockGameAudio as unlockCue} from "../../gameSound";
 import {total,type State,type View} from "./engine";
 
 type Game=State|View;

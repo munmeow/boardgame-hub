@@ -21,9 +21,17 @@ for(const id of ids){
  const item=manifest[id],source=read(item.lobby),backend=read(item.backend),match=read(item.match);
  assert.ok(match.includes('canUseHostMatchAction')||match.includes('RematchControl'),id+': shared host match-action guard required');
  assert.ok(match.includes('TurnNotice'),id+': shared turn notice required');
- for(const required of ['RoomEntry','WaitingRoom','LobbyReadyLeave','LobbyStartButton','lobbyPolicyFor']){
-  assert.ok(source.includes(required),id+': missing shared '+required);
+ const sharedLobby=read('apps/web/src/app/online/OnlineLobbyFrame.tsx');
+ const lobbySource=item.lobbyComposition==='seat-lobby-content'?sharedLobby:source;
+ if(item.lobbyComposition){
+  assert.equal(item.lobbyComposition,'seat-lobby-content',id+': unknown lobby composition');
+  assert.ok(source.includes('<SeatLobbyContent'),id+': shared seat composition required');
  }
+ assert.ok(source.includes('<OnlineLobbyFrame'),id+': common lobby frame required');
+ for(const required of ['RoomEntry','WaitingRoom','LobbyReadyLeave','LobbyStartButton','lobbyPolicyFor']){
+  assert.ok(lobbySource.includes(required),id+': missing shared '+required);
+ }
+ assert.ok(lobbySource.includes('useLobbyEntry'),id+': shared lobby draft/metadata required');
  assert.ok(!/window\.(confirm|alert)\s*\(/.test(source),id+': native dialog in online lobby');
  assert.ok(read(item.transport).includes('useRoomConnection'),id+': shared transport required');
  assert.ok(!source.includes('socket.io-client'),id+': direct socket in game lobby');
