@@ -38,3 +38,11 @@ Vercel reference applied to final diff (RoomEntry, PublicRoomDirectory, App): ex
 5. V5.4.6 final static review and close remaining scoped findings; distinguish CI from manual QA and acceptance.
 
 Baseline CI: all three workflows success, Vercel success. New commit CI/deployment must be observed separately. Manual/browser/E2E QA NOT_RUN for this change set.
+
+
+## V5.4.2 implementation disposition
+- Fixed the two first-use findings: existing PlayerProfile now distinguishes save/clear/failure and preserves entered text on storage failure; no account or new storage. Lobby nickname and public room join intent remain unchanged. Hub remains English as before; existing bilingual game/lobby behavior is unaffected.
+- Existing GameQuickStart Abyss, SPL and Rail guides now switch EN/VI including textual examples; translated the existing user-project guide copy, checked representative constants/turn/score against the legacy engine sources. Preserved English labels used by existing CI, imagery, dialog IDs, link routes, and all rule behavior. No separate GDD files for those legacy games were found previously; current engine and existing guide are source of truth. SPL flavor names/card art stay in their game terminology.
+- Shared GuideLanguageSwitch replaces repeated controls in LibraryGameGuides and MoonOnlineGuide; no new locale store, defaults stay unchanged. Existing guide CSS reused with narrow header wrapping and profile styles. No new game rules or frontend dependencies.
+- Skill references read: Impeccable COMPATIBILITY.md, SKILL.md, reference/clarify.md and reference/polish.md; web-design-guidelines COMPATIBILITY.md, SKILL.md and references/command.md. Source-based language/state, label, focus, responsive wrapping and dialog ownership review, not measured UX or browser QA. Impeccable runtime/craft-floor not used per adapter, no UI skills CLI. Motion and new-layout skills N/A.
+- Baseline `ced63964`: 3/3 CI success, Vercel success. New CI/deployment independent; manual/browser/E2E QA NOT_RUN. Next: V5.4.3 interaction and replay affordance review.

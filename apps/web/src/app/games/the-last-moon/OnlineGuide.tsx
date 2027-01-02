@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react';
-import {GuideTrigger,guideDialogId} from '../../ui/GuideTrigger';
+import {GuideTrigger,guideDialogId,GuideLanguageSwitch} from '../../ui/GuideTrigger';
 import {roleNames,type MoonLocale,type Role} from './RoleCard';
 import {instructions,guideSections,sectionLabels,roleIntro} from './guideContent';
 
@@ -24,10 +24,7 @@ export function MoonOnlineGuide({toolbar=false}:{toolbar?:boolean}={}){
    <header className="bgh-rules-header">
     <div><p className="bgh-eyebrow">THE LAST MOON</p><h2 id={id+'-title'}>{vi?'Cách chơi':'How to play'}</h2></div>
     <div className="bgh-guide-controls">
-     <div className="bgh-guide-language" role="group" aria-label={vi?'Ngôn ngữ':'Language'}>
-      <button type="button" lang="en" aria-pressed={!vi} onClick={()=>setLocale('en')}>EN</button>
-      <button type="button" lang="vi" aria-pressed={vi} onClick={()=>setLocale('vi')}>VI</button>
-     </div>
+     <GuideLanguageSwitch language={locale} onChange={setLocale}/>
      <button type="button" className="bgh-rules-close" onClick={()=>dialog.current?.close()}>{vi?'Đóng':'Close'}</button>
     </div>
    </header>

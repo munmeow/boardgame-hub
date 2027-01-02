@@ -225,3 +225,15 @@ html:has(.bgh-shell){scrollbar-gutter:stable}
  .bgh-shell:has(>.bgh-header .bgh-game-tools){--bgh-header-height:94px}
  .bgh-shell>.bgh-header:has(.bgh-game-tools){grid-template-rows:36px 44px}
 }
+
+/* First-use nickname form: one existing profile owner, responsive within the Hub. */
+.bgh-profile{display:grid;gap:6px;max-width:420px;margin-bottom:16px;min-width:0}
+.bgh-profile label{color:var(--bgh-text);font-size:var(--bgh-type-label);font-weight:var(--bgh-weight-semibold)}
+.bgh-profile-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.bgh-profile-fields input{flex:1 1 150px;min-width:0;max-width:100%;min-height:var(--bgh-control-height);border:1px solid var(--bgh-border-control);border-radius:8px;background:var(--bgh-surface-inset);color:var(--bgh-text);font:inherit;padding:8px 12px}
+.bgh-profile-fields :is(input,button):focus-visible{outline:2px solid var(--bgh-focus);outline-offset:2px}
+.bgh-profile p{margin:0;color:var(--bgh-text-muted);font-size:var(--bgh-type-caption);overflow-wrap:anywhere}
+.bgh-profile-feedback:empty{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bgh-rules-header>div:first-child{min-width:0;overflow-wrap:anywhere}
+.bgh-rules-header .bgh-guide-controls{flex-shrink:0}
+@media(max-width:420px){.bgh-rules-header{flex-wrap:wrap}.bgh-rules-header .bgh-guide-controls{justify-content:flex-start}}
