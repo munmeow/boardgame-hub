@@ -116,3 +116,14 @@
 }
 
 .bgh-lobby-readiness{color:var(--bgh-text-muted);font-size:var(--bgh-text-13);overflow-wrap:anywhere}
+
+/* Reflow identity/status/actions at the existing lobby width without shrinking names to zero. */
+.bgh-room-layout[data-private-only]{grid-template-columns:minmax(0,1fr);max-width:720px}
+.bgh-room-heading-line{flex-wrap:wrap}
+.bgh-room-heading-line>div:first-child{flex:1 1 12rem;overflow-wrap:anywhere}
+.bgh-room-heading-actions{min-width:0;max-width:100%}
+.bgh-room-waiting .bgh-room-member>div{flex:1 1 8rem}
+.bgh-room-member>.bgh-member-status{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.bgh-room-card :is(button,select){max-width:100%}
+.bgh-room-card button{overflow-wrap:anywhere}
+.bgh-room-actions>*{min-width:0}

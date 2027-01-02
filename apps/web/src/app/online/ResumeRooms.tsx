@@ -7,7 +7,7 @@ export function ResumeRooms(){
  if(!saved.length)return null;
  return <section className="bgh-public-directory" aria-labelledby="bgh-resume-title">
   <div className="bgh-directory-header"><h2 id="bgh-resume-title">Resume Game</h2></div>
-  <div className="bgh-directory-list">{saved.map(({game,code})=><article className="bgh-directory-room" key={game.id}><div className="bgh-directory-info"><strong>{game.name}</strong><span className="bgh-directory-code">Saved room · {code}</span></div><a className="bgh-directory-join" href={game.onlineRoute+'/'+code}>Reconnect</a></article>)}</div>
+  <div className="bgh-directory-list">{saved.map(({game,code})=><article className="bgh-directory-room bgh-directory-room--resume" key={game.id}><div className="bgh-directory-info"><strong>{game.name}</strong><span className="bgh-directory-code">Saved room · {code}</span></div><a className="bgh-directory-join" href={game.onlineRoute+'/'+code}>Reconnect</a></article>)}</div>
   <p className="bgh-directory-note">Availability is confirmed when you reconnect.</p>
  </section>;
 }

@@ -38,3 +38,14 @@
 @media(pointer:coarse){
  .bgh-match-toolbar.bgh-game-tools :is(.bgh-game-tool,.bgh-fullscreen,.bgh-match-settings summary){height:44px;min-height:44px}
 }
+
+/* The hub uses a taller two-row header on phones. Keep its single settings panel below
+   the actual shared header, not over the controls; fixed-table docks retain their geometry. */
+@media(max-width:700px),(max-height:450px) and (orientation:landscape){
+ .bgh-header .bgh-match-settings-panel{
+  position:fixed;top:calc(var(--bgh-header-height,52px) + 8px);right:8px;
+  max-width:calc(100vw - 16px);max-height:max(0px,calc(100dvh - var(--bgh-header-height,52px) - 16px));
+ }
+}
+.bgh-player-inspection h3,.bgh-player-inspection dt,.bgh-match-items>span{overflow-wrap:anywhere;min-width:0}
+.bgh-match-standings :is(th,td){overflow-wrap:anywhere}

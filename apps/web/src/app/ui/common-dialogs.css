@@ -22,3 +22,10 @@
 .bgh-room-top>div{min-width:0;overflow-wrap:anywhere}
 .bgh-room-top h2{overflow-wrap:anywhere}
 @media(max-width:480px){.bgh-common-dialog{padding:16px}.bgh-dialog-actions button{min-width:100px}}
+
+/* Long localized titles and confirmation text may wrap; close and actions remain reachable. */
+.bgh-common-dialog{overscroll-behavior:contain}
+.bgh-common-dialog header h2{min-width:0}
+.bgh-common-dialog header .bgh-dialog-close{flex:0 0 44px}
+.bgh-common-dialog p,.bgh-dialog-actions button{overflow-wrap:anywhere}
+.bgh-invite-link,.bgh-invite-link input{min-width:0;max-width:100%}

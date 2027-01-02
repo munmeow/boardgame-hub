@@ -237,3 +237,11 @@ html:has(.bgh-shell){scrollbar-gutter:stable}
 .bgh-rules-header>div:first-child{min-width:0;overflow-wrap:anywhere}
 .bgh-rules-header .bgh-guide-controls{flex-shrink:0}
 @media(max-width:420px){.bgh-rules-header{flex-wrap:wrap}.bgh-rules-header .bgh-guide-controls{justify-content:flex-start}}
+
+/* Preserve the compact library grid, including long titles and localized guide labels. */
+.bgh-grid .bgh-card-body h3,.bgh-grid .bgh-card-body>p,.bgh-grid .bgh-tags>span{overflow-wrap:anywhere}
+.bgh-grid .bgh-tags>span{min-width:0;max-width:100%}
+.bgh-grid .bgh-cover-label{max-width:100%;padding-inline:6px;text-align:center;overflow-wrap:anywhere}
+.bgh-rules-header .bgh-guide-controls{max-width:100%}
+.bgh-rule-copy h3,.bgh-rule-copy p,.bgh-rule-detail{overflow-wrap:anywhere}
+@media(pointer:coarse){.bgh-guide-language button{min-height:44px}}

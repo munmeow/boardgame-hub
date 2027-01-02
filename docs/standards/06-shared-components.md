@@ -114,3 +114,9 @@ Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both 
 - BoardMotion is presentation only. When a consumer changes locale, density or board arrangement, pass a stable `layoutKey` describing the layout; the hook discards cached coordinates and active flights when it changes. No replay of already observed events. Missing anchors or an invalidated geometry are a reason to skip visual flights, not game actions.
 - Native controlled dialogs close through their existing callback, without an exit-animation lock; do not dismiss a reopened dialog on an obsolete native close event. A cancelled pointer gesture must not arm backdrop dismissal.
 - Purely decorative fixed flight clones must be hidden under reduced motion; the underlying board and useful textual feedback remain visible. Never remove or speed up an authoritative timeline just to hide an animation. Game-specific result and night timing stay game-owned.
+
+
+### V5.4.5 shared responsive contract
+- Directory room rows use public-room icon/identity/occupancy/action tracks only when those fields exist. ResumeRooms opts into the two-column `bgh-directory-room--resume` variant; keep Reconnect a real link, not a duplicate session action.
+- Lobby identities, localized status and actions must reflow without zero-width player names; room metadata and user-provided names/labels wrap rather than hiding important information. Retain existing compact board constraints and game-specific scrolling.
+- The single MatchSettings panel in the Hub header uses `--bgh-header-height` for its narrow/low-viewport offset, with bounded internal scrolling; fixed-table docks stay game-owned. Keep native dialog close controls reachable on narrow/low screens. Preserve the existing responsive grid, breakpoints and theme tokens; verify affected viewports when QA is authorized.
