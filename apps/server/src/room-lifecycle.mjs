@@ -47,23 +47,51 @@ const seatToken = () => randomBytes(32).toString('hex');
 
 export class PersistentSeatRooms extends RoomLifecycle {
   rooms = new Map();
-  constructor(path, {table, capacity, difficulties, graceMs, now}) {
-    super(seatFields);
+  constructor(path, {table, capacity, difficulties, graceMs, now, fields=seatFields,
+    snapshotStore, restoreRoom, serializeRoom}={}) {
+    super(fields);
     Object.assign(this, {capacity, difficulties, graceMs, now: now ?? systemClock});
-    if (!path) return;
-    this.snapshots = new RoomSnapshots(path, table, {busyTimeout:true,synchronousFull:true});
+    // A game can retain its on-disk schema and restore policy without a separate room store base.
+    this.serializeRoom=serializeRoom??(room=>({...room,members:room.members.map(member=>({...member,socket:null}))}));
+    this.snapshots=snapshotStore??(path?new RoomSnapshots(path,table,{busyTimeout:true,synchronousFull:true}):null);
+    if (!this.snapshots) return;
     for (const room of this.snapshots.load()) {
-      for (const member of room.members) {
-        member.socket = null;
-        if (!member.bot && !member.left) member.disconnectedAt ??= this.now();
-        if (!room.game) member.ready = !!member.bot;
+      if(restoreRoom) restoreRoom(room,this);
+      else {
+        for (const member of room.members) {
+          member.socket = null;
+          if (!member.bot && !member.left) member.disconnectedAt ??= this.now();
+          if (!room.game) member.ready = !!member.bot;
+        }
+        room.turnKey=null;room.turnDeadline=null;
       }
-      room.turnKey=null;room.turnDeadline=null;
       this.rooms.set(room.code, room);
     }
   }
   save(room) {
-    this.snapshots?.save({...room, members:room.members.map(member=>({...member,socket:null}))});
+    this.snapshots?.save(this.serializeRoom(room));
+  }
+  // For games that must commit an entire mutation atomically to the snapshot store.
+  // Roll back in-place so scheduled jobs retaining the room reference see the restored state.
+  persistMutation(code, mutate, normalize=normalizeRoomCode) {
+    if(!this.snapshots)return mutate();
+    const existing=this.rooms.get(normalize(code));
+    const previous=existing&&structuredClone(existing);
+    const result=mutate();
+    const room=result?.room??result;
+    try {
+      if(room)this.save(room);
+      else if(existing)this.snapshots.delete(existing.code);
+    } catch(error) {
+      if(existing){
+        for(const key of Object.keys(existing))if(!(key in previous))delete existing[key];
+        Object.assign(existing,previous);
+        this.rooms.set(existing.code,existing);
+      } else if(room)this.rooms.delete(room.code);
+      console.error('Unable to save room',error);
+      throw Error('Room storage is temporarily unavailable');
+    }
+    return result;
   }
   delete(code) { this.rooms.delete(code); this.snapshots?.delete(code); }
   close() { this.snapshots?.close(); }

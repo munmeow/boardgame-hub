@@ -1,10 +1,10 @@
 # Framework V5 — common room contract
-2027-01-02. Six online games use the shared room lifecycle and ACK request binder.
+2027-01-02. Six online games use the shared room lifecycle and ACK request binder. V5.2.1 extends the same persistent-seat base and socket registration to all six.
 
 | Game | Lifecycle | Wire |
 |---|---|---|
-| Abyss Relay | RoomLifecycle | Existing root events |
-| Salt, Pepper, Lime | RoomLifecycle | Existing SPL events |
+| Abyss Relay | PersistentSeatRooms → RoomLifecycle | Explicit root compatibility mapping |
+| Salt, Pepper, Lime | PersistentSeatRooms → RoomLifecycle | Explicit SPL compatibility mapping |
 | Rail and Ticket | PersistentSeatRooms → RoomLifecycle | Existing namespaced events |
 | Mosaic | PersistentSeatRooms → RoomLifecycle | Existing namespaced events |
 | Gemstone Dynasty | PersistentSeatRooms → RoomLifecycle | Existing namespaced events |
@@ -17,3 +17,11 @@ No database migration: retain existing snapshot payloads, codes, session keys, t
 Baseline `109dc6e`: Framework Compliance, Astral Dominion Demo and The Last Moon Engine workflows completed successfully. V5.1 makes the existing scaffold manifest enforceable for new registry entries in CI. Draft engines may remain unpublished. Before registering, complete the five root-level project documents, set the manifest status to integrated, declare actual Local/Online/AI scope, and keep routes consistent. PRs targeting main and pushes on main require explicit releaseApproved=true. This is an approval record, not cryptographic authorization or proof of QA.
 
 The public directory provider table must cover exactly the registered online games; use one quoted game ID per line. Existing six games retain their historical manifest/document layouts and wire contracts. Their registry tests preserve per-game code lengths without requiring a fixed total count. Existing server fixtures remain explicit; add game-specific fixtures for new providers. New unit tests are included in the fast gate. Manual QA and deployment evidence for V5.1 are pending; no game, live database or protocol changes.
+
+## V5.2.1 — Persistent seat inheritance and shared socket registration (2027-01-02)
+
+Baseline `2f5705c4`: Framework Compliance, Astral Dominion Demo and The Last Moon Engine workflows completed successfully. Abyss and SPL now extend PersistentSeatRooms and use registerSeatSocket. The common base owns room map, snapshot store opening/loading/saving and optionally transaction rollback. A game may specify a field mapping, snapshot serialization and restore policy to preserve the exact existing table and payload. Abyss still uses RoomStore to sanitize its saved snapshots, six-character codes, atomic persistence and immediate host transfer. SPL still uses its table, eight-character codes, per-seat view, 30s grace, security validation and namespace-only replacement. No table migration, token rotation, new rule or timing change.
+
+Shared socket registration owns the ACK binder, connection setup, current seat membership lookup, replaced-session disconnect and disconnect registration. The two existing wire maps retain event names, payload/ACK shapes, game-specific actions and existing authorization. New games must use the canonical seat handler set, not add another wire compatibility map. The compatibility flags remain until the client protocol and room mutation contracts are migrated and tested; shared registration alone does not mean protocol parity.
+
+Next: normalize canonical lifecycle mutations and client protocol through an explicit compatibility/deprecation plan; verify both old and new clients with isolated socket, restart and browser regressions before removing wireCompatibility. V5.2.1 code implemented; new QA and production verification pending. No manual test run.

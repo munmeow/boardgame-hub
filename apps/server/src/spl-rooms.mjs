@@ -1,8 +1,7 @@
-import {createRoomRequestBinder} from './room-request-binder.mjs';
+import {registerSeatSocket} from './room-seat-socket.mjs';
 import {splFields} from './room-lifecycle-policy.mjs';
-import {RoomLifecycle} from './room-lifecycle-core.mjs';
 import {applyRoomSettings} from './room-settings.mjs';
-import {systemClock, normalizeRoomCode, validatePlayerName, validateRoomVisibility, validateTurnSeconds, RoomSnapshots} from './room-lifecycle.mjs';
+import {systemClock, validatePlayerName, validateRoomVisibility, validateTurnSeconds, PersistentSeatRooms} from './room-lifecycle.mjs';
 import {validRequest, RequestLimits, publicError} from './spl-security.mjs';
 import {buildTimeline} from './spl-timeline.mjs';
 import {gameBotWorkers} from './bots/worker-pool.mjs';
@@ -12,32 +11,25 @@ import {setupGame, applyAction, viewFor, activePlayerId, chooseBotAction, result
 // Client receives only the current public view; bot history stays on the server.
 function clientView(state,id){const v=viewFor(state,id);delete v.publicReveals;return v;}
 export const TURN_MS=30000, CHALLENGE_MS=15000, GRACE_MS=30000, EMPTY_MS=300000;
-export class SplRooms extends RoomLifecycle {
-  rooms=new Map();
+export class SplRooms extends PersistentSeatRooms {
   constructor({now=systemClock,path}={}) {
-    super(splFields);
-    this.now=now;
-    if(!path)return;
-    this.snapshots=new RoomSnapshots(path,'spl_rooms',{busyTimeout:true,synchronousFull:true});
-    for(const r of this.snapshots.load()){
-      for(const m of r.members){
-        m.socket=null;
-        if(!m.bot&&!m.left)m.disconnectedAt??=now();
-        if(!r.state)m.ready=!!m.bot;
-      }
-      r.emptySince??=now();
-      // Do not replay an old animation or expire a connected human's old deadline after restart.
-      r.previous=null;r.timeline=null;r.availableAt=now();
-      if(r.state)this.resetDeadline(r);else r.deadline=0;
-      this.rooms.set(r.code,r);
-    }
+    super(path,{table:'spl_rooms',capacity:6,difficulties:BOT_LEVELS,graceMs:GRACE_MS,fields:splFields,now,
+      serializeRoom:r=>({...r,members:r.members.map(m=>({...m,socket:null})),previous:null,timeline:null}),
+      restoreRoom:(r,owner)=>{
+        for(const m of r.members){
+          m.socket=null;
+          if(!m.bot&&!m.left)m.disconnectedAt??=owner.now();
+          if(!r.state)m.ready=!!m.bot;
+        }
+        r.emptySince??=owner.now();
+        // Never replay an animation or an old connected player's deadline after restart.
+        r.previous=null;r.timeline=null;r.availableAt=owner.now();
+        if(r.state)owner.resetDeadline(r);else r.deadline=0;
+      },
+    });
   }
-  save(r){this.snapshots?.save({...r,members:r.members.map(m=>({...m,socket:null})),previous:null,timeline:null});}
   delete(code){this.snapshots?.delete(code);this.rooms.delete(code);}
-  close(){this.snapshots?.close();}
   create(name,socket,visibility='private',turnSeconds){validateRoomVisibility(visibility);const limit=validateTurnSeconds(turnSeconds);if(this.rooms.size>=500)throw Error('Room limit reached');let code;do{code=randomBytes(4).toString('hex').toUpperCase()}while(this.rooms.has(code));const r={code,visibility,turnSeconds:limit,members:[],state:null,revision:0,touched:this.now(),availableAt:0,choosing:null,deadline:0,matchId:0,emptySince:null};const m=this.add(r,name,socket);r.host=m.id;this.rooms.set(code,r);this.save(r);return {r,m};}
-  listPublic(){return this.publicLobby(6);}
-  get(code){const r=this.rooms.get(normalizeRoomCode(code));if(!r)throw Error('Room not found');return r;}
   add(r,name,socket){if(r.state||r.members.length>=6)throw Error('Room is full or started');const playerName=validatePlayerName(name,'Enter a name (1–24 characters)');const m={id:randomBytes(12).toString('hex'),token:randomBytes(32).toString('hex'),name:playerName,socket,ready:false,bot:false};r.members.push(m);this.touch(r);return m;}
   touch(r){r.revision++;r.touched=this.now();r.emptySince=r.members.some(x=>!x.bot&&x.socket)?null:r.emptySince??r.touched;if(this.rooms.has(r.code))this.save(r);}
   transfer(r){if(r.members.some(x=>x.id===r.host&&!x.bot&&x.socket))return;const next=this.connectedHost(r);if(next)r.host=next.id;}
@@ -111,23 +103,25 @@ export function registerSpl(io,path){
   },Math.max(minDelay,store.autoAt(r,m)-store.now()));
   jobs.set(r.code,timer);
  }
- ns.on('connection',socket=>{let code=null;const bind=createRoomRequestBinder(socket,{limits,socketLimit:50,validate:validRequest,formatError:(error,event)=>{const message=publicError(error);if(message==='Request failed')console.error('SPL request failed',event,error?.name);return message;}});const current=()=>{const r=store.get(code);return [r,store.member(r,socket.id)]};const enter=(r,m)=>{const host=r.host;store.transfer(r);if(host!==r.host)store.touch(r);code=r.code;publish(r);return {room:store.view(r,m),id:m.id,token:m.token};};const fresh=()=>{if(code)throw Error('Already in room');};
- bind('spl:list',()=>({rooms:store.listPublic()}));
- bind('spl:create',d=>{fresh();const {r,m}=store.create(d.name,socket.id,d.visibility??'private',d.turnSeconds);return enter(r,m)});
- bind('spl:join',d=>{fresh();const r=store.get(d.code);return enter(r,store.add(r,d.name,socket.id))});
- bind('spl:resume',d=>{const r=store.get(d.code);const attached=r.members.find(m=>!m.bot&&!m.left&&m.token===d.token&&m.socket===socket.id);if(attached&&code===r.code)return {room:store.view(r,attached),id:attached.id,token:attached.token};fresh();const previous=r.members.find(x=>!x.bot&&x.token===d.token)?.socket;const m=store.resume(r,d.token,socket.id);if(previous&&previous!==socket.id){const old=ns.sockets.get(previous);if(old){old.emit('spl:replaced');old.disconnect();}}return enter(r,m)});
- bind('spl:sync',()=>{const [r,m]=current();return {room:store.view(r,m)}});
- bind('spl:settings',d=>{const [r,m]=current();store.settings(r,m,d);publish(r);return {room:store.view(r,m)};});
- bind('spl:ready',d=>{const [r,m]=current();if(r.state)throw Error('Match started');m.ready=d.ready===true;store.touch(r);publish(r);return {}});
- bind('spl:bot',d=>{const [r,m]=current();store.bot(r,m,d.level);publish(r);return {}});
- bind('spl:remove',d=>{const [r,m]=current();const target=store.remove(r,m,d.id);if(target.socket){const old=ns.sockets.get(target.socket);if(old){old.emit('spl:kicked');old.disconnect();}}publish(r);return {}});
- bind('spl:rematch',()=>{const [r,m]=current();store.rematch(r,m);publish(r);return {}});
- bind('spl:start',()=>{const [r,m]=current();store.start(r,m);publish(r);return {}});
- bind('spl:challenge:begin',d=>{const [r,m]=current();if(d.matchId!==r.matchId)throw Error('Old match');store.begin(r,m,d.version);publish(r);return {}});
- bind('spl:act',d=>{const [r,m]=current();if(d.matchId!==r.matchId||(r.deadline>0&&Date.now()>=r.deadline))throw Error('Turn expired or old match');store.act(r,m.id,d.version,d.action);publish(r);return {}});
- bind('spl:leave',()=>{const [r,m]=current();store.disconnect(r,m,true);code=null;publish(r);return {}});
- socket.on('disconnect',()=>{if(!code)return;const r=store.rooms.get(code);const m=r?.members.find(x=>x.socket===socket.id);if(m){store.disconnect(r,m);publish(r);}});
- });
+ registerSeatSocket(ns,'spl',store,{wire:{
+  binderOptions:{limits,socketLimit:50,validate:validRequest,formatError:(error,event)=>{const message=publicError(error);if(message==='Request failed')console.error('SPL request failed',event,error?.name);return message;}},
+  configure:({socket,handle,current:lookup,replace})=>{let code=null;const current=()=>lookup(code);const enter=(r,m)=>{const host=r.host;store.transfer(r);if(host!==r.host)store.touch(r);code=r.code;publish(r);return {room:store.view(r,m),id:m.id,token:m.token};};const fresh=()=>{if(code)throw Error('Already in room');};
+ handle('list',()=>({rooms:store.listPublic()}));
+ handle('create',d=>{fresh();const {r,m}=store.create(d.name,socket.id,d.visibility??'private',d.turnSeconds);return enter(r,m)});
+ handle('join',d=>{fresh();const r=store.get(d.code);return enter(r,store.add(r,d.name,socket.id))});
+ handle('resume',d=>{const r=store.get(d.code);const attached=r.members.find(m=>!m.bot&&!m.left&&m.token===d.token&&m.socket===socket.id);if(attached&&code===r.code)return {room:store.view(r,attached),id:attached.id,token:attached.token};fresh();const previous=r.members.find(x=>!x.bot&&x.token===d.token)?.socket;const m=store.resume(r,d.token,socket.id);replace(previous,'spl:replaced',{disconnect:false});return enter(r,m)});
+ handle('sync',()=>{const [r,m]=current();return {room:store.view(r,m)}});
+ handle('settings',d=>{const [r,m]=current();store.settings(r,m,d);publish(r);return {room:store.view(r,m)};});
+ handle('ready',d=>{const [r,m]=current();if(r.state)throw Error('Match started');m.ready=d.ready===true;store.touch(r);publish(r);return {}});
+ handle('bot',d=>{const [r,m]=current();store.bot(r,m,d.level);publish(r);return {}});
+ handle('remove',d=>{const [r,m]=current();const target=store.remove(r,m,d.id);if(target.socket){const old=ns.sockets.get(target.socket);if(old){old.emit('spl:kicked');old.disconnect();}}publish(r);return {}});
+ handle('rematch',()=>{const [r,m]=current();store.rematch(r,m);publish(r);return {}});
+ handle('start',()=>{const [r,m]=current();store.start(r,m);publish(r);return {}});
+ handle('challenge:begin',d=>{const [r,m]=current();if(d.matchId!==r.matchId)throw Error('Old match');store.begin(r,m,d.version);publish(r);return {}});
+ handle('act',d=>{const [r,m]=current();if(d.matchId!==r.matchId||(r.deadline>0&&Date.now()>=r.deadline))throw Error('Turn expired or old match');store.act(r,m.id,d.version,d.action);publish(r);return {}});
+ handle('leave',()=>{const [r,m]=current();store.disconnect(r,m,true);code=null;publish(r);return {}});
+ return ()=>{if(!code)return;const r=store.rooms.get(code);const m=r?.members.find(x=>x.socket===socket.id);if(m){store.disconnect(r,m);publish(r);}};
+ }}});
  const sweep=setInterval(()=>{limits.sweep();for(const [code,r] of store.rooms)if(r.emptySince!==null&&store.now()-r.emptySince>=(r.state?7*86400000:3600000)){
   clearTimeout(jobs.get(code));jobs.delete(code);botJobs.cancel(code);store.delete(code);
  }},10000);sweep.unref();

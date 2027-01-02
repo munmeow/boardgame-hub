@@ -48,7 +48,7 @@ Vị trí: apps/web/src/app/online/ cho lobby/transport/invite; apps/web/src/app
 - RoomLifecycle (room-lifecycle-core.mjs) cung cấp member, authorizeHost, connectedHost, publicLobby, readiness, findSession qua field mapping; room-lifecycle-policy.mjs và game-core/lobbyReadiness là nguồn chung.
 - Game mới phải dùng PersistentSeatRooms + registerSeatSocket. Game-specific store sở hữu create/setup, view, action, rematch, expiry, transition, bot; không sao chép snapshot của game khác.
 - room-request-binder.mjs thống nhất ACK, envelope, rate limit và error formatting. Giữ schema event/action; SPL có allowlist và IP limit riêng. Không log token, stack trace hoặc hidden state trả client.
-- Abyss Relay và SPL đã dùng lifecycle/binder chung; giữ wire, persisted shape và reconnect timing cũ vì tương thích. Không dùng làm mẫu game mới. Compliance yêu cầu backendContract room-lifecycle-v5; không có backend exemption mới.
+- Từ V5.2.1, cả Abyss Relay và SPL kế thừa PersistentSeatRooms và đăng ký qua registerSeatSocket; chỉ giữ mapping wire cũ, persisted shape và reconnect timing vì tương thích. Field mapping và hooks serialize/restore giữ nguyên snapshot; Abyss dùng transaction rollback chung. Chỉ hai game này có wire compatibility; game mới dùng bộ handler chuẩn, không thêm wire mapping. Không dùng làm mẫu game mới. Compliance yêu cầu backendContract room-lifecycle-v5; không có backend exemption mới.
 - Snapshot phục hồi không phải lịch sử trận. Không thay đổi schema khi chưa có migration và phương án rollback.
 
 ## UI, localization và asset

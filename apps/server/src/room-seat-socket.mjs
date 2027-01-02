@@ -1,15 +1,34 @@
 import {createRoomRequestBinder} from './room-request-binder.mjs';
-// Shared transport for Rail, Mosaic and Gemstone with the established code/match/revision protocol.
-export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
-  ns.on('connection', socket=>{
-    const bind=createRoomRequestBinder(socket,{now:()=>store.now()});
-    const handle=(event,fn)=>bind(key+':'+event,fn);
+// One connection/request lifecycle, with explicit opt-in wire mappings for existing clients.
+// New games use the canonical handler set below; existing wire mappings preserve ACK shapes.
+function registerConnection(ns,key,store,wire,configure) {
+  ns.on('connection',socket=>{
+    const binderOptions=wire?.binderOptions??{now:()=>store.now()};
+    const bind=createRoomRequestBinder(socket,binderOptions);
+    const handle=(event,fn)=>bind(wire?.eventName?.(event)??key+':'+event,fn);
+    const current=(code)=>{const room=store.get(code);return [room,store.member(room,socket.id)];};
+    const replace=(previous,event,{payload,disconnect=true,before}={})=>{
+      if(!previous||previous===socket.id)return;
+      const old=ns.sockets.get(previous);
+      if(!old)return;
+      before?.(old);
+      if(payload===undefined)old.emit(event);else old.emit(event,payload);
+      old.disconnect(disconnect);
+    };
+    const onDisconnect=configure({socket,handle,current,replace});
+    if(onDisconnect)socket.on('disconnect',onDisconnect);
+  });
+}
+
+export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{},wire}={}) {
+  if(wire)return registerConnection(ns,key,store,wire,wire.configure);
+  registerConnection(ns,key,store,null,({socket,handle,current:lookup,replace})=>{
     const enter=(r,m)=>{
       store.expire(r); onEnter(r);
       publish(r);
       return {room:store.view(r,m),id:m.id,token:m.token};
     };
-    const current=d=>{const r=store.get(d.code);return [r,store.member(r,socket.id)];};
+    const current=d=>lookup(d.code);
     const ensureFree=()=>{
       if([...store.rooms.values()].some(r=>r.members.some(m=>m.socket===socket.id))) throw Error('Leave current room first');
     };
@@ -23,10 +42,7 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
       if(attached&&typeof d.token==='string') return {room:store.view(r,attached),id:attached.id,token:attached.token};
       ensureFree();
       const {m,previous}=store.resume(r,d.token,socket.id);
-      if(previous&&previous!==socket.id) {
-        const old=ns.sockets.get(previous);
-        old?.emit(key+':replaced'); old?.disconnect(true);
-      }
+      replace(previous,key+':replaced');
       return enter(r,m);
     });
     // Read-only, member-scoped state repair; never expose another seat's hand.
@@ -53,12 +69,12 @@ export function registerSeatSocket(ns,key,store,{publish,onEnter = ()=>{}}) {
       return {room:store.view(r,m)};
     });
     handle('leave',d=>{const [r,m]=current(d);store.disconnect(r,m,true);publish(r); return {};});
-    socket.on('disconnect',()=>{
+    return ()=>{
       for(const r of store.rooms.values()) {
         const m=r.members.find(m=>m.socket===socket.id);
         if(m){store.disconnect(r,m);publish(r);}
       }
-    });
+    };
   });
 }
 

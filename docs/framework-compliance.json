@@ -3,7 +3,7 @@
     "lobby": "apps/web/src/app/online/PrivateRooms.tsx",
     "transport": "apps/web/src/app/online/PrivateRooms.tsx",
     "backend": "apps/server/src/rooms.mjs",
-    "reason": "Shared lifecycle and request binder; existing wire, snapshot and reconnect semantics retained.",
+    "reason": "PersistentSeatRooms and registerSeatSocket; explicit compatibility mapping retains root wire, transaction rollback, snapshot and reconnect semantics.",
     "match": "apps/web/src/app/online/OnlineGame.tsx",
     "backendContract": "room-lifecycle-v5",
     "wireCompatibility": "abyss-root-v1"
@@ -12,7 +12,7 @@
     "lobby": "apps/web/src/app/games/salt-pepper-lime/OnlineSPL.tsx",
     "transport": "apps/web/src/app/games/salt-pepper-lime/OnlineSPL.tsx",
     "backend": "apps/server/src/spl-rooms.mjs",
-    "reason": "Shared lifecycle and request binder; existing wire, snapshot and reconnect semantics retained.",
+    "reason": "PersistentSeatRooms and registerSeatSocket; explicit compatibility mapping retains SPL wire, snapshot, validation and reconnect semantics.",
     "match": "apps/web/src/app/games/salt-pepper-lime/OnlineSPL.tsx",
     "backendContract": "room-lifecycle-v5",
     "wireCompatibility": "spl-v1"

@@ -1,4 +1,4 @@
-import {createRoomRequestBinder} from './room-request-binder.mjs';
+import {registerSeatSocket} from './room-seat-socket.mjs';
 import {registerLastMoon} from './the-last-moon-rooms.mjs';
 import {registerGemstone} from './gemstone-rooms.mjs';
 import {registerMosaic} from './mosaic-rooms.mjs';
@@ -124,8 +124,11 @@ const publish = room => {
   scheduleTurnClock(room);
   schedule(room);
 };
-io.on('connection',socket=>{
-  const handle=createRoomRequestBinder(socket);
+registerSeatSocket(io.sockets,'abyss',rooms,{wire:{
+  // Root namespace uses room:* and game:* events; retain the published wire and ACK format.
+  eventName:event=>event,
+  binderOptions:{},
+  configure:({socket,handle,replace})=>{
   const save = (d, operation) => rooms.persist(d.code, operation);
   const enter=({room,member})=>{socket.join(room.code);publish(room);return {memberId:member.id,token:member.token,room:rooms.view(room)};};
   handle('room:create',d=>enter(rooms.persist(null, () => rooms.create(socket.id,d.name,d.visibility,d.turnSeconds))));
@@ -133,10 +136,7 @@ io.on('connection',socket=>{
   handle('room:join',d=>enter(save(d, () => rooms.join(socket.id,d.code,d.name))));
   handle('room:resume',d=>{
     const resumed=save(d, () => rooms.resume(socket.id,d.code,d.token));
-    if(resumed.previousSocketId && resumed.previousSocketId!==socket.id){
-      const previous=io.sockets.sockets.get(resumed.previousSocketId);
-      if(previous){previous.leave(resumed.room.code);previous.emit('room:replaced',{code:resumed.room.code});previous.disconnect(true);}
-    }
+    replace(resumed.previousSocketId,'room:replaced',{payload:{code:resumed.room.code},before:old=>old.leave(resumed.room.code)});
     return enter(resumed);
   });
   handle('room:settings',d=>{const room=save(d,()=>rooms.settings(socket.id,d.code,d));publish(room);return {room:rooms.view(room)};});
@@ -160,7 +160,7 @@ io.on('connection',socket=>{
   handle('room:rematch',d=>{const room=save(d, () => rooms.rematch(socket.id,d.code));publish(room);return {room:rooms.view(room)};});
   handle('room:start',d=>{const room=save(d, () => rooms.start(socket.id,d.code));publish(room);return {room:rooms.view(room)};});
   handle('game:action',d=>{const {room,action}=save(d, () => rooms.act(socket.id,d.code,d.version,d.action,d.duration)); const view=rooms.view(room);io.to(room.code).emit('game:committed',{version:room.version,action,room:view});publish(room);return {room:view};});
-  socket.on('disconnect', () => {
+  return () => {
     for (const room of rooms.disconnect(socket.id)) {
       try {
         store.save(room);
@@ -169,8 +169,8 @@ io.on('connection',socket=>{
       }
       publish(room);
     }
-  });
-});
+  };
+}}});
 setInterval(() => {
   try {
     rooms.sweep();

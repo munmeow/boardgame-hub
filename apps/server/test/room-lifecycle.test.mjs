@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {RailRooms} from '../src/rail-rooms.mjs';
 import {MosaicRooms} from '../src/mosaic-rooms.mjs';
 import {Rooms} from '../src/rooms.mjs';
+import {PersistentSeatRooms} from '../src/room-lifecycle.mjs';
 import {RoomStore} from '../src/room-store.mjs';
 import {SplRooms} from '../src/spl-rooms.mjs';
 
@@ -132,4 +133,41 @@ test('SPL restores persisted state, sessions and a fresh turn deadline after res
   assert.equal('token' in view.members[0],false);
   store.delete(code);assert.equal(store.snapshots.load().length,0);
  }finally{store.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('Abyss and SPL share persistent seat base without changing persisted field names',()=>{
+ const snapshots=new RoomStore(':memory:');
+ const abyss=new Rooms({store:snapshots});
+ const spl=new SplRooms({path:':memory:'});
+ try{
+  assert.ok(abyss instanceof PersistentSeatRooms);
+  assert.ok(spl instanceof PersistentSeatRooms);
+  const {room,member}=abyss.persist(null,()=>abyss.create('a','Host'));
+  const saved=snapshots.load()[0];
+  assert.equal(room.code.length,6);
+  assert.equal(saved.hostId,member.id);
+  assert.equal(saved.members[0].token,member.token);
+  assert.equal(saved.members[0].socketId,null);
+  assert.equal('game' in saved,false);
+  const {r,m}=spl.create('Host','s');
+  const stored=spl.snapshots.load()[0];
+  assert.equal(r.code.length,8);
+  assert.equal(stored.host,m.id);
+  assert.equal(stored.members[0].socket,null);
+  assert.equal(stored.members[0].token,m.token);
+  assert.equal('game' in stored,false);
+ }finally{snapshots.close();spl.close();}
+});
+
+test('shared snapshot transaction restores the existing Abyss room on a failed write',()=>{
+ let fail=false;
+ const store={load:()=>[],save:()=>{if(fail)throw Error('disk failure');},delete:()=>{}};
+ const rooms=new Rooms({store});
+ const {room}=rooms.persist(null,()=>rooms.create('a','Host'));
+ const version=room.version;
+ fail=true;
+ assert.throws(()=>rooms.persist(room.code,()=>rooms.ready('a',room.code,true)),/storage is temporarily unavailable/);
+ assert.equal(rooms.rooms.get(room.code),room);
+ assert.equal(room.version,version);
+ assert.equal(room.members[0].ready,false);
 });

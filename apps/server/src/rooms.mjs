@@ -1,7 +1,6 @@
 import {abyssFields} from './room-lifecycle-policy.mjs';
-import {RoomLifecycle} from './room-lifecycle-core.mjs';
 import {applyRoomSettings} from './room-settings.mjs';
-import {systemClock, validatePlayerName, validateTurnSeconds} from './room-lifecycle.mjs';
+import {PersistentSeatRooms, systemClock, validatePlayerName, validateTurnSeconds} from './room-lifecycle.mjs';
 import { randomBytes, randomInt } from 'node:crypto';
 import { getMovementPath, calculateMovement } from '@boardgame-hub/abyss-relay/engine/movement';
 import { setupGame, applyAction } from '@boardgame-hub/abyss-relay';
@@ -29,47 +28,22 @@ function cleanAction(input) {
     default: fail('Unknown action');
   }
 }
-export class Rooms extends RoomLifecycle {
-  rooms = new Map();
+export class Rooms extends PersistentSeatRooms {
   constructor({maxRooms=200, expiryMs=30*60_000, matchExpiryMs=7*24*60*60_000, animationLocks=false, store=null, turnMs=0, now=systemClock}={}) {
-    super(abyssFields);
-    this.now = now;
+    super(undefined,{fields:abyssFields,capacity:6,difficulties:['easy','normal','hard','expert'],graceMs:DISCONNECT_GRACE_MS,now,
+      snapshotStore:store,serializeRoom:room=>room,
+      restoreRoom:(room,owner)=>{for(const member of room.members)if(!member.isBot&&!member.socketId)member.disconnectedAt??=owner.now();},
+    });
     this.maxRooms = maxRooms;
     this.expiryMs = expiryMs;
     this.matchExpiryMs = matchExpiryMs;
     this.animationLocks = animationLocks;
     this.store = store;
     this.turnMs = turnMs;
-    for (const room of store?.load() ?? []) {
-      for (const member of room.members) if(!member.isBot&&!member.socketId) member.disconnectedAt??=this.now();
-      this.rooms.set(room.code, room);
-    }
+
   }
 
-  persist(code, mutate) {
-    if (!this.store) return mutate();
-    const existing = this.rooms.get(codeOf(code));
-    const previous = existing && structuredClone(existing);
-    const result = mutate();
-    const room = result?.room ?? result;
-    try {
-      if (room) this.store.save(room);
-      else if (existing) this.store.delete(existing.code);
-    } catch (error) {
-      if (existing) {
-        for (const key of Object.keys(existing)) {
-          if (!(key in previous)) delete existing[key];
-        }
-        Object.assign(existing, previous);
-        this.rooms.set(existing.code, existing);
-      } else if (room) {
-        this.rooms.delete(room.code);
-      }
-      console.error('Unable to save room', error);
-      fail('Room storage is temporarily unavailable');
-    }
-    return result;
-  }
+  persist(code, mutate) { return this.persistMutation(code,mutate,codeOf); }
 
   get(code) { const room=this.rooms.get(codeOf(code)); if(!room) fail('Room not found'); return room; }
   host(room, socketId) {const member=this.member(room,socketId); this.authorizeHost(room,member); return member;}

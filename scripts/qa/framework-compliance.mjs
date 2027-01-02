@@ -29,16 +29,16 @@ for(const id of ids){
  assert.ok(!source.includes('socket.io-client'),id+': direct socket in game lobby');
  assert.equal(item.backendContract,'room-lifecycle-v5',id+': shared lifecycle contract required');
  assert.ok(!item.backendAdapter,id+': backend exemption is no longer allowed');
+ const binding=id==='abyss-relay'?read('apps/server/src/index.mjs'):backend;
+ assert.ok(backend.includes('extends PersistentSeatRooms')&&binding.includes('registerSeatSocket('),id+': shared persistent seat lifecycle and socket registration required');
  if(item.wireCompatibility){
-  assert.ok(['abyss-relay','salt-pepper-lime'].includes(id),id+': new legacy wire adapter not permitted');
-  assert.ok(backend.includes('extends RoomLifecycle')&&backend.includes('this.readiness(')&&backend.includes('this.publicLobby('),id+': compatibility wire must use common lifecycle');
-  const binding=id==='abyss-relay'?read('apps/server/src/index.mjs'):backend;
-  assert.ok(binding.includes('createRoomRequestBinder(socket'),id+': shared request binder required');
+  assert.equal(item.wireCompatibility,{'abyss-relay':'abyss-root-v1','salt-pepper-lime':'spl-v1'}[id],id+': new legacy wire adapter not permitted');
+  assert.ok(binding.includes('wire:{'),id+': compatibility mapping must be explicit');
  }else{
-  assert.ok(backend.includes('extends PersistentSeatRooms')&&backend.includes('registerSeatSocket'),id+': shared backend required');
+  assert.ok(!binding.includes('wire:{'),id+': new wire mappings not permitted');
  }
 }
 assert.ok(read('apps/server/src/room-lifecycle-core.mjs').includes('lobbyReadiness'),'Shared lifecycle must use core readiness policy');
 assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('extends RoomLifecycle'),'Persistent seats must inherit lifecycle');
 assert.ok(read('apps/server/src/room-seat-socket.mjs').includes('createRoomRequestBinder(socket'),'Seat sockets must use shared request binder');
-console.log('Framework compliance: '+ids.length+' online games; shared lifecycle, request binder, transport, registry and match-action policy; no legacy backend exemptions');
+console.log('Framework compliance: '+ids.length+' online games; shared PersistentSeatRooms, seat socket registration, transport, registry and match-action policy; no backend exemptions');
