@@ -140,3 +140,7 @@ The Last Moon Local owns the ephemeral `privateHandoff.ts` authorization gate, n
 ### V5.5.4 — Local recovery feedback
 
 `useLocalRecovery` tracks storage outcome only; do not put match state, private fields or engine error policy in the feedback hook. `LocalRecoveryNotice` uses existing RoomNotice and SharedLobby notice slot; in-game place within existing status/header regions. Missing/restored need no separate UI; invalid requires safe explanation before the existing new-match action, unavailable/write/clear failures remain non-blocking. Explicit reset uses ConfirmButton and game-owned clear. Do not write or clear on invalid read; do not put Local snapshots into Online ResumeRooms.
+
+### V5.5.5 — Capability closure
+
+[Final six-game matrix](../framework-v55-local-recovery-audit.md#v555--closure-and-new-game-contract-2027-01-03): only Abyss/SPL/Gemstone use active snapshot I/O and feedback; Rail/Mosaic statistics and Moon memory-only handoff stay separate. New games must explicitly choose Local recovery and retention in GDD; no automatic persistence for every localRoute. No broad archive or cross-tab/cloud synchronization. Game-owned validated commit and discard remain separate from safe warning presentation. Device QA is distinct from CI smoke.

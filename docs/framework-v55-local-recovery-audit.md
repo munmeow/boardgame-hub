@@ -50,3 +50,36 @@ Static review using Impeccable clarify and Vercel Web Design Guidelines (project
 ## V5.5.4 — Local recovery feedback and explicit discard (2027-01-03)
 
 Baseline `1124a19b`: Framework Compliance, The Last Moon Engine and Astral Dominion Demo completed successfully; Vercel commit status success. Only three supported snapshot consumers. `useLocalRecovery` maps existing read/write results into non-authoritative feedback; game controllers remain sole match-state and commit owners. `LocalRecoveryNotice` reuses `RoomNotice` with safe EN/VI copy, existing SharedLobby optional notice slot, Abyss header vicinity, SPL SharedStatus notice slot and Gemstone match navigation. Clean first entry and successful automatic restore remain silent (no extra resume button); invalid record stays untouched until a deliberate new match replaces it. Unavailable storage, failed save and failed discard explain that play may continue and reload may lose or restore older progress; subsequent successful write/clear removes feedback. Warnings never become game action errors or disable bot turns. Gemstone now explicitly clears the existing key on confirmed New Match/return-to-setup (the V5.5.2 null-effect guard had prevented that implicit clear). Abyss active back-to-lobby and SPL reset use existing ConfirmButton rather than immediate discard/native confirm; Gemstone retains its existing confirmation. Preserve completed snapshot retention until deliberate reset/next match. No additional storage, retry loop, route, engine, online behavior or archive. Locale follows each existing screen; Gemstone exposes EN/VI through its existing switch. Impeccable clarify and Vercel static review of invalid/missing/restored/error/disabled states and warning layout, no rendered QA; unit regressions for notice and failed clear added. Existing CI/CD unchanged.
+
+## V5.5.5 — Closure and new-game contract (2027-01-03)
+
+### Verified implementation baseline
+
+- `main` at `c71aabacc7dd42026788bc9e2011f24b042fec86` (V5.5.4). Compare against V5.4.6 `d73a6369c3c6565e5ef98f905f829fc8cab058e5`: four commits, web/frontend and documentation only; no server, game-engine package, registry, CI workflow, or scripts/qa changes.
+- [Framework Compliance run](https://github.com/munmeow/boardgame-hub/actions/runs/53331553144) success, including fast gate and isolated six-game browser smoke. Job 165163042989 logs report 30 frontend test files, 222/222 tests passed; Local snapshot 6, private handoff 4, recovery notice 4, existing Gemstone codec 3 (17/17 relevant cases). Browser smoke passed six online games at 390px and 1440px (12 checks); this is not Local recovery/device acceptance.
+- [Astral Dominion Demo](https://github.com/munmeow/boardgame-hub/actions/runs/53331553150) and [The Last Moon Engine](https://github.com/munmeow/boardgame-hub/actions/runs/53331553167) success.
+- [Vercel deployment](https://vercel.com/crescent24/boardgame-hub/FmYmBua3hnE78ZGEQieTbDbMWLDx): provider reports READY, target production, Git ref main, exact SHA above, alias `boardgame-hub-psi.vercel.app`, no alias error. Render backend unchanged by V5.5; current live Render SHA not verified. No manual deploy/restart.
+- V5.5.5 is a documentation-only closure commit. CI/deployment of that commit must be reported independently if observed; above evidence is for the runtime baseline, not a future commit.
+
+### Final static capability matrix (existing scope)
+
+| Local game | Active snapshot / scope | Retention / discard | Privacy & exclusions |
+| --- | --- | --- | --- |
+| Abyss Relay | Existing `bgh-abyss-relay-local-v1`, game-owned `localSave.ts` | Latest snapshot only; confirmed back-to-lobby / restart clears; committed dice persisted before motion | No reroll; transient log/animation not saved |
+| Salt, Pepper, Lime | Existing `bgh-salt-pepper-lime-v1`, game-owned `localSave.ts` | Latest snapshot only; confirmed reset clears | Human vs bots; pre-challenge presentation retained; hidden cards never in public inspector |
+| Gemstone Dynasty | Existing `bgh.gemstone.local-match.v1`, game-owned version-1 `localMatch.ts` | Latest snapshot may be finished; confirmed New Match clears, rematch replaces | Local-only read/write; existing validated return/guardian phases, sealed cards not public |
+| Rail and Ticket | None | Existing result statistics only | No new save slot, private tickets/hand unchanged |
+| Mosaic | None | Existing result statistics only | No new save slot, scoring and board unchanged |
+| The Last Moon | Explicit in-memory only | No stored match, role, action, ballot or ticket; leave/rematch in memory | Game-owned scoped private handoff, neutral concealment, same-seat acknowledgement; public discussion/narration unchanged |
+
+All three supported snapshot controllers now use `localSnapshot.ts`, `useLocalRecovery` and `LocalRecoveryNotice` (RoomNotice); game-owned codecs and current match state remain authoritative. Valid auto-restore and first entry are silent. Invalid/unavailable/read/write/clear statuses use existing setup or status UI, not a separate resume route. Existing `ResumeRooms` stays Online-only; Rail/Mosaic statistics owner is unchanged. No completed-match archive. Moon has an intentional privacy policy, not a missing feature.
+
+### Release boundary and remaining QA
+
+- No additional runtime correction needed in the reviewed source scope; no new code or UI skill execution in this documentation-only stage (prior changed frontend commits already received their scoped static review).
+- Existing saves are single-browser, trusted-device, latest snapshot; not cross-device sync, cross-tab concurrency protection, or an encrypted vault. Storage can be blocked, evicted, overwritten or tampered with; decoder validation does not create a security boundary. Last successfully committed snapshot may be older after a failed write. Preserve current finished retention until explicit discard/replacement. Do not expose payloads through notice, public logs or telemetry.
+- Moon UI concealment does not protect against developer tools, screen observers, screenshots or OS/browser lifecycle capture. Private state is deliberately not recoverable after a reload.
+- Manual QA DEFERRED until requested: Local reload at each supported phase incl. before animation, blocked/quota storage and explicit discard/reload, long bilingual warnings on small screens, multiple tabs and private handoff on real devices/BFCache. CI online smoke is not evidence for these paths. No automatic rollout of new recovery modes, no server changes.
+- V5.5 scoped implementation and documentation are closed; acceptance is not a blanket manual QA PASS. V5.6 next: audit the existing asset/preloader and performance owners before proposing changes. No parallel loader, unnecessary new assets or cache/persistence changes without evidence.
+
+The approved defaults and conditional QA are now included in the new-game playbook, workflow, shared contract, GDD and Test & Release templates. Scaffold already copies both templates to new-game packages; no scaffold logic change.

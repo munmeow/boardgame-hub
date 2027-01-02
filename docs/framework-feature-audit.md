@@ -123,3 +123,7 @@ Reviewed actual Local/Online result call sites and existing shared owners after 
 ### V5.5.1 Local recovery / private handoff
 
 See [six-game Local recovery inventory](framework-v55-local-recovery-audit.md). Existing active snapshot owners: Abyss Local controller, SPL Local controller and Gemstone localMatch codec. Do not confuse these with Rail/Mosaic's completed-result statistics or online ResumeRooms. Moon stays in-memory with neutral private handoffs. Safe I/O may be shared, but semantic validation, hidden-state policy, confirmed action ordering and retention remain game-owned. No new resume capability or match archive.
+
+### V5.5.5 Local recovery and privacy — closure
+
+See the [final capability matrix and exact CI evidence](framework-v55-local-recovery-audit.md#v555--closure-and-new-game-contract-2027-01-03). Three supported Local controllers now reuse safe I/O, storage outcome hook and RoomNotice feedback while retaining distinct codecs and commit boundaries. Moon is in-memory only with a scoped game-owned handoff; Rail/Mosaic statistics and online ResumeRooms are unrelated. No broader persistence, history or generic private inspector. Remaining manual device/reload QA is deferred; do not infer it from the online smoke. Next review: V5.6 assets/performance.

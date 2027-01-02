@@ -6,7 +6,7 @@ Scope lifecycle: Open / Closed / Maintenance; approval date:
 Chủ đề, đối tượng, số người, thời lượng, độ khó, asset rights.
 ## Scope
 Mode: Local / Online / Online-only; lý do và mode không thuộc scope. Engine headless test dù không có Local UI.
-AI (lobby bot, takeover, difficulty), spectator, replay, history, ranking/account: mặc định không thêm nếu chưa duyệt. Snapshot phục hồi riêng với history. Turn time mặc định Unlimited; timer bắt buộc theo luật ghi rõ ở State & Turn.
+AI (lobby bot, takeover, difficulty), spectator, replay, history, ranking/account: mặc định không thêm nếu chưa duyệt. Snapshot phục hồi riêng với history; không mặc định bật snapshot Local. Turn time mặc định Unlimited; timer bắt buộc theo luật ghi rõ ở State & Turn.
 ## Objective & Components
 Mục tiêu thắng; bảng ID, số lượng, dữ liệu, public/private.
 ## Setup
@@ -20,6 +20,10 @@ State fields, phase, decision type, transition, vòng tiếp theo; phase deadlin
 Công thức, thời điểm tính, trigger, lượt cuối, tie-break, deadlock, pass nếu có.
 ## Edge cases
 Cạn tài nguyên, đầy giới hạn, không còn nước đi, đồng thời, bỏ cuộc; mô tả kết quả mong đợi.
+## Local recovery & private handoff (N/A nếu không có Local)
+- Recovery: none / active snapshot approved; lý do, approval, key/schema/version, validation/invariant, retention (finished policy), commit trước presentation, explicit discard và handling invalid/unavailable/write/clear. Không dùng Online ResumeRooms hoặc history để phục hồi Local; không mở rộng persistence nếu chưa duyệt.
+- Privacy: public/seat-specific, trusted device, hidden information storage policy, neutral handoff, revoke/unmount on hide/background/transfer/exit, confirmed action same-seat only, UI privacy limits. Memory-only nếu GDD yêu cầu; không lưu secrets, public log/narration không tiết lộ pha bí mật.
+- Mapping shared APIs và ca QA theo `docs/framework-v55-local-recovery-audit.md` ở repository. Ghi N/A khi không hỗ trợ.
 ## Online policy
 Room size, visibility, host transfer, ready, reconnect grace, takeover/no takeover, TTL, timeout, forfeit, rematch, private view, chat policy nếu có. Snapshot restore, no-history/retention, server authority, independently configured Preview and Production.
 ## UX & Theme

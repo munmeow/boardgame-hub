@@ -1,8 +1,8 @@
 # 07 · Quy trình chuẩn xây dựng game mới — V5
-Cập nhật 2027-01-02. Đọc [playbook](../new-game-playbook.md) và [đặc tả components](06-shared-components.md).
+Cập nhật 2027-01-03. Đọc [playbook](../new-game-playbook.md) và [đặc tả components](06-shared-components.md).
 
 ## Mặc định
-Game nguyên bản hoặc có quyền sử dụng tài sản. EN/VI, Inter, How to Play ngoài bàn. Local/Online/AI theo scope duyệt; không tự thêm spectator, lịch sử trận, xếp hạng, tài khoản. Không giới hạn thời gian trừ cơ chế/setting đã duyệt. Không tự sửa luật hoặc giao diện game đã phát hành.
+Game nguyên bản hoặc có quyền sử dụng tài sản. EN/VI, Inter, How to Play ngoài bàn. Local/Online/AI theo scope duyệt; không tự thêm spectator, lịch sử trận, xếp hạng, tài khoản. Không giới hạn thời gian trừ cơ chế/setting đã duyệt. Không tự sửa luật hoặc giao diện game đã phát hành. Local recovery không mặc định bật: GDD chốt active snapshot, retention và privacy handoff riêng với Online reconnect và result statistics.
 
 | Giai đoạn | Đầu ra bắt buộc |
 |---|---|
@@ -46,6 +46,7 @@ Scaffold không ghi đè thư mục cũ, không publish route. Sinh src/index.ts
 | Lobby | Create/join public/private; ready/start, bot/full, invite, leave/host transfer |
 | Transport | Cold start, ACK mất, reconnect/resume, replaced/kicked, stale snapshot, double action, restart |
 | Match | Action/actor, phase, timer nếu có, riêng tư nhiều client, kết thúc/rematch |
+| Local recovery/handoff nếu duyệt | Reload phase, commit trước motion, legacy/invalid/blocked, clear, private seat handoff và stale callback; N/A cho mode không hỗ trợ |
 | UI | Desktop/mobile, keyboard, EN/VI, font, overflow, loading/empty/error; regression cả sáu game khi shared thay đổi |
 | Release | Build/lint/CI/framework compliance/browser cô lập; SHA, health, rollback |
 
@@ -55,6 +56,7 @@ Lệnh theo README và scripts/qa/framework-gate.sh. Chạy regression tổng h�
 - [ ] GDD, how-to-play song ngữ, progress, assets, integration manifest và test-release hoàn chỉnh.
 - [ ] Shared components/transport/lifecycle đúng, exception được duyệt; engine tách UI và server kiểm tra action.
 - [ ] Các mode được duyệt chơi được; không quảng bá mode chưa xong.
+- [ ] GDD ghi rõ Local recovery/retention và handoff policy (kể cả không hỗ trợ); dùng API V5.5 cho capability được duyệt, xem [tổng kết V5.5](../framework-v55-local-recovery-audit.md#v555--closure-and-new-game-contract-2027-01-03).
 - [ ] Với thay đổi frontend: ghi skill thực sự đọc, mapping shared component, final static Vercel review và findings còn lại.
 - [ ] QA có kết quả thực tế theo SHA; ghi ca chưa chạy/lỗi.
 - [ ] Preview cô lập trước game mới, Production sau duyệt; rollback bằng SHA cũ nếu cần, không reset dữ liệu tùy tiện.
