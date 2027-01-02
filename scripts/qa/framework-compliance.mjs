@@ -41,4 +41,17 @@ for(const id of ids){
 assert.ok(read('apps/server/src/room-lifecycle-core.mjs').includes('lobbyReadiness'),'Shared lifecycle must use core readiness policy');
 assert.ok(read('apps/server/src/room-lifecycle.mjs').includes('extends RoomLifecycle'),'Persistent seats must inherit lifecycle');
 assert.ok(read('apps/server/src/room-seat-socket.mjs').includes('createRoomRequestBinder(socket'),'Seat sockets must use shared request binder');
+// Existing compatibility imports must never turn into a second engine implementation.
+for(const [folder,pkg,modules] of [
+ ['deep-sea-adventure','abyss-relay',['bot/bot','bot/simulation','engine/actions','engine/movement','engine/oxygen','engine/round','engine/scoring','engine/setup','engine/state','engine/treasure','engine/turn','rules/constants','types/index']],
+ ['vietnam-rail','rail-and-ticket',['engine','bot','map','tickets']],
+ ['mosaic','mosaic',['engine','bot','scoring','timing']],
+]){
+ for(const module of modules){
+  const file='apps/web/src/app/games/'+folder+'/'+module+'.ts';
+  const target='@boardgame-hub/'+pkg+'/'+(module==='types/index'?'types':module);
+  const body=read(file).replace(/^\s*\/\/[^\n]*$/gm,'').trim();
+  assert.ok(body==='export * from "'+target+'";'||body==='export type * from "'+target+'";',file+': compatibility file must only re-export the canonical workspace module');
+ }
+}
 console.log('Framework compliance: '+ids.length+' online games; shared PersistentSeatRooms, seat socket registration, transport, registry and match-action policy; no backend exemptions');

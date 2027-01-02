@@ -329,3 +329,6 @@ Tham khảo [hồ sơ Phase 8.0](the-last-moon-test-release.md) khi game có vai
 
 ## Framework V5.2.1 — backend integration
 Tất cả sáu game Online dùng PersistentSeatRooms và registerSeatSocket. Game mới dùng canonical handler set; không tạo compatibility wire mapping. Hai mapping Abyss/SPL chỉ giữ giao thức cũ để tương thích với client đang chạy và snapshot hiện hữu; không suy ra đã đồng nhất payload hoặc quy trình lưu trữ. Xem [Framework V5](framework-v5.md) để theo dõi kế hoạch bỏ mapping sau khi nghiệm thu.
+
+## Bắt buộc trước mỗi đợt đồng bộ — feature ownership review
+Đối chiếu [bảng chủ sở hữu và phát hiện audit V5.2.2](framework-feature-audit.md). Không bắt đầu xây component/hook/API khi capability đã có owner. Ghi mapping reuse/extend/new, consumer, invariant và lý do cho ngoại lệ; nếu hai phiên bản cùng tồn tại, xác định canonical trước khi chuyển. Game-specific adapter, projection bí mật và xác thực server là phạm vi cần giữ, không được xóa chỉ để giảm số file. Giữ gate kiểm tra và cập nhật owner map cùng thay đổi.

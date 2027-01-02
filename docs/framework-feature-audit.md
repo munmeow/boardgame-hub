@@ -1,0 +1,56 @@
+# Framework V5.2.2 — Feature ownership and duplication audit
+Date: 2027-01-02 · Baseline: `3c57e1ee469b6c8349e15aded525771fe4bfd6c6`
+
+## Evidence and scope
+Read the source tree at the exact baseline, including 193 source/document/package files, six lobby and match integrations, core registry, workspace engine exports, room stores, connection/socket lifecycle, public directory, settings, audio and results. GitHub Actions: Framework Compliance, Astral Dominion Demo, The Last Moon Engine completed successfully. Vercel Production READY and Render live at the baseline SHA. This is static ownership/overlap review, not exhaustive UI, dynamic feature or gameplay QA. Do not claim that a successful import check proves no duplicate logic.
+ 
+## Single owner map — read before implementing or migrating a feature
+
+| Capability | Existing owner (extend here) | Consumers / allowed adapter responsibility |
+|---|---|---|
+| Game ID, routes, capacity, online protocol, session key, code length | packages/game-core/src/registry.ts | App.tsx renders game-specific screen/cover; do not create another registry |
+| Public room list/filter | room-lifecycle-policy.mjs → RoomLifecycle.publicLobby; server public-room-directory.mjs | RoomEntry (per-game list) and Hub PublicRoomDirectory (cross-game list) are distinct views of the same provider; do not add another room store |
+| Public join + saved room | online/publicRoomJoinIntent.ts, ResumeRooms.tsx, PlayerProfile.tsx | One-shot join intent, session key derived from registry; do not auto-create missing rooms |
+| Lobby layout and input | OnlineLobbyFrame, RoomEntry, WaitingRoom, InviteDialog | Game theme and game-specific setup extension only |
+| Ready / Start / Leave / Bots | game-core/lobbyPolicy.ts, LobbyActions.tsx; server RoomLifecycle.readiness | Server authoritative; extra checks (e.g. Moon deck) compose with readiness, not another readiness policy |
+| Connection and ACK / reconnect | useRoomConnection, roomConnection, roomProtocol, connectionEpoch | Thin hook per game allowed; protocol mappings for Abyss/SPL already exist here. No extra socket or resend path |
+| Server request handling | room-seat-socket.mjs, room-request-binder.mjs, request-limits.mjs | Canonical handlers or existing explicitly allowed wire maps; retain schema/security differences |
+| Membership, host, snapshot | room-lifecycle-core.mjs, room-lifecycle.mjs, room-lifecycle-policy.mjs, RoomSnapshots | Store owns game transitions, projection, expiry/clock policy; do not create new persistent table or second room map without approved reason |
+| Bot jobs | bots/worker-pool.mjs, bots/room-bot-jobs.mjs | Game decision/scheduling policy differs; stale guards, cancellation and cleanup must not fork casually |
+| Engine | packages/<game-id>/src or existing Gemstone engine.ts (compiled for server) | Only one authoritative rule implementation, no copy into frontend; GameEngine adapters normalize interface without changing rules |
+| Local/online dispatch | online/matchController.ts | Online server only, Local engine only; a dedicated screen with a single mode may directly dispatch one path |
+| Dialogs / feedback | CommonDialogs.tsx, useControlledDialog.ts, ConnectionStatus, roomErrorText | Game-specific copy, context and layout allowed |
+| Match settings, sound, motion | experience/preferences.ts, gameSound.ts, Sound listener, MatchExperience.tsx, experience/BoardMotion.tsx | Game-specific hand sort, bot pacing, narrator and ambience settings remain separate; no competing global volume/motion/sound stores |
+| Turn and activity | TurnNotice, TurnClock, MatchInfo, MatchActivityLog, useObservedMatchEvents, useConfirmedActivity | Game-specific confirmed events, phase clock, timing and board animation remain separate; no extra equivalent timer/log widget without explicit rationale |
+| Results / rematch | MatchResults.tsx, matchActionPolicy.ts, engine results | UI displays authoritative result; per-game breakdown and final recap allowed |
+| Match history | experience/history.ts (legacy Rail/Mosaic only where enabled) | Do not add archives to other games; active recovery snapshot is not a history record |
+| New-game integration | scaffold-game.mjs, framework-registration.mjs, framework-compliance.mjs, standards/06 and 07 | Register existing components and owners before implementation; no duplicate scaffold or gate |
+
+## Findings and actions
+
+| ID | Finding (source evidence) | Disposition |
+|---|---|---|
+| D01 | Abyss frontend retains 13 real engine/bot/types/rules source copies under games/deep-sea-adventure; corresponding package modules match after normalizing .js/index import suffixes. The actual sampled Local and Online components already import package exports. | FIXED CODE: replace old paths with pure compatibility re-exports (do not alter engine). Extend existing CI gate to reject a second implementation in 21 known Abyss/Rail/Mosaic compatibility files. QA pending on this commit. |
+| D02 | RailOnlineLobby and MosaicOnlineLobby nearly repeat view assembly, GemstoneLobby similar; PrivateRooms and OnlineSPL hand-build a lobby heading already provided by OnlineLobbyFrame. All six already use RoomEntry, WaitingRoom, LobbyReadyLeave, LobbyStartButton and lobbyPolicyFor. | P1: reuse existing frame and extract shared adapter/presenter only where repeated mapping is identical. Do not build replacement lobby; preserve SPL/Abyss saved-session warnings, game-specific labels and custom deck controls. |
+| D03 | Five timed online lobbies repeat [0,30,45,60,90,120]; codeLength and several invite paths also hardcoded although registry provides metadata; server has TURN_SECONDS. | P1: one shared metadata/turn option source, retain current policies and invite URLs. Avoid making Moon's phase clock a selectable turn timer. |
+| D04 | All six already use useRoomConnection; roomProtocol.ts already normalizes Abyss/SPL event names, payload and ordering. V5.2.1 also unified registerSeatSocket and PersistentSeatRooms; the two explicit wire maps still implement different handlers. | P1: migrate only remaining equivalent operations through existing canonical handlers, with wire translation; do not recreate transport, session, ACK, rate limits or add a second normalizer. Keep old wire until actual client/room compatibility evidence. |
+| D05 | Abyss OnlineGame renders both MatchInfo events and inline ActionLog from room.log. TurnDetails.TurnTimer and TurnClock both tick, but have distinct anchoring/formatting. | P1: choose one log surface with owner UX; consider extracting timer calculation, not merging phase clocks or animation holds. Preserve activity visibility. |
+| D06 | MoonWaiting computes a deck-aware start hint with lobbyPolicyFor, SeatStatus independently computes guest readiness and says host can start despite an invalid/unapplied deck. | P1: single deck-aware start hint; SeatStatus displays connectivity/takeover only and, if needed, a count derived from shared policy. Do not modify deck rules or server authorization. |
+| D07 | SPL Experience.tsx still serializes sound and motionSpeed in per-game hand settings; Local and Online consumers already override sound with shared preferences, Local also overrides motionSpeed. | P2: remove obsolete duplicate persisted fields only after checking migration; preserve hand sort and local bot delay. Don't add another sound/settings control. |
+| D08 | Rail/Mosaic/SPL/Gemstone publish per-seat projections and each has sweep/close timer cleanup wrappers, while worker/job pool is shared. Moon has private phase events and different store lifecycle; Abyss uses room broadcast of public state. | P2: consolidate mechanics through shared safe per-view publishing and teardown helpers only where equivalent; keep each authoritative private projection, TTL, grace period, timing, and scheduler policy. |
+| D09 | game-adapters/src exposes four GameEngine adapters; runtime server room implementations call engine functions directly, and adapter projections exist alongside room views. | P2: inventory contract consumers and preserve visibility differences; align equivalent projection/legal-action logic only after verifying output schema and privacy, not by replacing views wholesale. Gemstone/Moon use their own GameEngine contract. |
+| D10 | Older Phase 4/5 docs describe earlier partial migrations; V5.2.1 is the current baseline. | FIXED DOCS: label historical docs and link current contract; update current handbook/playbook cross-reference. |
+
+No duplicate implementation found in reviewed canonical public directory ownership, global connection controller or core readiness policy. Thin wrappers and defense-in-depth client parsing plus authoritative server validation are **not** duplicates to delete. Shared results/board controls already provide flexible primitives; game-specific recap, hidden information, phase timers and deck interaction are not generic replacements.
+
+## Mandatory pre-change review
+1. Identify existing owner and current call sites (both modes, client/server and tests).
+2. Classify as use existing / extend existing API / new capability. Document why before adding files. If two implementations are found, select canonical owner before migrating.
+3. Map expected state, inputs/outputs, event/revision, localization, accessibility, privacy and storage. Verify semantic equivalence, not just similar names/appearance.
+4. Use one authoritative mutation/clock/state path. UI preview is not server authority; client-side validation is not a replacement for server validation.
+5. Preserve legacy routes/session keys/snapshot schema unless migration explicitly approved; mark old wrapper deprecated, remove only after all consumers migrate. Never introduce a new legacy compatibility mapping.
+6. Record changed consumers and rollback. Run existing CI unchanged; manual/isolated regression according to owner request. Do not remove test or claim a feature compliant simply because file imports owner.
+7. Update owner map/standard if a genuine reusable capability is added. No standalone copies of existing primitive.
+
+## Follow-up order
+D01 first (mechanical re-exports and guard); D02–D04 next (lobby/metadata/wire without changing rules); D05–D06 after UX and state mapping review; D07–D09 only once per-game policies and compatibility are explicitly accounted for. Do not schedule an open-ended rewrite of games already delivered. QA remains separate from code implementation.

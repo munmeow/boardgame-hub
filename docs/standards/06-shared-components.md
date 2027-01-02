@@ -56,3 +56,6 @@ Hub/Lobby/Match/Results cùng font, semantics, dialog, EN/VI; theme riêng ở b
 
 ## V5.1 — Kiểm soát đăng ký
 CI đối chiếu registry với `packages/<id>/framework-integration.json` (game mới), route theo scope đã chốt, năm tài liệu tại docs/ và bảng provider public ở server. Mỗi provider có ID trong dấu nháy trên một dòng riêng. Không dùng ngoại lệ legacy cho game mới. Gate kiểm tra cấu trúc/khai báo, không chứng minh tính đúng của luật, quyền tài sản hay chất lượng UX.
+
+## Kiểm tra chống lặp tính năng
+Trước khi sửa/thêm capability, đọc [Feature ownership audit](../framework-feature-audit.md) và tra source export/call sites hiện tại. Mỗi capability có một chủ sở hữu canonical; ưu tiên reuse hoặc mở rộng API tương thích. Adapter game chỉ chuyển dữ liệu, theme, nội dung hoặc quy tắc đặc thù. Không tạo engine, state, transport, timer, storage hoặc UI tương đương thứ hai chỉ vì game khác đang có wrapper riêng. Phân biệt kiểm tra bảo vệ ở client/server và projection riêng với logic trùng lặp sai. CI kiểm tra re-export của các đường dẫn engine legacy đã biết; các overlap khác cần review nguồn và regression thực tế.
