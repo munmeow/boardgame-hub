@@ -361,3 +361,6 @@ Register a guide with `GameQuickStart` and reuse the same content from library a
 ### V5.3.3 follow-up — Gemstone Combined
 
 Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both local and online games. Five score-based games use combined mode; The Last Moon retains its private-phase UI. The shared activity-only mode remains an optional presentation for a future reviewed game, not another dialog or an active Gemstone path. `gemstonePublicPlayers` exposes public VP, total gems, purchased/reserved/noble counts, gemstone counts and permanent discounts; online reserved counts come from `sealedCount` rather than the redacted `sealed` array. Never render reserved card identities or faces. Existing collection inspection, inventory, log, engine and board layout remain unchanged.
+
+## AI Agent UI/UX workflow
+Trong giai đoạn 4, 6 và review giai đoạn 7, áp dụng [AGENTS.md](../AGENTS.md): thiết kế bằng UI/UX Pro Max, audit bằng Impeccable, motion bằng Emil Kowalski khi phù hợp, review frontend bằng Vercel Web Design Guidelines. Ghi skill thực sự đã nạp và trạng thái QA; không thay thế shared components hoặc tự chạy QA ngoài phạm vi.
