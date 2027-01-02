@@ -29,3 +29,4 @@
 .bgh-common-dialog header .bgh-dialog-close{flex:0 0 44px}
 .bgh-common-dialog p,.bgh-dialog-actions button{overflow-wrap:anywhere}
 .bgh-invite-link,.bgh-invite-link input{min-width:0;max-width:100%}
+.bgh-local-recovery-notice{min-width:0;max-width:100%;overflow-wrap:anywhere}

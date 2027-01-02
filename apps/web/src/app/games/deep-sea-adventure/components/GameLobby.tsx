@@ -1,6 +1,6 @@
 import {readNickname} from "../../../PlayerProfile";
 
-import { useState } from "react";
+import { useState,type ReactNode } from "react";
 import type { BotDifficulty } from "@boardgame-hub/abyss-relay/bot/bot";
 import { PLAYER_COLORS } from "../constants/ui";
 import "../styles/bot.css";
@@ -14,10 +14,11 @@ export interface LobbyPlayer {
 
 interface GameLobbyProps {
   onStart: (players: LobbyPlayer[]) => void;
+  notice?:ReactNode;
 }
 
 export default function GameLobby({
-  onStart,
+  onStart,notice,
 }: GameLobbyProps) {
   const [players, setPlayers] = useState<LobbyPlayer[]>([
     {
@@ -99,5 +100,5 @@ export default function GameLobby({
     );
   };
 
-  return <SharedLobby theme="abyss" title="Abyss Relay" subtitle="Prepare your diving crew" heading="Your Crew" max={6} seats={players.map((p,i)=>({name:p.name,isBot:p.isBot,difficulty:p.difficulty,color:PLAYER_COLORS[i],onName:name=>updatePlayer(i,{name}),onType:isBot=>updatePlayer(i,{isBot}),onDifficulty:difficulty=>updatePlayer(i,{difficulty}),onRemove:players.length>2?()=>removePlayer(i):undefined}))} descriptions={{easy:"Safe and predictable play.",normal:"More adventurous and willing to take risks.",hard:"Smart decisions and efficient treasure hunting.",expert:"You can't win. But you can try."}} addLabel="+ Add Player" onAdd={addPlayer} startLabel="▶ Start Adventure" onStart={handleStart} valid={valid}/>;
+  return <SharedLobby theme="abyss" title="Abyss Relay" subtitle="Prepare your diving crew" heading="Your Crew" max={6} seats={players.map((p,i)=>({name:p.name,isBot:p.isBot,difficulty:p.difficulty,color:PLAYER_COLORS[i],onName:name=>updatePlayer(i,{name}),onType:isBot=>updatePlayer(i,{isBot}),onDifficulty:difficulty=>updatePlayer(i,{difficulty}),onRemove:players.length>2?()=>removePlayer(i):undefined}))} descriptions={{easy:"Safe and predictable play.",normal:"More adventurous and willing to take risks.",hard:"Smart decisions and efficient treasure hunting.",expert:"You can't win. But you can try."}} addLabel="+ Add Player" onAdd={addPlayer} startLabel="▶ Start Adventure" onStart={handleStart} valid={valid} notice={notice}/>;
 }

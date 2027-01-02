@@ -47,6 +47,6 @@ export function inspectLocalMatch(storage?:Pick<Storage,"getItem">){
 export function readLocalMatch(storage?:Pick<Storage,"getItem">):State|null{
  return snapshotValue(inspectLocalMatch(storage));
 }
-export function writeLocalMatch(state:State|null,storage?:Pick<Storage,"setItem"|"removeItem">):void{
- writeLocalSnapshot(LOCAL_MATCH_KEY,state?{version:1,state}:null,storage);
+export function writeLocalMatch(state:State|null,storage?:Pick<Storage,"setItem"|"removeItem">):boolean{
+ return writeLocalSnapshot(LOCAL_MATCH_KEY,state?{version:1,state}:null,storage);
 }

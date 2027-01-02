@@ -2,7 +2,10 @@ import {MatchInfo,TurnNotice,appendMatchEvent,type PublicMatchEvent} from "../..
 import {abyssPublicPlayers} from "./abyssMatchInfo";
 import {describeActionEntry} from "../../../online/TurnDetails";
 import {presentationDuration} from "../../../experience/preferences";
-import {readLocalSave,writeLocalSave} from "../localSave";
+import {inspectLocalSave,writeLocalSave} from "../localSave";
+import {useLocalRecovery} from "../../../experience/useLocalRecovery";
+import {LocalRecoveryNotice} from "../../../ui/LocalRecoveryNotice";
+import {ConfirmButton} from "../../../ui/CommonDialogs";
 
 import {
   useState,
@@ -75,7 +78,7 @@ interface DiceDisplay {
 }
 
 export default function DeepSeaAdventure() {
-  const [restored] = useState(readLocalSave);
+  const {restored,issue:recoveryIssue,save:saveSnapshot}=useLocalRecovery(inspectLocalSave,writeLocalSave);
   const [state, setState] =
     useState<GameState | null>(restored?.state ?? null);
 
@@ -108,8 +111,8 @@ export default function DeepSeaAdventure() {
     useState<Record<string, number>>(restored?.previousTreasureCounts ?? {});
 
   useEffect(() => {
-    if(state)writeLocalSave({ state, botLevels, previousTreasureCounts });
-  }, [state, botLevels, previousTreasureCounts]);
+    if(state)saveSnapshot({ state, botLevels, previousTreasureCounts });
+  }, [state, botLevels, previousTreasureCounts,saveSnapshot]);
 
   const {
     animation,
@@ -177,7 +180,7 @@ export default function DeepSeaAdventure() {
           const nextState =
             applyAction(state, action);
 
-          writeLocalSave({ state: nextState, botLevels, previousTreasureCounts });
+          saveSnapshot({ state: nextState, botLevels, previousTreasureCounts });
           setAnimationPhase("turning");
 
           setDiceDisplay(null);
@@ -239,7 +242,7 @@ export default function DeepSeaAdventure() {
           setDiceDisplay(null);
 
           // Persist the committed roll before animation so reload cannot reroll.
-          writeLocalSave({ state: nextState, botLevels, previousTreasureCounts });
+          saveSnapshot({ state: nextState, botLevels, previousTreasureCounts });
           setAnimationPhase("rolling");
 
           const rawDuration = requestedDuration === undefined || !Number.isFinite(requestedDuration)
@@ -356,6 +359,7 @@ if (
       state,
       botLevels,
       previousTreasureCounts,
+      saveSnapshot,
       wait,
       animateTurnBack,
       animateMovement,
@@ -423,7 +427,7 @@ if (
 
     setDiceDisplay(null);
 
-    writeLocalSave(null);
+    saveSnapshot(null);
     setMatchEvents([]);setState(null);
 
     setBotLevels({});
@@ -482,7 +486,7 @@ if (
   if (!state) {
     return (
       <main className="dsa-game">
-        <GameLobby onStart={handleStart} />
+        <GameLobby onStart={handleStart} notice={<LocalRecoveryNotice issue={recoveryIssue}/>}/>
 
         {error && (
           <p className="dsa-error">
@@ -515,8 +519,9 @@ if (
           </p>
         </div>
 
-        <div className="bgh-inline-match-tools"><MatchInfo players={abyssPublicPlayers(state)} events={matchEvents}/><button onClick={handleRestart}>Back to lobby</button></div>
+        <div className="bgh-inline-match-tools"><MatchInfo players={abyssPublicPlayers(state)} events={matchEvents}/><ConfirmButton title="End this local match?" description="Current match progress will be discarded." confirmLabel="Back to lobby" onConfirm={handleRestart}>Back to lobby</ConfirmButton></div>
       </header>
+      <LocalRecoveryNotice issue={recoveryIssue}/>
       <TurnNotice turnKey={state.phase==="playing"?state.round+":"+state.currentPlayerIndex:null} eligible={!isBotTurn} name={currentPlayer?.name}/>
       <div className="dsa-game-layout">
         {/* LEFT: GAME BOARD */}

@@ -7,14 +7,15 @@ export const LOBBY_LEVELS:LobbyLevel[]=["easy","normal","hard","expert"];
 const colors:Record<LobbyLevel,string>={easy:"#22c55e",normal:"#38bdf8",hard:"#f59e0b",expert:"#ef4444"};
 const label=(l:LobbyLevel,language:"en"|"vi")=>language==="vi"?({easy:"Dễ",normal:"Thường",hard:"Khó",expert:"Chuyên gia"} as const)[l]:l[0].toUpperCase()+l.slice(1);
 export type LobbySeat={name:string;isBot:boolean;difficulty?:LobbyLevel;color?:string;placeholder?:string;onName:(v:string)=>void;onType?:(bot:boolean)=>void;onDifficulty?:(l:LobbyLevel)=>void;onRemove?:()=>void;removeDisabled?:boolean};
-type Props={theme:LobbyTheme;title:string;subtitle:string;heading:string;max:number;seats:LobbySeat[];descriptions:Record<LobbyLevel,string>;addLabel:string;onAdd:()=>void;startLabel:string;onStart:()=>void;valid?:boolean;extras?:ReactNode;footer?:string;language?:"en"|"vi";headerActions?:ReactNode};
-export function SharedLobby({theme,title,subtitle,heading,max,seats,descriptions,addLabel,onAdd,startLabel,onStart,valid=true,extras,footer,language="en",headerActions}:Props){
+type Props={theme:LobbyTheme;title:string;subtitle:string;heading:string;max:number;seats:LobbySeat[];descriptions:Record<LobbyLevel,string>;addLabel:string;onAdd:()=>void;startLabel:string;onStart:()=>void;valid?:boolean;extras?:ReactNode;notice?:ReactNode;footer?:string;language?:"en"|"vi";headerActions?:ReactNode};
+export function SharedLobby({theme,title,subtitle,heading,max,seats,descriptions,addLabel,onAdd,startLabel,onStart,valid=true,extras,notice,footer,language="en",headerActions}:Props){
  const vi=language==="vi";
  return <section className="shared-lobby" data-theme={theme} lang={language}>
  <div className="sl-lobby-navigation"><a className="sl-back" href="#/">← {vi?"Thư viện game":"Game library"}</a>{headerActions&&<div className="sl-header-actions">{headerActions}</div>}</div>
  <header className="sl-lobby-header"><h1>{title}</h1><p>{subtitle}</p></header>
  <div className="sl-lobby-content"><section className="sl-lobby-setup">
  <div className="sl-lobby-section-heading"><h2>{heading}</h2><span className="sl-player-count">{seats.length}/{max} {vi?"người chơi":"Players"}</span></div>
+ {notice}
  <div className="sl-lobby-player-list">{seats.map((s,i)=>{const l=s.difficulty??"normal";return <article key={i} className="sl-lobby-player-card" style={{"--player-color":s.color??(s.isBot?colors[l]:"#fb7185"),"--bot-color":colors[l]} as CSSProperties}>
  <div className="sl-lobby-player-top"><div className="sl-lobby-avatar">{s.isBot?"AI":i+1}</div><input className="sl-player-name" aria-label={vi?`Tên người chơi ${i+1}`:`Player ${i+1} name`} maxLength={24} value={s.name} placeholder={s.placeholder??(vi?"Tên người chơi":"Player name")} onChange={e=>s.onName(e.target.value)}/>
  {s.onType?<select className="sl-player-type" aria-label={vi?`Loại người chơi ${i+1}`:`Player ${i+1} type`} value={s.isBot?"bot":"human"} onChange={e=>s.onType?.(e.target.value==="bot")}><option value="human">{vi?"Người":"Human"}</option><option value="bot">Bot</option></select>:<span className="sl-role">{s.isBot?"Bot":vi?"Người":"Human"}</span>}

@@ -920,3 +920,4 @@
 @keyframes adResultEnter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-width:760px){.ad-shell .ad-result-dialog{padding:12px}.ad-shell .ad-result-dialog .bgh-result-heading h2{font-size:var(--bgh-text-20)}.ad-shell .ad-result-dialog .bgh-match-standings th,.ad-shell .ad-result-dialog .bgh-match-standings td{padding:8px 5px}}
 @media(prefers-reduced-motion:reduce){.ad-shell .ad-result-dialog{animation:none}}
+.ad-match-nav>.bgh-local-recovery-notice{flex:0 0 100%;min-width:0;box-sizing:border-box}

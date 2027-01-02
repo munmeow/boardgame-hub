@@ -136,3 +136,7 @@ Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both 
 ### V5.5.3 — Existing private handoff
 
 The Last Moon Local owns the ephemeral `privateHandoff.ts` authorization gate, not the shared online reconnect UI. Revoke an opened seat on hide/background/transfer/exit; require explicit opening with a new scoped ticket; retain committed same-seat acknowledgement, hide later phases and unmount private DOM. No storage, public MatchInfo or telemetry for hidden information. Do not add a generic handoff owner to other games without a supported privacy policy.
+
+### V5.5.4 — Local recovery feedback
+
+`useLocalRecovery` tracks storage outcome only; do not put match state, private fields or engine error policy in the feedback hook. `LocalRecoveryNotice` uses existing RoomNotice and SharedLobby notice slot; in-game place within existing status/header regions. Missing/restored need no separate UI; invalid requires safe explanation before the existing new-match action, unavailable/write/clear failures remain non-blocking. Explicit reset uses ConfirmButton and game-owned clear. Do not write or clear on invalid read; do not put Local snapshots into Online ResumeRooms.
