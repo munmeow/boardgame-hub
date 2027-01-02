@@ -103,3 +103,8 @@ Mọi game dùng `/<protocol>`, `<protocol>:<event>`, `code` cho yêu cầu có 
 ### V5.3.3 follow-up — Gemstone Combined
 
 Per project owner decision, Gemstone now uses `MatchInfo` combined mode in both local and online games. Five score-based games use combined mode; The Last Moon retains its private-phase UI. The shared activity-only mode remains an optional presentation for a future reviewed game, not another dialog or an active Gemstone path. `gemstonePublicPlayers` exposes public VP, total gems, purchased/reserved/noble counts, gemstone counts and permanent discounts; online reserved counts come from `sealedCount` rather than the redacted `sealed` array. Never render reserved card identities or faces. Existing collection inspection, inventory, log, engine and board layout remain unchanged.
+
+
+### Waiting-room metadata and editor
+
+`WaitingRoom` owns the compact room identity (visibility, name/code, turn limit), invite and host-only Edit room control. The optional metadata form is closed by default and full-width when opened. It uses its own grid rather than `bgh-room-actions`; on narrow containers fields and actions reflow. Cancel discards the draft; Save stays disabled until changes exist and the editor closes on authoritative metadata updates, not merely a submission. Guest lobbies never mount the editor. Reuse existing room settings action and theme tokens; game themes must not override the layout.
