@@ -23,3 +23,6 @@ Framework V5, npm workspaces, React/TypeScript/Vite, Node/Express/Socket.IO, SQL
 - Shared client: use `RoomEntry`, `WaitingRoom`, `LobbyReadyLeave`, `LobbyStartButton`, `useRoomConnection`, `ConnectionStatus`, `CommonDialog`, and semantic CSS in `ui/design-tokens.css`. Preserve game-specific visual themes through local overrides.
 - Shared server: new games MUST use `PersistentSeatRooms` and `registerSeatSocket`. `room-lifecycle-policy.mjs` centralizes member lookup, host authorization, public lobby filtering and connected host candidates. Abyss/SPL now inherit RoomLifecycle and use the common request binder; their existing wire, persisted formats and reconnect/host transfer timing remain unchanged. Do not create new legacy adapters.
 - Scaffold generates `packages/<game-id>/FRAMEWORK-INTEGRATION.md` as an opt-in checklist; it does not publish a game. Every online game must pass `scripts/qa/framework-compliance.mjs`; update the manifest and document any approved exception.
+
+## AI Agent UI/UX
+Áp dụng [AGENTS.md](../../AGENTS.md) cho mọi thay đổi UI: phân vai UI/UX Pro Max, Impeccable, Emil Kowalski và Vercel Web Design Guidelines; chuẩn dự án ưu tiên hơn skill bên ngoài.
