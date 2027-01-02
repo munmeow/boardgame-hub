@@ -17,20 +17,19 @@ function fixture(){
 }
 test('compatibility registration retains exact root events, ACK validation, replacement and disconnect',()=>{
  const {ns,connect}=fixture();
- const room={code:'ABC123'};
+ const room={code:'ABC123',members:[]};
  const store={get:code=>{assert.equal(code,room.code);return room;},member:(r,id)=>({id})};
  const detached=[];
- registerSeatSocket(ns,'abyss',store,{wire:{
+ registerSeatSocket(ns,'abyss',store,{publish:()=>{},wire:{
   binderOptions:{validate:(event,data)=>event==='room:resume'&&typeof data.code==='string'},
-  eventName:event=>event,
-  configure:({socket,handle,current,replace})=>{
-   handle('room:resume',data=>{
-    const [r,m]=current(data.code);
-    replace(data.previous,'room:replaced',{payload:{code:r.code}});
-    return {memberId:m.id,room:r};
-   });
-   return ()=>detached.push(socket.id);
-  }
+  eventName:event=>'room:'+event,
+  adapt:({socket,replace})=>({
+   ensureFree:()=>{},beforeEnter:()=>{},attached:()=>undefined,
+   resume:(_r,data)=>({m:{id:socket.id},previous:data.previous}),
+   entryReply:(r,m)=>({memberId:m.id,room:r}),
+   replacePrevious:(previous,r)=>replace(previous,'room:replaced',{payload:{code:r.code}}),
+   disconnect:()=>detached.push(socket.id),
+  })
  }});
  const old=connect('old'),next=connect('next');
  assert.ok(next.handlers.has('room:resume'));
@@ -42,13 +41,35 @@ test('compatibility registration retains exact root events, ACK validation, repl
  assert.deepEqual(detached,['next']);
 });
 test('compatibility registration preserves SPL namespace prefix and namespace-only replacement',()=>{
- const {ns,connect}=fixture();
- registerSeatSocket(ns,'spl',{}, {wire:{binderOptions:{},configure:({handle,replace})=>{
-  handle('resume',d=>{replace(d.previous,'spl:replaced',{disconnect:false});return {};});
- }}});
+ const {ns,connect}=fixture(),room={code:'ABC123',members:[]};
+ registerSeatSocket(ns,'spl',{get:()=>room},{publish:()=>{},wire:{
+  binderOptions:{},adapt:({replace})=>({
+   ensureFree:()=>{},beforeEnter:()=>{},attached:()=>undefined,
+   resume:(_r,d)=>({m:{},previous:d.previous}),entryReply:()=>({}),
+   replacePrevious:previous=>replace(previous,'spl:replaced',{disconnect:false}),
+  })
+ }});
  const old=connect('old'),next=connect('next');
  assert.deepEqual(next.request('spl:resume',{previous:'old'}),{ok:true});
  assert.deepEqual(old.events,[['spl:replaced'],['disconnect',false]]);
+});
+test('legacy aliases share authorization, one mutation, one publish and legacy ACK',()=>{
+ const {ns,connect}=fixture(),room={code:'ABC123',members:[],revision:1};let mutations=0,broadcasts=0;
+ const store={get:code=>{assert.equal(code,room.code);return room;},member:(_r,id)=>{if(id!=='allowed')throw Error('Not a room member');return {id};},view:(_r,m)=>({self:m.id})};
+ registerSeatSocket(ns,'spl',store,{publish:()=>broadcasts++,wire:{
+  binderOptions:{},eventName:event=>'spl:'+(event==='action'?'act':event),
+  adapt:()=>({currentCode:()=>room.code,alwaysSnapshot:true,alwaysPublish:true,
+   actions:{action:()=>{mutations++;room.revision++;}},
+   mutationReply:()=>({}),
+  })
+ }});
+ const denied=connect('denied'),allowed=connect('allowed');
+ assert.equal(allowed.handlers.has('spl:action'),false);
+ assert.deepEqual(denied.request('spl:act',{}),{ok:false,error:'Not a room member'});
+ assert.deepEqual(allowed.request('spl:act',{}),{ok:true});
+ assert.equal(mutations,1);assert.equal(broadcasts,1);
+ assert.deepEqual(allowed.request('spl:sync',{revision:room.revision}),{ok:true,room:{self:'allowed'}});
+ assert.equal(broadcasts,1);
 });
 
 test('shared publish sends only recipient-specific views to connected sockets',()=>{

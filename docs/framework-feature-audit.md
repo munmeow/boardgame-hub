@@ -66,3 +66,7 @@ Baseline `9d36c3fe` passed all three GitHub Actions workflows. This increment im
 - D09 remains review-only: differing adapter/view formats must be compared before consolidation. Do not alter hidden information or scoring just to reduce LOC.
 
 Added regression cases for lobby routes/countdown, private projection delivery and extra-action authorization/idempotent publication. New CI and production status pending; no manual tests run. No new storage keys, gameplay modes or DB schema introduced.
+
+
+## V5.2.4 implementation (2027-01-02)
+D04: Abyss/SPL operation maps now extend one canonical socket handler pipeline rather than register parallel handler sets. D08 partial: common entry and mutation publication; per-game transaction, public/private projection, timer and bot policy remain distinct. `wire.adapt` may translate old event names, ACKs or store signatures but must not add a second socket listener. Existing compatibility flags are not retired until client protocol migration and regressions. Regression cases cover old aliases, ACK, authorization and one mutation/publication. No gameplay changes. Manual QA not run.

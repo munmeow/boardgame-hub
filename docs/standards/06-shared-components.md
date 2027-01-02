@@ -66,3 +66,7 @@ Trước khi sửa/thêm capability, đọc [Feature ownership audit](../framewo
 - TurnClock/useCountdownSeconds: đồng hồ lượt theo deadline với format riêng; pha bắt buộc và animation hold vẫn do game quyết định. MatchInfo hoặc MatchActivityLog là owner cho nhật ký công khai, không thêm widget đọc cùng tập sự kiện.
 - gameSound (playGameSound/unlockGameAudio) là owner cue âm thanh; không import Experience.tsx của game khác. Preferences chung quản lý âm lượng, bật/tắt, motion; thiết lập riêng chỉ cho khả năng đặc thù.
 - publishSeatViews: chỉ emit viewFor của ghế tới socket tương ứng; không dùng broadcast cho hidden state. registerSeatSocket extraActions: tác vụ ngoài canonical handler (chat/deck setup) phải dùng cùng ACK/member lookup/rate-limit, giữ game-specific validation. Không mở listener song song.
+
+
+### V5.2.4 — socket operation ownership
+`registerSeatSocket` sở hữu duy nhất entry, resume, sync, authorization, mutation, publish, leave và đăng ký disconnect. Chỉ Abyss/SPL được giữ `wire.adapt` đã khai báo để chuyển event/ACK, chữ ký store, transaction, projection và thông báo đặc thù; không đăng ký tập handler hoặc connection listener thứ hai. Game mới dùng canonical handler và `extraActions` khi cần. Không xóa compatibility flag trước khi client protocol và kiểm thử tương thích hoàn tất.

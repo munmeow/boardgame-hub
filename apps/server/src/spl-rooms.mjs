@@ -103,25 +103,34 @@ export function registerSpl(io,path){
   },Math.max(minDelay,store.autoAt(r,m)-store.now()));
   jobs.set(r.code,timer);
  }
- registerSeatSocket(ns,'spl',store,{wire:{
+ registerSeatSocket(ns,'spl',store,{publish,wire:{
   binderOptions:{limits,socketLimit:50,validate:validRequest,formatError:(error,event)=>{const message=publicError(error);if(message==='Request failed')console.error('SPL request failed',event,error?.name);return message;}},
-  configure:({socket,handle,current:lookup,replace})=>{let code=null;const current=()=>lookup(code);const enter=(r,m)=>{const host=r.host;store.transfer(r);if(host!==r.host)store.touch(r);code=r.code;publish(r);return {room:store.view(r,m),id:m.id,token:m.token};};const fresh=()=>{if(code)throw Error('Already in room');};
- handle('list',()=>({rooms:store.listPublic()}));
- handle('create',d=>{fresh();const {r,m}=store.create(d.name,socket.id,d.visibility??'private',d.turnSeconds);return enter(r,m)});
- handle('join',d=>{fresh();const r=store.get(d.code);return enter(r,store.add(r,d.name,socket.id))});
- handle('resume',d=>{const r=store.get(d.code);const attached=r.members.find(m=>!m.bot&&!m.left&&m.token===d.token&&m.socket===socket.id);if(attached&&code===r.code)return {room:store.view(r,attached),id:attached.id,token:attached.token};fresh();const previous=r.members.find(x=>!x.bot&&x.token===d.token)?.socket;const m=store.resume(r,d.token,socket.id);replace(previous,'spl:replaced',{disconnect:false});return enter(r,m)});
- handle('sync',()=>{const [r,m]=current();return {room:store.view(r,m)}});
- handle('settings',d=>{const [r,m]=current();store.settings(r,m,d);publish(r);return {room:store.view(r,m)};});
- handle('ready',d=>{const [r,m]=current();if(r.state)throw Error('Match started');m.ready=d.ready===true;store.touch(r);publish(r);return {}});
- handle('bot',d=>{const [r,m]=current();store.bot(r,m,d.level);publish(r);return {}});
- handle('remove',d=>{const [r,m]=current();const target=store.remove(r,m,d.id);if(target.socket){const old=ns.sockets.get(target.socket);if(old){old.emit('spl:kicked');old.disconnect();}}publish(r);return {}});
- handle('rematch',()=>{const [r,m]=current();store.rematch(r,m);publish(r);return {}});
- handle('start',()=>{const [r,m]=current();store.start(r,m);publish(r);return {}});
- handle('challenge:begin',d=>{const [r,m]=current();if(d.matchId!==r.matchId)throw Error('Old match');store.begin(r,m,d.version);publish(r);return {}});
- handle('act',d=>{const [r,m]=current();if(d.matchId!==r.matchId||(r.deadline>0&&Date.now()>=r.deadline))throw Error('Turn expired or old match');store.act(r,m.id,d.version,d.action);publish(r);return {}});
- handle('leave',()=>{const [r,m]=current();store.disconnect(r,m,true);code=null;publish(r);return {}});
- return ()=>{if(!code)return;const r=store.rooms.get(code);const m=r?.members.find(x=>x.socket===socket.id);if(m){store.disconnect(r,m);publish(r);}};
- }}});
+  eventName:event=>'spl:'+(event==='action'?'act':event),
+  adapt:({socket,replace})=>{
+   let code=null;
+   return {
+    currentCode:()=>code,
+    ensureFree:()=>{if(code)throw Error('Already in room');},
+    beforeEnter:(r)=>{const host=r.host;store.transfer(r);if(host!==r.host)store.touch(r);code=r.code;},
+    create:d=>store.create(d.name,socket.id,d.visibility??'private',d.turnSeconds),
+    join:d=>{const r=store.get(d.code);return {r,m:store.add(r,d.name,socket.id)};},
+    attached:(r,d)=>code===r.code?r.members.find(m=>!m.bot&&!m.left&&m.token===d.token&&m.socket===socket.id):undefined,
+    resume:(r,d)=>{const previous=r.members.find(x=>!x.bot&&x.token===d.token)?.socket;return {m:store.resume(r,d.token,socket.id),previous};},
+    replacePrevious:previous=>replace(previous,'spl:replaced',{disconnect:false}),
+    alwaysSnapshot:true,alwaysPublish:true,skipPublishOnError:true,
+    actions:{
+     ready:(r,m,d)=>{if(r.state)throw Error('Match started');m.ready=d.ready===true;store.touch(r);},
+     bot:(r,m,d)=>store.bot(r,m,d.level),
+     'challenge:begin':(r,m,d)=>{if(d.matchId!==r.matchId)throw Error('Old match');store.begin(r,m,d.version);},
+     action:(r,m,d)=>{if(d.matchId!==r.matchId||(r.deadline>0&&Date.now()>=r.deadline))throw Error('Turn expired or old match');store.act(r,m.id,d.version,d.action);},
+    },
+    beforePublish:(event,r,m,target)=>{if(event==='remove'&&target?.socket)replace(target.socket,'spl:kicked',{disconnect:false});},
+    mutationReply:(event,r,m)=>event==='settings'?{room:store.view(r,m)}:{},
+    leave:(r,m)=>{store.disconnect(r,m,true);code=null;},
+    disconnect:()=>{if(!code)return;const r=store.rooms.get(code);const m=r?.members.find(x=>x.socket===socket.id);if(m){store.disconnect(r,m);publish(r);}},
+   };
+  },
+ }});
  const sweep=setInterval(()=>{limits.sweep();for(const [code,r] of store.rooms)if(r.emptySince!==null&&store.now()-r.emptySince>=(r.state?7*86400000:3600000)){
   clearTimeout(jobs.get(code));jobs.delete(code);botJobs.cancel(code);store.delete(code);
  }},10000);sweep.unref();

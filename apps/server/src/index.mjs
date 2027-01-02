@@ -124,53 +124,56 @@ const publish = room => {
   scheduleTurnClock(room);
   schedule(room);
 };
-registerSeatSocket(io.sockets,'abyss',rooms,{wire:{
-  // Root namespace uses room:* and game:* events; retain the published wire and ACK format.
-  eventName:event=>event,
+registerSeatSocket(io.sockets,'abyss',rooms,{publish,wire:{
+  // Translate existing event names and ACK envelopes only; common seat pipeline owns registration.
+  eventName:event=>event==='action'?'game:action':event==='bot'?'room:bot:add':event==='remove'?'room:bot:remove':'room:'+event,
   binderOptions:{},
-  configure:({socket,handle,replace})=>{
-  const save = (d, operation) => rooms.persist(d.code, operation);
-  const enter=({room,member})=>{socket.join(room.code);publish(room);return {memberId:member.id,token:member.token,room:rooms.view(room)};};
-  handle('room:create',d=>enter(rooms.persist(null, () => rooms.create(socket.id,d.name,d.visibility,d.turnSeconds))));
-  handle('room:list', () => ({ rooms: rooms.publicRooms() }));
-  handle('room:join',d=>enter(save(d, () => rooms.join(socket.id,d.code,d.name))));
-  handle('room:resume',d=>{
-    const resumed=save(d, () => rooms.resume(socket.id,d.code,d.token));
-    replace(resumed.previousSocketId,'room:replaced',{payload:{code:resumed.room.code},before:old=>old.leave(resumed.room.code)});
-    return enter(resumed);
-  });
-  handle('room:settings',d=>{const room=save(d,()=>rooms.settings(socket.id,d.code,d));publish(room);return {room:rooms.view(room)};});
-  handle('room:ready',d=>{const room=save(d, () => rooms.ready(socket.id,d.code,d.ready));publish(room);return {room:rooms.view(room)};});
-  handle('room:bot:add',d=>{const room=save(d, () => rooms.addBot(socket.id,d.code,d.difficulty));publish(room);return {room:rooms.view(room)};});
-  handle('room:bot:remove',d=>{const room=save(d, () => rooms.removeBot(socket.id,d.code,d.id));publish(room);return {room:rooms.view(room)};});
-  handle('room:sync',d=>{const room=rooms.get(d.code);rooms.member(room,socket.id);return {room:rooms.view(room)};});
-  handle('room:kick',d=>{
-    const {room,target}=save(d, () => rooms.kick(socket.id,d.code,d.id));
-    const kicked=target.socketId?io.sockets.sockets.get(target.socketId):null;
-    if(kicked){
-      kicked.emit('room:kicked',{code:room.code,message:'You were removed from the room by the host.'});
-      kicked.leave(room.code);
-    }
-    console.info('[Room kick]',{room:room.code,memberId:target.id});
-    publish(room);
-    return {room:rooms.view(room)};
-  });
-  handle('room:leave',d=>{const room=save(d, () => rooms.leave(socket.id,d.code));socket.leave(String(d.code).trim().toUpperCase());if(room)publish(room);return {};});
-  handle('room:reset',d=>{const room=save(d, () => rooms.resetLobby(socket.id,d.code));publish(room);return {room:rooms.view(room)};});
-  handle('room:rematch',d=>{const room=save(d, () => rooms.rematch(socket.id,d.code));publish(room);return {room:rooms.view(room)};});
-  handle('room:start',d=>{const room=save(d, () => rooms.start(socket.id,d.code));publish(room);return {room:rooms.view(room)};});
-  handle('game:action',d=>{const {room,action}=save(d, () => rooms.act(socket.id,d.code,d.version,d.action,d.duration)); const view=rooms.view(room);io.to(room.code).emit('game:committed',{version:room.version,action,room:view});publish(room);return {room:view};});
-  return () => {
-    for (const room of rooms.disconnect(socket.id)) {
-      try {
-        store.save(room);
-      } catch (error) {
-        console.error('Unable to save room after disconnect', error);
-      }
-      publish(room);
-    }
-  };
-}}});
+  adapt:({socket,replace})=>{
+    const save=(d,operation)=>rooms.persist(d.code,operation);
+    const entry=({room,member})=>({r:room,m:member});
+    return {
+      // Store operations already enforce one room per socket and persist atomically.
+      ensureFree:()=>{},
+      beforeEnter:r=>socket.join(r.code),
+      entryReply:(r,m)=>({memberId:m.id,token:m.token,room:rooms.view(r)}),
+      create:d=>entry(rooms.persist(null,()=>rooms.create(socket.id,d.name,d.visibility,d.turnSeconds))),
+      list:()=>rooms.publicRooms(),
+      join:d=>entry(save(d,()=>rooms.join(socket.id,d.code,d.name))),
+      attached:()=>undefined,
+      resume:(_r,d)=>{const resumed=save(d,()=>rooms.resume(socket.id,d.code,d.token));return {m:resumed.member,previous:resumed.previousSocketId};},
+      replacePrevious:(previous,r)=>replace(previous,'room:replaced',{payload:{code:r.code},before:old=>old.leave(r.code)}),
+      alwaysSnapshot:true,alwaysPublish:true,skipPublishOnError:true,
+      actions:{
+        settings:(_r,_m,d)=>save(d,()=>rooms.settings(socket.id,d.code,d)),
+        ready:(_r,_m,d)=>save(d,()=>rooms.ready(socket.id,d.code,d.ready)),
+        bot:(_r,_m,d)=>save(d,()=>rooms.addBot(socket.id,d.code,d.difficulty)),
+        remove:(_r,_m,d)=>save(d,()=>rooms.removeBot(socket.id,d.code,d.id)),
+        kick:(_r,_m,d)=>save(d,()=>rooms.kick(socket.id,d.code,d.id)),
+        reset:(_r,_m,d)=>save(d,()=>rooms.resetLobby(socket.id,d.code)),
+        start:(_r,_m,d)=>save(d,()=>rooms.start(socket.id,d.code)),
+        rematch:(_r,_m,d)=>save(d,()=>rooms.rematch(socket.id,d.code)),
+        action:(_r,_m,d)=>save(d,()=>rooms.act(socket.id,d.code,d.version,d.action,d.duration)),
+      },
+      beforePublish:(event,r,_m,result)=>{
+        if(event==='kick'){
+          const target=result.target,kicked=target.socketId?io.sockets.sockets.get(target.socketId):null;
+          if(kicked){kicked.emit('room:kicked',{code:r.code,message:'You were removed from the room by the host.'});kicked.leave(r.code);}
+          console.info('[Room kick]',{room:r.code,memberId:target.id});
+        }
+        if(event==='action'){
+          const view=rooms.view(r);
+          io.to(r.code).emit('game:committed',{version:r.version,action:result.action,room:view});
+          return {room:view};
+        }
+      },
+      leave:(_r,_m,d)=>{const room=save(d,()=>rooms.leave(socket.id,d.code));socket.leave(String(d.code).trim().toUpperCase());return !!room;},
+      disconnect:()=>{for(const room of rooms.disconnect(socket.id)){
+        try{store.save(room);}catch(error){console.error('Unable to save room after disconnect',error);}
+        publish(room);
+      }},
+    };
+  },
+}});
 setInterval(() => {
   try {
     rooms.sweep();
