@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {useMatchPreferences} from '../../experience/preferences';
+import {useMatchPreference} from '../../experience/preferences';
 import type {MoonRoom} from './Lobby';
 import {primeMoonAudio} from './audioGesture';
 import {nextRecordedClips} from './voicePrefetch';
@@ -7,14 +7,14 @@ import {nextRecordedClips} from './voicePrefetch';
 const root='/games/the-last-moon/voice/vi/';
 const preference='bgh-last-moon-recorded-voice';
 export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
- const preferences=useMatchPreferences(),cue=room.narration;
+ const sound=useMatchPreference('sound'),volume=useMatchPreference('volume'),cue=room.narration;
  const [enabled,setEnabled]=useState(()=>{try{return localStorage.getItem(preference)==='on';}catch{return false;}});
  const [blocked,setBlocked]=useState(false),[visible,setVisible]=useState(()=>!document.hidden);
  const prefetched=useRef(new Set<string>());
  const audio=useRef<HTMLAudioElement|null>(null),playSequence=useRef(0);
  const current=useRef({cue,paused,receivedAt:performance.now()});
  if(current.current.cue!==cue||current.current.paused!==paused)current.current={cue,paused,receivedAt:performance.now()};
- const permitted=preferences.sound&&preferences.volume>0;
+ const permitted=sound&&volume>0;
  const clip=cue?.clip;
  const [nextClip,followingClip]=nextRecordedClips(room.game?.deck??[],room.night?.slot??-1,cue?.stage,clip);
  const key=room.code+':'+room.match+':'+(room.night?.slot??'dawn')+':'+cue?.stage+':'+clip;
@@ -26,7 +26,7 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
   if(a.getAttribute('src')!==url)a.src=url;
   const offset=()=>{const snapshot=current.current;const active=snapshot.cue;if(!active||active.clip!==c.clip)return c.durationMs/1000;return Math.max(0,(active.durationMs-active.remainingMs+performance.now()-snapshot.receivedAt)/1000);};
   if(offset()>=(c.durationMs-250)/1000)return;
-  a.volume=preferences.volume/100;
+  a.volume=volume/100;
   const seek=()=>{
    if(sequence!==playSequence.current||current.current.paused||document.hidden)return;
    const time=offset();
@@ -64,12 +64,12 @@ export function RecordedNarrator({room,paused}:{room:MoonRoom;paused:boolean}){
   })();
   return ()=>controller.abort();
  },[enabled,permitted,paused,blocked,visible,nextClip,followingClip]);
- useEffect(()=>{if(audio.current)audio.current.volume=preferences.volume/100;},[preferences.volume]);
+ useEffect(()=>{if(audio.current)audio.current.volume=volume/100;},[volume]);
  useEffect(()=>{
   const visibility=()=>{setVisible(!document.hidden);if(document.hidden){playSequence.current++;audio.current?.pause();}else if(enabled)play();};
   document.addEventListener('visibilitychange',visibility);
   return ()=>document.removeEventListener('visibilitychange',visibility);
- },[enabled,permitted,preferences.volume]);
+ },[enabled,permitted,volume]);
  function toggle(){
   const next=!enabled||blocked;
   setEnabled(next);setBlocked(false);

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {useMatchPreferences} from '../../experience/preferences';
+import {useMatchPreference} from '../../experience/preferences';
 import type {MoonLocale} from './RoleCard';
 import {primeMoonAudio} from './audioGesture';
 
@@ -7,7 +7,7 @@ const preference='bgh-last-moon-ambience';
 const root='/games/the-last-moon/ambience/';
 export function MoonAmbience({locale,phase,paused,action}:{locale:MoonLocale;phase:'night'|'dawn'|null;paused:boolean;action:boolean}){
  const vi=locale==='vi';
- const {sound,volume}=useMatchPreferences();
+ const sound=useMatchPreference("sound"),volume=useMatchPreference("volume");
  const [enabled,setEnabled]=useState(()=>{try{return localStorage.getItem(preference)!=='off';}catch{return true;}});
  const [blocked,setBlocked]=useState(false);
  const audio=useRef<HTMLAudioElement|null>(null),sequence=useRef(0);

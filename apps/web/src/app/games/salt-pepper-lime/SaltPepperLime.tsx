@@ -1,6 +1,6 @@
 import {MatchInfo,TurnNotice,useObservedMatchEvents,type PublicMatchEvent} from "../../ui/MatchExperience";
 import {splPublicPlayers} from "./splMatchInfo";
-import {useMatchPreferences} from "../../experience/preferences";
+import {useMatchPreference} from "../../experience/preferences";
 import {readNickname} from "../../PlayerProfile";
 import {SharedLobby} from "../../components/lobby/SharedLobby";
 import { SharedBoard, SharedHandActions, SharedStatus, SharedResult, SharedChallengeChoice, SharedChallengeResult } from './SharedGameTable';
@@ -26,8 +26,8 @@ export default function SaltPepperLime({toolbarHostRef}:{toolbarHostRef?:(node:H
   const [save,setSave] = useState<Save|null>(restored);
   const [count,setCount] = useState(3);
   const [handSettings,setSettings] = useState(readSettings);
-  const prefs=useMatchPreferences();
-  const settings={...handSettings,sound:prefs.sound,motionSpeed:prefs.motionSpeed};
+  const sound=useMatchPreference("sound"),motionSpeed=useMatchPreference("motionSpeed");
+  const settings={...handSettings,sound,motionSpeed};
   useEffect(()=>writeSettings(handSettings),[handSettings]);
   const [logScope,setLogScope]=useState("local");
   const [lastEvent,setLastEvent]=useState<PublicMatchEvent|null>(null);

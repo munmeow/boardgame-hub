@@ -10,7 +10,7 @@ import {normalizeMatchPreferences} from "../experience/preferences";
 import {createPageTitleController,shouldFlagTurn} from "../experience/pageTitle";
 import {GuideTrigger,guideDialogId} from "./GuideTrigger";
 import {createToolbarDock} from "./toolbarDock";
-import {MatchInfo,appendMatchEvent,recentMatchEvents,MATCH_EVENT_LIMIT} from "./MatchExperience";
+import {MatchInfo,MatchInfoContent,appendMatchEvent,recentMatchEvents,MATCH_EVENT_LIMIT} from "./MatchExperience";
 import {splPublicPlayers} from "../games/salt-pepper-lime/splMatchInfo";
 import {RoomNotice} from "./CommonDialogs";
 const host={hostId:"a",selfId:"a",connected:true};
@@ -41,15 +41,27 @@ describe("shared match framework",()=>{
   expect(events[0].id).toBe(0);
   expect(recentMatchEvents([...events,{id:99,text:"Older"}])).toHaveLength(MATCH_EVENT_LIMIT);
  });
- it("renders combined and activity-only modes with the same dialog owner",()=>{
+ it("keeps one native dialog shell, deferring public information until it opens",()=>{
   const events=Array.from({length:52},(_,id)=>({id,text:"Action "+id}));
-  const combined=render(h(MatchInfo,{players:[{id:"p",name:"Player",stats:[{label:"Score",value:4}]}],events}));
+  const props={players:[{id:"p",name:"Player",stats:[{label:"Score",value:4}]}],events};
+  const combined=render(h(MatchInfo,props));
   expect(combined).toContain("data-match-info-mode=\"combined\"");
-  expect(combined).toContain("Action log · 50");
-  expect(combined).toContain("bgh-player-inspection");
+  expect(combined).toContain("<dialog");
+  expect(combined).not.toContain("bgh-player-inspection");
+  expect(combined).not.toContain("Action log · 50");
   const activity=render(h(MatchInfo,{mode:"activity",events,language:"vi"}));
   expect(activity).toContain("data-match-info-mode=\"activity\"");
   expect(activity).toContain(matchCopy("vi").activityLog);
+  expect(activity).not.toContain("<li>");
+ });
+ it("retains the live player inspection and bounded event list inside the open dialog",()=>{
+  const events=Array.from({length:52},(_,id)=>({id,text:"Action "+id}));
+  const selection={tab:"players" as const,selected:null,setTab:vi.fn(),setSelected:vi.fn()};
+  const combined=render(h(MatchInfoContent,{...selection,props:{players:[{id:"p",name:"Player",stats:[{label:"Score",value:4}]}],events}}));
+  expect(combined).toContain("Action log · 50");
+  expect(combined).toContain("bgh-player-inspection");
+  expect(combined).toContain("Score");
+  const activity=render(h(MatchInfoContent,{...selection,props:{mode:"activity",events,language:"vi"}}));
   expect(activity).not.toContain("bgh-player-choices");
   expect(activity.match(/<li>/g)).toHaveLength(MATCH_EVENT_LIMIT);
  });

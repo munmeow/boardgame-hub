@@ -1,5 +1,5 @@
 import {useEffect,useId,useRef,useState,type ReactNode} from "react";
-import {useMatchPreferences,setMatchPreferences} from "../experience/preferences";
+import {useMatchPreference,setMatchPreferences} from "../experience/preferences";
 import {playGameSound} from "../gameSound";
 import GameSoundButton from "../GameSoundButton";
 import FullscreenButton from "../FullscreenButton";
@@ -25,11 +25,11 @@ export function MatchToolbar({online=false,rules}:{online?:boolean;rules:ReactNo
 }
 
 export function MatchSettings({online=false,language="en"}:{online?:boolean;language?:Language}){
- const settings=useMatchPreferences(),t=matchCopy(language);
+ const volume=useMatchPreference("volume"),notifications=useMatchPreference("notifications"),motionSpeed=useMatchPreference("motionSpeed"),t=matchCopy(language);
  return <details className="bgh-match-settings"><summary>{t.settings}</summary><div className="bgh-match-settings-panel">
- <label>{t.volume} <output>{settings.volume}%</output><input type="range" min={0} max={100} step={5} value={settings.volume} onChange={e=>setMatchPreferences({volume:Number(e.target.value)})}/></label>
- <label className="bgh-match-check"><input type="checkbox" checked={settings.notifications} onChange={e=>setMatchPreferences({notifications:e.target.checked})}/>{t.notifications}</label>
- <label>{t.animationSpeed}<select value={settings.motionSpeed} onChange={e=>setMatchPreferences({motionSpeed:Number(e.target.value) as 1|1.5|2})}><option value={1}>1×</option><option value={1.5}>1.5×</option><option value={2}>2×</option></select></label>
+ <label>{t.volume} <output>{volume}%</output><input type="range" min={0} max={100} step={5} value={volume} onChange={e=>setMatchPreferences({volume:Number(e.target.value)})}/></label>
+ <label className="bgh-match-check"><input type="checkbox" checked={notifications} onChange={e=>setMatchPreferences({notifications:e.target.checked})}/>{t.notifications}</label>
+ <label>{t.animationSpeed}<select value={motionSpeed} onChange={e=>setMatchPreferences({motionSpeed:Number(e.target.value) as 1|1.5|2})}><option value={1}>1×</option><option value={1.5}>1.5×</option><option value={2}>2×</option></select></label>
  {online&&<small>{t.serverTiming}</small>}
  </div></details>;
 }
@@ -54,43 +54,54 @@ type MatchInfoProps={events?:readonly PublicMatchEvent[];language?:Language;limi
 /** Public player inspection and activity-only views share one dialog and one log renderer.
  * Hidden roles, hands and private observations must never be passed here. */
 export function MatchInfo(props:MatchInfoProps){
- const {language="en",limitedLog=false}=props,t=matchCopy(language);
- const activityOnly=props.mode==="activity",players=props.mode==="activity"?[]:props.players;
- const events=recentMatchEvents(props.events??[]);
+ const {language="en"}=props,t=matchCopy(language);
+ const activityOnly=props.mode==="activity";
  const [open,setOpen]=useState(false),dialog=useControlledDialog(open,()=>setOpen(false)),title=useId();
  const [tab,setTab]=useState<"players"|"events">("players");
  const [selected,setSelected]=useState<string|null>(null);
- const player=players.find(p=>p.id===selected)??players[0];
- const mode=activityOnly?"activity":"combined",showPlayers=!activityOnly&&tab==="players";
+ const mode=activityOnly?"activity":"combined";
  return <><button type="button" className="bgh-match-info-trigger" data-match-info-mode={mode} aria-haspopup="dialog" onClick={()=>setOpen(true)}>{activityOnly?t.activityLog:t.matchInfo}</button>
  <dialog className="bgh-match-info" data-match-info-mode={mode} {...dialog} aria-labelledby={title} lang={language}>
   <header><h2 id={title}>{activityOnly?t.activityLog:t.matchInformation}</h2><button type="button" onClick={()=>setOpen(false)}>{t.close}</button></header>
-  {!activityOnly&&<nav aria-label={t.matchInformation}><button type="button" aria-pressed={tab==="players"} onClick={()=>setTab("players")}>{t.players}</button><button type="button" aria-pressed={tab==="events"} onClick={()=>setTab("events")}>{t.actionLog}{events.length>0?" · "+events.length:""}</button></nav>}
-  {showPlayers?<><div className="bgh-player-choices">{players.map(p=><button key={p.id} type="button" aria-pressed={p.id===player?.id} onClick={()=>setSelected(p.id)}>{p.name}{p.active?" ●":""}</button>)}</div>
-  {player&&<article className="bgh-player-inspection"><h3>{player.name}{player.active&&<small>{t.currentTurn}</small>}{player.status&&<small>{player.status}</small>}</h3><dl>{player.stats.map((s,i)=><div key={i}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>{player.details}</article>}</>:<>{limitedLog&&<p className="bgh-log-note">{t.publicCardLogNote}</p>}{events.length?<ol className="bgh-match-events">{events.map((item,i)=><li key={String(item.id)+":"+i}>{item.player&&<strong>{item.player} </strong>}{item.text}</li>)}</ol>:<p>{t.emptyLog}</p>}</>}
+  {open&&<MatchInfoContent props={props} tab={tab} selected={selected} setTab={setTab} setSelected={setSelected}/>}
  </dialog></>;
 }
 
+/** Only the open inspector builds player details and the bounded event list.
+ * Selection/tab live in the existing dialog owner so reopening retains them. */
+export function MatchInfoContent({props,tab,selected,setTab,setSelected}:{props:MatchInfoProps;tab:"players"|"events";selected:string|null;setTab:(tab:"players"|"events")=>void;setSelected:(id:string)=>void}){
+ const {language="en",limitedLog=false}=props,t=matchCopy(language);
+ const activityOnly=props.mode==="activity",players=props.mode==="activity"?[]:props.players;
+ const events=recentMatchEvents(props.events??[]);
+ const player=players.find(p=>p.id===selected)??players[0];
+ const showPlayers=!activityOnly&&tab==="players";
+ return <>
+  {!activityOnly&&<nav aria-label={t.matchInformation}><button type="button" aria-pressed={tab==="players"} onClick={()=>setTab("players")}>{t.players}</button><button type="button" aria-pressed={tab==="events"} onClick={()=>setTab("events")}>{t.actionLog}{events.length>0?" · "+events.length:""}</button></nav>}
+  {showPlayers?<><div className="bgh-player-choices">{players.map(p=><button key={p.id} type="button" aria-pressed={p.id===player?.id} onClick={()=>setSelected(p.id)}>{p.name}{p.active?" ●":""}</button>)}</div>
+  {player&&<article className="bgh-player-inspection"><h3>{player.name}{player.active&&<small>{t.currentTurn}</small>}{player.status&&<small>{player.status}</small>}</h3><dl>{player.stats.map((s,i)=><div key={i}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>{player.details}</article>}</>:<>{limitedLog&&<p className="bgh-log-note">{t.publicCardLogNote}</p>}{events.length?<ol className="bgh-match-events">{events.map((item,i)=><li key={String(item.id)+":"+i}>{item.player&&<strong>{item.player} </strong>}{item.text}</li>)}</ol>:<p>{t.emptyLog}</p>}</>}
+ </>;
+}
+
 export function TurnNotice({turnKey,eligible,name,language="en",online=false,durationMs=1700}:{turnKey:string|null;eligible:boolean;name?:string;language?:Language;online?:boolean;durationMs?:number}){
- const preferences=useMatchPreferences(),last=useRef<string|null>(null),[visible,setVisible]=useState(false);
+ const notifications=useMatchPreference("notifications"),last=useRef<string|null>(null),[visible,setVisible]=useState(false);
  const attentionOwner=useRef(Symbol("turn-notice"));
  useEffect(()=>{
-  if(!online||!eligible||!turnKey||!preferences.notifications)return;
+  if(!online||!eligible||!turnKey||!notifications)return;
   const owner=attentionOwner.current;
-  const sync=()=>pageTitle.setAttention(owner,shouldFlagTurn({online,eligible,turnKey,enabled:preferences.notifications,hidden:document.hidden})?matchCopy(language).yourTurn:null);
+  const sync=()=>pageTitle.setAttention(owner,shouldFlagTurn({online,eligible,turnKey,enabled:notifications,hidden:document.hidden})?matchCopy(language).yourTurn:null);
   sync();document.addEventListener("visibilitychange",sync);
   return()=>{document.removeEventListener("visibilitychange",sync);pageTitle.setAttention(owner,null);};
- },[online,eligible,turnKey,preferences.notifications,language]);
+ },[online,eligible,turnKey,notifications,language]);
  useEffect(()=>{
   if(!turnKey){last.current=null;setVisible(false);return}
   if(!eligible){setVisible(false);return}
-  if(!preferences.notifications){last.current=turnKey;setVisible(false);return}
+  if(!notifications){last.current=turnKey;setVisible(false);return}
   if(last.current===turnKey)return;
   last.current=turnKey;
   setVisible(true);playGameSound("turn");
   const timer=window.setTimeout(()=>setVisible(false),durationMs);
   return()=>window.clearTimeout(timer);
- },[turnKey,eligible,preferences.notifications,durationMs]);
- if(!visible||!eligible||!preferences.notifications)return null;
+ },[turnKey,eligible,notifications,durationMs]);
+ if(!visible||!eligible||!notifications)return null;
  return <div className="bgh-turn-notice" role="status"><strong>{online?matchCopy(language).yourTurn:matchCopy(language).nextTurn}</strong>{!online&&name&&<span>{name}</span>}</div>;
 }

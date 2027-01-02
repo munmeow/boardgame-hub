@@ -1,7 +1,7 @@
 import {canUseHostMatchAction} from "../../ui/matchActionPolicy";
 import {ConfirmDialog,RoomNotice} from '../../ui/CommonDialogs';
 import {MatchInfo,TurnNotice,useObservedMatchEvents} from "../../ui/MatchExperience";
-import {useMatchPreferences,presentationDuration} from "../../experience/preferences";
+import {useMatchPreference,presentationDuration} from "../../experience/preferences";
 import {playGameSound as playCue} from "../../gameSound";
 import {TurnClock} from "../../online/TurnClock";
 import {dispatchMatchAction} from "../../online/matchController";
@@ -37,7 +37,7 @@ function Board({p,index,active,pick,count,marker,onPlace,placed,scoring}:{p:Play
 }
 export default function Mosaic({online=false}:{online?:boolean}){
  const [seats,setSeats]=useState<Seat[]>(()=>[{name:readNickname(),bot:false,level:"normal"},{name:"",bot:true,level:"normal"}]),[localGame,setGame]=useState<Game|null>(null),[pick,setPick]=useState<Pick|null>(null),[placed,setPlaced]=useState<Placement|null>(null);
- const {sound,motionSpeed}=useMatchPreferences();
+ const sound=useMatchPreference("sound"),motionSpeed=useMatchPreference("motionSpeed");
  const net=useMosaicOnline(online),game=online?net.room?.game??null:localGame;
  const replayState=online?{hostId:net.room?.host,selfId:net.room?.members[net.room.seat]?.id,connected:net.connected,busy:net.busy}:undefined;
  const serial=useRef(0),localId=useRef(""),lastDraw=useRef(""),[notice,setNotice]=useState(""),[leaveConfirm,setLeaveConfirm]=useState(false),[showResults,setShowResults]=useState(true);

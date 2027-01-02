@@ -4,7 +4,7 @@ import {MatchInfo,MATCH_EVENT_LIMIT,TurnNotice} from "../../ui/MatchExperience";
 import {gemstonePublicPlayers} from "./gemstoneMatchInfo";
 import {TurnClock} from "../../online/TurnClock";
 import {memo,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
-import {presentationDuration,useMatchPreferences} from "../../experience/preferences";
+import {presentationDuration,useMatchPreference} from "../../experience/preferences";
 import {prefersReducedMotion} from "../../experience/timeline";
 import {MatchPanelTrigger,MatchInspectorDialog,MatchActionNotice,ResourceReturnProgress,MatchValueDelta} from "../../ui/MatchPresentation";
 import {useCompactBoardFit} from "../../ui/useCompactBoardFit";
@@ -183,7 +183,7 @@ export default function AstralDominion({online=false}:{online?:boolean}){
  const [localMatch,setLocalMatch]=useState(0);
  const [showResults,setShowResults]=useState(true);
  const [resultReadyKey,setResultReadyKey]=useState<string|null>(null);
- const {motionSpeed}=useMatchPreferences();
+ const motionSpeed=useMatchPreference("motionSpeed");
  const s=online?net.room?.game??null:local;
  const [error,setError]=useState("");
  

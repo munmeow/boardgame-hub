@@ -23,10 +23,17 @@ let preferences=load();
 const listeners=new Set<()=>void>();
 export const getMatchPreferences=()=>preferences;
 export function setMatchPreferences(next:Partial<MatchPreferences>){
- preferences=normalizeMatchPreferences({...preferences,...next});
+ const normalized=normalizeMatchPreferences({...preferences,...next});
+ const changed=normalized.sound!==preferences.sound||normalized.volume!==preferences.volume||normalized.notifications!==preferences.notifications||normalized.motionSpeed!==preferences.motionSpeed;
+ if(changed)preferences=normalized;
  try{localStorage.setItem(KEY,JSON.stringify(preferences))}catch{/* preferences still work for this session */}
- listeners.forEach(fn=>fn());
+ if(changed)listeners.forEach(fn=>fn());
 }
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}};
 export function useMatchPreferences(){return useSyncExternalStore(subscribe,getMatchPreferences,getMatchPreferences)}
+/** Primitive snapshots avoid invalidating consumers of unrelated settings. */
+export function useMatchPreference<K extends keyof MatchPreferences>(key:K):MatchPreferences[K]{
+ const snapshot=()=>preferences[key];
+ return useSyncExternalStore(subscribe,snapshot,snapshot);
+}
 export function presentationDuration(ms:number){return Math.max(0,Math.round(ms/getMatchPreferences().motionSpeed))}

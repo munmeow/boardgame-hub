@@ -1,6 +1,6 @@
 import { playTone } from "./experience/audio";
 import { useEffect, useRef } from "react";
-import {useMatchPreferences,getMatchPreferences} from "./experience/preferences";
+import {useMatchPreference,getMatchPreferences} from "./experience/preferences";
 import { setGameSoundEnabled, type SoundCue } from "./gameSound";
 
 const TONES = {
@@ -12,7 +12,7 @@ const TONES = {
 } satisfies Record<SoundCue, number[]>;
 
 export default function GameSoundButton() {
-  const {sound:enabled}=useMatchPreferences();
+  const enabled=useMatchPreference("sound");
   const audio = useRef<AudioContext | null>(null);
 
   useEffect(() => {

@@ -4,7 +4,7 @@ import {LobbyReadyLeave,LobbyStartButton,LobbyBotControls,LobbyReadinessNotice} 
 import {ConfirmButton} from '../../ui/CommonDialogs';
 import {MatchInfo,TurnNotice,useObservedMatchEvents} from "../../ui/MatchExperience";
 import {splPublicPlayers} from "./splMatchInfo";
-import {useMatchPreferences} from "../../experience/preferences";
+import {useMatchPreference} from "../../experience/preferences";
 import {ConnectionStatus} from "../../online/ConnectionStatus";
 import {isConnectionNotice} from "../../online/connectionStatusModel";
 import {sharedRoomErrorText} from "../../online/roomErrorText";
@@ -44,7 +44,7 @@ export default function OnlineSPL({toolbarHostRef}:{toolbarHostRef?:(node:HTMLDi
  const {game:limits,name,setName,code,setCode,visibility,setVisibility,codeLength,invitePath}=useLobbyEntry('salt-pepper-lime');
  const [level,setLevel]=useState<BotLevel>('normal'),[selected,setSelected]=useState(''),[claimIndex,setClaimIndex]=useState(0),[clock,setClock]=useState(Date.now());
  const [handSettings,setSettings]=useState(readSettings);
- const prefs=useMatchPreferences();const settings={...handSettings,sound:prefs.sound};
+ const sound=useMatchPreference("sound");const settings={...handSettings,sound};
  useEffect(()=>writeSettings(handSettings),[handSettings]);
  useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),40);return ()=>window.clearInterval(timer);},[]);
  const live=room?.game,locked=!!room&&clock<room.availableAt;

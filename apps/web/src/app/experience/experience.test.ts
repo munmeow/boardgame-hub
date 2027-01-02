@@ -94,3 +94,22 @@ it("schedules the same audio offsets and disconnects after playback",()=>{
  oscillator.onended();
  expect(oscillator.disconnect).toHaveBeenCalledOnce();expect(gain.disconnect).toHaveBeenCalledOnce();
 });
+
+
+describe("match preference snapshots",()=>{
+ it("retains snapshot identity for no-op normalized writes and changes only when a value changes",()=>{
+  const original=getMatchPreferences();
+  try{
+   setMatchPreferences({volume:100});
+   const snapshot=getMatchPreferences();
+   setMatchPreferences({volume:900});
+   expect(getMatchPreferences()).toBe(snapshot);
+   setMatchPreferences({volume:35});
+   expect(getMatchPreferences()).not.toBe(snapshot);
+   expect(getMatchPreferences().volume).toBe(35);
+   expect(getMatchPreferences().sound).toBe(snapshot.sound);
+   expect(getMatchPreferences().motionSpeed).toBe(snapshot.motionSpeed);
+   expect(getMatchPreferences().notifications).toBe(snapshot.notifications);
+  }finally{setMatchPreferences(original);}
+ });
+});

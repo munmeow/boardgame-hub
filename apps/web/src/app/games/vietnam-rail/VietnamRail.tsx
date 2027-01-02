@@ -1,7 +1,7 @@
 import {canUseHostMatchAction} from "../../ui/matchActionPolicy";
 import {ConfirmButton,RoomNotice} from '../../ui/CommonDialogs';
 import {MatchInfo,TurnNotice} from "../../ui/MatchExperience";
-import {useMatchPreferences,presentationDuration} from "../../experience/preferences";
+import {useMatchPreference,presentationDuration} from "../../experience/preferences";
 import {TurnClock} from "../../online/TurnClock";
 import {dispatchMatchAction} from "../../online/matchController";
 import {MatchResults,ResultsActions,ResultHeading,RankMark} from "../../ui/MatchResults";
@@ -74,7 +74,7 @@ export default function RailAndTicket({initialMode="normal"}:{initialMode?:"onli
  const [ticketHover,setTicketHover]=useState<{from:number;to:number}|null>(null);
  const [flight,setFlight]=useState<{card:Card|null; x:number;y:number;dx:number;dy:number}|null>(null);
  const [localDraw,setLocalDraw]=useState<DrawEvent|null>(null),drawId=useRef(0);
- const {sound,motionSpeed}=useMatchPreferences();
+ const sound=useMatchPreference("sound"),motionSpeed=useMatchPreference("motionSpeed");
  const soundRef=useRef(sound);soundRef.current=sound;
  const [flips,setFlips]=useState<number[]>([]);
  const [roundId,setRoundId]=useState(0);

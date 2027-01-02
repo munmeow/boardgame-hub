@@ -11,7 +11,6 @@ import gold from "./games/astral-dominion/gems/gold.webp";
 
 import {guides,type GuideKind} from "./libraryGuideContent";
 import {useRequestedGuide,GuideLanguageSwitch,type RequestedGuideProps} from "./ui/GuideTrigger";
-import "./games/mosaic/mosaic.css";
 const gems={diamond,sapphire,emerald,ruby,onyx,gold};
 type GemColor=keyof typeof gems;
 function GemStrip({colors,lang}:{colors:GemColor[];lang:Language}){return <span className="bgh-guide-gems">{colors.map((color,i)=><img key={i} src={gems[color]} alt={GEM_LABELS[lang][color]} width={26} height={26} decoding="async" />)}</span>}

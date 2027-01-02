@@ -1,4 +1,4 @@
-import {useMatchPreferences} from "../../experience/preferences";
+import {useMatchPreference} from "../../experience/preferences";
 import {useEffect,useRef} from "react";
 import {playGameSound as playCue,unlockGameAudio as unlockCue} from "../../gameSound";
 import {total,type State,type View} from "./engine";
@@ -22,7 +22,7 @@ function actionCue(previous:Game,next:Game):Cue|undefined{
 /** Match-scoped, authoritative feedback. Busy flags, reconnects, language and
  * return/noble phases must not create extra turns or replay old actions. */
 export function useGemstoneFeedback({game,matchKey,online,viewerId,connected}:{game:Game|null;matchKey:string;online:boolean;viewerId?:string;connected:boolean}){
- const {sound}=useMatchPreferences();
+ const sound=useMatchPreference("sound");
  const soundRef=useRef(sound);soundRef.current=sound;
  const previous=useRef<{game:Game;matchKey:string;connected:boolean}|null>(null);
 
